@@ -1,9 +1,9 @@
 "use client"
 
 import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@/components/ui/tooltip"
 
 import { Button } from "@/components/ui/button"
@@ -41,6 +41,8 @@ export function AuthButton({
     ? "No cuenta con el permiso para realizar esta acción."
     : description
 
+  const actionLabel = props["aria-label"] ?? description
+
   const buttonElement = (
     <Button
       {...props}
@@ -61,15 +63,25 @@ export function AuthButton({
 
   // El trigger es un span (vía render) para evitar anidar <button> dentro de
   // <button> y para que el hover llegue al tooltip aunque el botón esté
-  // deshabilitado (pointer-events-none lo deja pasar al span).
+  // deshabilitado (pointer-events-none lo deja pasar al span). Solo el wrapper
+  // deshabilitado entra en el orden de tabulación; si está habilitado, entra el botón.
   return (
     <Tooltip>
       <TooltipTrigger
+        tabIndex={isDisabled ? 0 : -1}
+        aria-disabled={isDisabled || undefined}
+        aria-label={
+          isDisabled
+            ? !hasPermission
+              ? `${actionLabel ?? "Acción"}. ${tooltipContent}`
+              : actionLabel
+            : undefined
+        }
         render={
           <span
             className={cn(
-              "inline-block",
-              !hasPermission && "cursor-not-allowed"
+              "inline-flex rounded-4xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+              isDisabled && "cursor-not-allowed"
             )}
           />
         }

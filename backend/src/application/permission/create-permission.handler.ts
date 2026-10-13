@@ -17,7 +17,7 @@ export class CreatePermissionHandler implements RequestHandler<CreatePermissionC
   ) { }
 
   async handle(request: CreatePermissionCommand): Promise<unknown> {
-    this.authService.authorizedTo('/roles/permisos')
+    this.authService.authorizedTo('/roles/permisos/editar-arbol')
     const input = this.validator.parse(createPermissionSchema, request.input)
 
     const permission = Permission.create({

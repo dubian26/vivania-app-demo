@@ -1,7 +1,7 @@
+import { Injectable } from '@/base/util/injectable'
 import { Permission } from '@/domain/permission/permission'
 import { PermissionRepository } from '@/domain/permission/permission-repository'
 import { PrismaDbContext } from '@/infrastructure/repositories/prisma-db-context'
-import { Injectable } from '@/base/util/injectable'
 
 @Injectable()
 export class PrismaPermissionRepository implements PermissionRepository {
@@ -37,12 +37,28 @@ export class PrismaPermissionRepository implements PermissionRepository {
     await this.dbContext.runInTransaction(async () => {
       const client = this.dbContext.client()
 
+      const catalog = await client.permissions.findMany({
+        select: { id: true, parentId: true }
+      })
+
+      const parents = new Map(catalog.map(p => [p.id, p.parentId]))
+      const assignedIds = new Set(permissionIds)
+
+      // Persist partial MENU and ACTION containers, never their unselected children.
+      for (const permissionId of permissionIds) {
+        let parentId = parents.get(permissionId)
+        while (parentId && !assignedIds.has(parentId)) {
+          assignedIds.add(parentId)
+          parentId = parents.get(parentId)
+        }
+      }
+
       await client.rolePermissions.updateMany({
         where: { roleId },
         data: { active: false }
       })
 
-      for (const permissionId of permissionIds) {
+      for (const permissionId of assignedIds) {
         await client.rolePermissions.upsert({
           where: {
             roleId_permissionId: {

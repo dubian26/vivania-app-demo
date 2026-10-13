@@ -29,7 +29,9 @@ export interface UserCreateRequest {
 }
 
 export interface UserUpdateProfileRequest {
-  password: string
+  firstName?: string
+  lastName?: string
+  password?: string
 }
 
 export interface UserUpdateRequest {

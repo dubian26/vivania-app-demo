@@ -17,7 +17,7 @@ export class DeletePermissionHandler implements RequestHandler<DeletePermissionC
   ) { }
 
   async handle(request: DeletePermissionCommand): Promise<IdResult> {
-    this.authService.authorizedTo('/roles/permisos')
+    this.authService.authorizedTo('/roles/permisos/editar-arbol')
     this.validator.parse(uuidCheck(), request.id)
 
     const permission = await this.permissionRepository.findById(request.id)

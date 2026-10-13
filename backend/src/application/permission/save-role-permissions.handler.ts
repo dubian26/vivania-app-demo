@@ -19,7 +19,7 @@ export class SaveRolePermissionsHandler implements RequestHandler<SaveRolePermis
   ) { }
 
   async handle(request: SaveRolePermissionsCommand): Promise<IdResult> {
-    this.authService.authorizedTo('/roles/permisos')
+    this.authService.authorizedTo('/roles/permisos/guardar')
     const input = this.validator.parse(saveRolePermissionsSchema, request.input)
 
     const role = await this.roleRepository.findById(input.roleId)

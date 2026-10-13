@@ -1,12 +1,15 @@
 "use client"
 
 import { Eye, EyeClosed, Lock } from "lucide-react"
-import { useState } from "react"
+import { useState, type ComponentProps } from "react"
 
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
-interface PasswordInputProps {
+interface PasswordInputProps extends Omit<
+  ComponentProps<typeof Input>,
+  "type" | "value" | "defaultValue" | "onChange"
+> {
   password: string
   disabled?: boolean
   onChange: (password: string) => void
@@ -16,6 +19,8 @@ export function PasswordInput({
   password,
   disabled = false,
   onChange,
+  className,
+  ...props
 }: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false)
 
@@ -29,11 +34,12 @@ export function PasswordInput({
         size={20}
       />
       <Input
+        {...props}
         type={showPassword ? "text" : "password"}
         placeholder="••••••••"
         value={password}
         disabled={disabled}
-        className="w-full pr-10 pl-10"
+        className={cn("w-full pr-10 pl-10", className)}
         onChange={(e) => onChange(e.target.value)}
       />
       <button
@@ -41,6 +47,7 @@ export function PasswordInput({
         disabled={disabled}
         onClick={() => setShowPassword(!showPassword)}
         aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+        aria-pressed={showPassword}
         className={cn(
           "absolute top-1/2 right-3 -translate-y-1/2",
           "cursor-pointer text-muted-foreground transition-colors hover:text-foreground"

@@ -17,7 +17,7 @@ export class UpdatePermissionHandler implements RequestHandler<UpdatePermissionC
   ) { }
 
   async handle(request: UpdatePermissionCommand): Promise<unknown> {
-    this.authService.authorizedTo('/roles/permisos')
+    this.authService.authorizedTo('/roles/permisos/editar-arbol')
     const input = this.validator.parse(updatePermissionSchema, request.input)
 
     const existing = await this.permissionRepository.findById(input.id)

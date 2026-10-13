@@ -27,16 +27,17 @@ import {
   BadgeCheckIcon,
   BellIcon,
   ChevronsUpDownIcon,
-  CreditCardIcon,
   LogOutIcon,
   MoonIcon,
   SunIcon
 } from "lucide-react"
 
+import { ProfileFormDialog } from "@/components/layout/profile-form-dialog"
 import { useAsync } from "@/hooks/use-async"
 import { UserInfoModel } from "@/models/user-info-model"
 import { createUserRepo } from "@/repositories/user-repository"
 import { useTheme } from "next-themes"
+import { useState } from "react"
 
 const userRepository = createUserRepo()
 
@@ -45,6 +46,7 @@ interface Props {
 }
 
 export function NavUser({ user }: Props) {
+  const [profileOpen, setProfileOpen] = useState(false)
   const { isMobile } = useSidebar()
   const { run, loading } = useAsync()
   const { resolvedTheme, setTheme } = useTheme()
@@ -62,79 +64,82 @@ export function NavUser({ user }: Props) {
   }
 
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                size="lg"
-                className="aria-expanded:bg-muted"
-              />
-            }
-          >
-            <Avatar>
-              <AvatarImage src={avatarIniciales} alt={fullName} />
-              <AvatarFallback>{avatarIniciales}</AvatarFallback>
-            </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{fullName}</span>
-              <span className="truncate text-xs">{user.email}</span>
-            </div>
-            <ChevronsUpDownIcon className="ml-auto size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="min-w-56 rounded-lg"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
-          >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <Avatar>
-                    <AvatarImage src={avatarIniciales} alt={fullName} />
-                    <AvatarFallback>{avatarIniciales}</AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">{fullName}</span>
-                    <span className="truncate text-xs">{user.email}</span>
-                  </div>
-                </div>
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <BadgeCheckIcon />
-                Account
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCardIcon />
-                Billing
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <BellIcon />
-                Notifications
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleToggleTheme}>
-              {isDark ? <SunIcon /> : <MoonIcon />}
-              {isDark ? "Modo claro" : "Modo oscuro"}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={loading}
-              onClick={handleLogout}
+    <>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <SidebarMenuButton
+                  size="lg"
+                  className="aria-expanded:bg-muted"
+                />
+              }
             >
-              <LogOutIcon />
-              Cerrar sesión
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+              <Avatar>
+                <AvatarImage src={avatarIniciales} alt={fullName} />
+                <AvatarFallback>{avatarIniciales}</AvatarFallback>
+              </Avatar>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-medium">{fullName}</span>
+                <span className="truncate text-xs">{user.email}</span>
+              </div>
+              <ChevronsUpDownIcon className="ml-auto size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="min-w-56 rounded-lg"
+              side={isMobile ? "bottom" : "right"}
+              align="end"
+              sideOffset={4}
+            >
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="p-0 font-normal">
+                  <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                    <Avatar>
+                      <AvatarImage src={avatarIniciales} alt={fullName} />
+                      <AvatarFallback>{avatarIniciales}</AvatarFallback>
+                    </Avatar>
+                    <div className="grid flex-1 text-left text-sm leading-tight">
+                      <span className="truncate font-medium">{fullName}</span>
+                      <span className="truncate text-xs">{user.email}</span>
+                    </div>
+                  </div>
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => setProfileOpen(true)}>
+                  <BadgeCheckIcon />
+                  Mi cuenta
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <BellIcon />
+                  Notifications
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleToggleTheme}>
+                {isDark ? <SunIcon /> : <MoonIcon />}
+                {isDark ? "Modo claro" : "Modo oscuro"}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={loading}
+                onClick={handleLogout}
+              >
+                <LogOutIcon />
+                Cerrar sesión
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+      <ProfileFormDialog
+        open={profileOpen}
+        user={user}
+        onOpenChange={setProfileOpen}
+      />
+    </>
   )
 }

@@ -2,7 +2,7 @@ import { GoogleLoginUserCommand, type GoogleLoginUserDTO } from '@/application/u
 import { LoginUserQuery, type LoginUserDTO } from '@/application/user/login-user.query'
 import { RegisterUserCommand, type RegisterUserDTO } from '@/application/user/register-user.command'
 import { ResendOtpCommand, type ResendOtpDTO } from '@/application/user/resend-otp.command'
-import { UpdateProfileCommand, type UpdateProfileDTO } from '@/application/user/update-profile.command'
+import { UpdateProfileCommand, type UpdateProfileDTO, type UpdateProfileResult } from '@/application/user/update-profile.command'
 import { VerifyUserCommand, type VerifyUserDTO, type VerifyUserResult } from '@/application/user/verify-user.command'
 import { BaseError } from '@/base/errors/base-error'
 import { Mediator } from '@/base/mediator'
@@ -125,8 +125,11 @@ export class AuthController {
   async updateProfile(
     @Body() req: UpdateProfileDTO,
     @Req() request: AuthenticatedRequest,
-  ): Promise<IdResult> {
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<UpdateProfileResult> {
     const userId = request.user!.id
-    return this.mediator.send(new UpdateProfileCommand(userId, req))
+    const result = await this.mediator.send(new UpdateProfileCommand(userId, req))
+    setAuthCookies(reply, result.userInfo)
+    return result
   }
 }

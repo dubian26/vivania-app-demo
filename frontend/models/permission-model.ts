@@ -21,6 +21,20 @@ export interface PermissionTreeModel extends PermissionModel {
 }
 
 export interface PermissionSaveRoleModel {
-  roleId: string,
+  roleId: string
   permissionIds: string[]
+}
+
+export interface PermissionCreateModel {
+  path: string
+  title: string
+  type: PermissionType
+  icon?: string | null
+  order?: number
+  active?: boolean
+  parentId?: string | null
+}
+
+export interface PermissionUpdateModel extends PermissionCreateModel {
+  id: string
 }
