@@ -88,7 +88,7 @@ export function LoginForm() {
     )}>
       <Card className="border-2 border-border p-8 shadow-lg">
         <div className="mb-8">
-          <Title>Bienvenido</Title>
+          <Title className="bg-none text-yellow-400">Bienvenido</Title>
           <p className="text-sm text-muted-foreground">
             Ingresa tus credenciales para acceder a tu cuenta.
           </p>
