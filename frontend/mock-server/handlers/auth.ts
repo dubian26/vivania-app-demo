@@ -1,0 +1,226 @@
+import type { IdResult } from "@/models/id-result"
+import type { UserInfoModel } from "@/models/user-info-model"
+import type {
+  UserRegisterRequest,
+  UserResendOtpRequest,
+  UserUpdateProfileRequest,
+  UserVerifyRequest,
+  UserVerifyResult,
+  VerifyPurpose,
+} from "@/models/user-model"
+import { Errors } from "../errors"
+import {
+  clearAuthCookies,
+  requireUser,
+  setAccessTokenCookie,
+  setAuthCookies,
+  type MockContext,
+} from "../http"
+import { ROLE_CLIENT_ID } from "../seed"
+import { db, findRoleByName, findUserByEmail, toUserInfo } from "../store"
+import { decodeJwtPayload, verifyToken } from "../token"
+import { rules, validate } from "../validation"
+
+/** Demo mode never sends emails: every OTP is this fixed code. */
+export const MOCK_OTP_CODE = "123456"
+
+const RESEND_INTERVAL_SECONDS = 60
+const PURPOSES: VerifyPurpose[] = ["REGISTRO", "RECUPERACION", "ALTA_ADMIN"]
+
+const markOtpSent = (email: string, purpose: VerifyPurpose) =>
+  db().otpSentAt.set(`${email.toLowerCase()}|${purpose}`, Date.now())
+
+// POST /auth/login
+export async function login(ctx: MockContext): Promise<UserInfoModel> {
+  const input = validate<{ email: string; password: string }>(await ctx.body(), {
+    email: rules.email(),
+    password: rules.password(),
+  })
+
+  const user = findUserByEmail(input.email)
+  if (!user || user.password !== input.password) throw Errors.invalidCredentials()
+  if (!user.emailVerified) throw Errors.emailNotVerified()
+
+  const userInfo = toUserInfo(user)
+  await setAuthCookies(ctx, userInfo)
+  return userInfo
+}
+
+// POST /auth/google-login — the Google credential is decoded, not verified.
+export async function googleLogin(ctx: MockContext): Promise<UserInfoModel> {
+  const { token } = await ctx.body<{ token?: string }>()
+  const payload = token ? decodeJwtPayload(token) : null
+  const email = typeof payload?.email === "string" ? payload.email : null
+  if (!email) throw Errors.googleTokenInvalid()
+
+  let user = findUserByEmail(email)
+  if (!user) {
+    const ts = new Date().toISOString()
+    user = {
+      id: crypto.randomUUID(),
+      email,
+      password: crypto.randomUUID(),
+      firstName: String(payload?.given_name ?? "Usuario"),
+      lastName: String(payload?.family_name ?? "Google"),
+      roleId: findRoleByName("Cliente")?.id ?? ROLE_CLIENT_ID,
+      active: true,
+      emailVerified: true,
+      createdAt: ts,
+      updatedAt: ts,
+    }
+    db().users.push(user)
+  }
+
+  const userInfo = toUserInfo(user)
+  await setAuthCookies(ctx, userInfo)
+  return userInfo
+}
+
+// POST /auth/logout
+export function logout(ctx: MockContext): null {
+  clearAuthCookies(ctx)
+  return null
+}
+
+// GET /auth/refresh-token — stateless, like the backend: trusts the token.
+export async function refreshToken(ctx: MockContext): Promise<UserInfoModel> {
+  const token = ctx.cookies.get("refreshToken")
+  if (!token) throw Errors.missingRefreshToken()
+
+  const userInfo = await verifyToken(token, "refresh")
+  if (!userInfo) throw Errors.invalidToken()
+
+  await setAccessTokenCookie(ctx, userInfo)
+  return userInfo
+}
+
+// POST /auth/register
+export async function register(ctx: MockContext): Promise<IdResult> {
+  const input = validate<UserRegisterRequest>(await ctx.body(), {
+    email: rules.email(),
+    password: rules.password(),
+    firstName: rules.name("nombre"),
+    lastName: rules.name("apellido"),
+  })
+
+  if (findUserByEmail(input.email)) throw Errors.userAlreadyExists()
+
+  const ts = new Date().toISOString()
+  const id = crypto.randomUUID()
+  db().users.push({
+    id,
+    email: input.email,
+    password: input.password,
+    firstName: input.firstName,
+    lastName: input.lastName,
+    roleId: findRoleByName("Cliente")?.id ?? ROLE_CLIENT_ID,
+    active: false,
+    emailVerified: false,
+    createdAt: ts,
+    updatedAt: ts,
+  })
+  markOtpSent(input.email, "REGISTRO")
+
+  return {
+    id,
+    message: `Usuario creado. Por favor verifica tu email con el código OTP enviado. (Demo: usa ${MOCK_OTP_CODE})`,
+  }
+}
+
+// POST /auth/verify-email — implicit login on success.
+export async function verifyEmail(ctx: MockContext): Promise<UserVerifyResult> {
+  const raw = await ctx.body<Partial<UserVerifyRequest>>()
+  const purpose = raw.purpose ?? "REGISTRO"
+  const input = validate<UserVerifyRequest>(raw, {
+    email: rules.email(),
+    code: rules.otp(),
+    password: rules.optional(rules.password()),
+  })
+
+  if (!PURPOSES.includes(purpose)) throw Errors.invalidCode()
+  if (purpose === "ALTA_ADMIN" && input.password === undefined) {
+    throw Errors.validation([
+      { property: "", message: "Debes definir una contraseña para activar esta cuenta." },
+    ])
+  }
+
+  const user = findUserByEmail(input.email)
+  if (!user) throw Errors.userNotExists()
+  if (purpose !== "RECUPERACION" && user.emailVerified) throw Errors.emailAlreadyVerified()
+  if (input.code !== MOCK_OTP_CODE) throw Errors.invalidCode()
+
+  if (purpose === "ALTA_ADMIN" && input.password) user.password = input.password
+  if (!user.emailVerified) {
+    user.emailVerified = true
+    user.active = true
+  }
+  user.updatedAt = new Date().toISOString()
+
+  const userInfo = toUserInfo(user)
+  await setAuthCookies(ctx, userInfo)
+
+  return {
+    message:
+      purpose === "ALTA_ADMIN"
+        ? "Cuenta activada. Tu contraseña ha sido guardada correctamente."
+        : purpose === "REGISTRO"
+          ? "Email verificado correctamente. Ya puedes iniciar sesión."
+          : "Código verificado correctamente.",
+    userInfo,
+  }
+}
+
+// POST /auth/resend-otp — enforces the same 60s cooldown as the backend.
+export async function resendOtp(ctx: MockContext): Promise<{ message: string }> {
+  const input = validate<UserResendOtpRequest>(await ctx.body(), {
+    email: rules.email(),
+  })
+  const purpose = PURPOSES.includes(input.purpose) ? input.purpose : "REGISTRO"
+
+  const user = findUserByEmail(input.email)
+  if (!user) throw Errors.userNotExists()
+  if (purpose !== "RECUPERACION" && user.emailVerified) throw Errors.emailAlreadyVerified()
+
+  const lastSent = db().otpSentAt.get(`${input.email.toLowerCase()}|${purpose}`)
+  if (lastSent) {
+    const elapsed = (Date.now() - lastSent) / 1000
+    if (elapsed < RESEND_INTERVAL_SECONDS) {
+      throw Errors.retryVerySoon(Math.ceil(RESEND_INTERVAL_SECONDS - elapsed))
+    }
+  }
+  markOtpSent(input.email, purpose)
+
+  return { message: `Se ha enviado un nuevo código a tu correo. (Demo: usa ${MOCK_OTP_CODE})` }
+}
+
+// PATCH /auth/profile (private)
+export async function updateProfile(
+  ctx: MockContext
+): Promise<IdResult & { userInfo: UserInfoModel }> {
+  const current = await requireUser(ctx)
+  const input = validate<UserUpdateProfileRequest>(await ctx.body(), {
+    firstName: rules.optional(rules.name("nombre")),
+    lastName: rules.optional(rules.name("apellido")),
+    password: rules.optional(rules.password()),
+  })
+
+  // The user may be missing if this instance restarted; the session (token)
+  // is still valid, so fall back to updating only the token data.
+  const user = db().users.find((u) => u.id === current.id)
+  let userInfo: UserInfoModel = {
+    ...current,
+    firstName: input.firstName ?? current.firstName,
+    lastName: input.lastName ?? current.lastName,
+  }
+
+  if (user) {
+    if (input.firstName !== undefined) user.firstName = input.firstName
+    if (input.lastName !== undefined) user.lastName = input.lastName
+    if (input.password !== undefined) user.password = input.password
+    user.updatedAt = new Date().toISOString()
+    userInfo = toUserInfo(user)
+  }
+
+  await setAuthCookies(ctx, userInfo)
+  return { id: current.id, message: "Perfil actualizado.", userInfo }
+}

@@ -1,0 +1,99 @@
+import * as auth from "./handlers/auth"
+import * as permissions from "./handlers/permissions"
+import { Errors, MockError } from "./errors"
+import { parseCookies, type MockContext } from "./http"
+
+type Handler = (ctx: MockContext) => unknown
+
+interface Route {
+  method: string
+  pattern: RegExp
+  keys: string[]
+  handler: Handler
+}
+
+const routes: Route[] = []
+
+const define = (method: string, path: string, handler: Handler) => {
+  const keys: string[] = []
+  const source = path.replace(/:(\w+)/g, (_, key: string) => {
+    keys.push(key)
+    return "([^/]+)"
+  })
+  routes.push({ method, pattern: new RegExp(`^${source}/?$`), keys, handler })
+}
+
+// Same paths as the NestJS controllers (without the /api proxy prefix).
+define("POST", "/auth/login", auth.login)
+define("POST", "/auth/google-login", auth.googleLogin)
+define("POST", "/auth/logout", auth.logout)
+define("POST", "/auth/register", auth.register)
+define("GET", "/auth/refresh-token", auth.refreshToken)
+define("POST", "/auth/verify-email", auth.verifyEmail)
+define("POST", "/auth/resend-otp", auth.resendOtp)
+define("PATCH", "/auth/profile", auth.updateProfile)
+define("GET", "/permissions/role/:roleId", permissions.listByRole)
+
+const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS ?? 250)
+
+/**
+ * Emulates the backend API. Used by the /mock-api route handler (browser
+ * requests) and in-process by HttpClient on the server (Server Components),
+ * so both sides share the same store and contract.
+ *
+ * @param pathname Backend path (e.g. "/auth/login"). Defaults to the URL path.
+ */
+export async function handleMockRequest(request: Request, pathname?: string): Promise<Response> {
+  const url = new URL(request.url)
+  const path = pathname ?? url.pathname
+  const method = request.method.toUpperCase()
+
+  if (LATENCY_MS > 0) await new Promise((r) => setTimeout(r, LATENCY_MS))
+
+  const setCookies: string[] = []
+
+  try {
+    const route = routes.find((r) => r.method === method && r.pattern.test(path))
+    if (!route) throw Errors.notImplemented(method, path)
+
+    const match = path.match(route.pattern)!
+    const params = Object.fromEntries(
+      route.keys.map((key, i) => [key, decodeURIComponent(match[i + 1])])
+    )
+
+    let bodyCache: unknown
+    const ctx: MockContext = {
+      request,
+      method,
+      path,
+      params,
+      query: url.searchParams,
+      cookies: parseCookies(request.headers.get("cookie")),
+      setCookies,
+      body: async <T>() => {
+        if (bodyCache === undefined) {
+          const text = await request.text()
+          bodyCache = text ? JSON.parse(text) : {}
+        }
+        return bodyCache as T
+      },
+    }
+
+    const result = await route.handler(ctx)
+    const response =
+      result === null || result === undefined
+        ? new Response(null, { status: 204 })
+        : Response.json(result, { status: method === "POST" ? 201 : 200 })
+
+    for (const cookie of setCookies) response.headers.append("set-cookie", cookie)
+    return response
+  } catch (error) {
+    if (error instanceof MockError) return error.toResponse()
+    console.error("[mock-api]", error)
+    return new MockError(
+      "Ha ocurrido un error inesperado en el servidor.",
+      "uncontrolled",
+      "InternalServerError"
+    ).toResponse()
+  }
+}

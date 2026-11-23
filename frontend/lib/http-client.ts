@@ -1,3 +1,4 @@
+import { IS_MOCK_MODE } from "@/lib/constants"
 import { CustomError } from "@/lib/custom-error"
 import { type ErrorModel } from "@/models/error-model"
 
@@ -124,13 +125,30 @@ export class HttpClient {
     try {
       const url = `${this.baseUrl}${path}`
       const init = this.buildInit(options)
-      const response = await fetch(url, init)
+      const response = await HttpClient.dispatch(url, init)
       this.captureCookies(response)
       return response
     } catch {
       // Network error: the backend is down or unreachable
       throw CustomError.fromConnection()
     }
+  }
+
+  /**
+   * Demo mode on the server: call the backend emulator in-process instead of
+   * an HTTP round-trip to our own deployment (no absolute URL needed and it
+   * is not blocked by Vercel deployment protection).
+   */
+  private static async dispatch(url: string, init: RequestInit): Promise<Response> {
+    // `typeof window` is replaced at build time, so this branch (and the
+    // emulator import) is dropped from the browser bundle.
+    if (typeof window === "undefined" && IS_MOCK_MODE) {
+      const { handleMockRequest } = await import("@/mock-server/router")
+      const { method, headers, body } = init
+      return handleMockRequest(new Request(url, { method, headers, body }))
+    }
+
+    return fetch(url, init)
   }
 
   /**

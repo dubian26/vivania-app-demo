@@ -63,7 +63,13 @@
 - UI components live under `frontend/components/login`, `frontend/components/common` and `frontend/components/ui`.
 - The theme uses a green palette defined in `frontend/app/globals.css` (light/dark via `next-themes`).
 - Registration: `POST /auth/register` (`{ email, password, firstName, lastName }`) → `IdResult`; user stays inactive until `POST /auth/verify-email` (`{ email, code, purpose }`), which performs an implicit login (sets cookies + returns `userInfo`). Resend OTP via `POST /auth/resend-otp`.
-- Google sign-in: frontend uses `@react-oauth/google` (`GoogleProvider` wraps the app; `GoogleLogin` in both forms). **The backend `/auth/google-login` endpoint is not implemented yet** — `UserRepository.authenticateWithGoogle` points to it but it will 404 until added. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `.env.local` to enable the Google button.
+- Google sign-in: frontend uses `@react-oauth/google` (`GoogleProvider` wraps the app; `GoogleLogin` in both forms). Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `.env.local` to enable the Google button.
+- Demo/mock mode (`NEXT_PUBLIC_DATA_MODE=mock`): the backend is emulated inside Next.js so the frontend can run alone (e.g. Vercel previews).
+  - `next.config.ts` rewrites `/api/*` → `/mock-api/*` (route handler `frontend/app/mock-api/[...path]/route.ts`); on the server `HttpClient` calls `mock-server/router.ts` in-process instead of `fetch`.
+  - `frontend/mock-server/`: `router.ts` (route table, same paths as NestJS), `handlers/*`, `store.ts` (in-memory, resets on cold start), `seed.ts`, `token.ts` (stateless HMAC tokens in the same `accessToken`/`refreshToken` cookies), `errors.ts` (same `ErrorModel` codes/statuses as `GlobalExceptionFilter`).
+  - Implemented so far: all `/auth/*` endpoints and `GET /permissions/role/:roleId`. Other endpoints return 404 `Mock.NotImplemented`.
+  - Seed logins: `root@admin.com` (Administrador) and `jose.salazar1@hotmail.com` (Cliente), password `Admin*123`. OTP is always `123456`.
+  - When a backend endpoint changes or a repository gains a method, update the matching mock handler so the contract stays in sync.
 - Commands in `frontend/`:
   - install: `pnpm install`
   - dev server: `pnpm dev`
