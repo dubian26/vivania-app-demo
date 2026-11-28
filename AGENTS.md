@@ -59,7 +59,7 @@
   - `frontend/hooks/`: `useAsync` (loading + automatic error toast)
 - Alert context API: `useAppContext()` exposes `showError(error)` and `showMessage(msg)`; call these instead of `toast` directly.
 - The backend has no CORS and uses `sameSite: strict` cookies, so the frontend proxies `/api/*` to the backend via `rewrites()` in `frontend/next.config.ts` (target from `BACKEND_URL` in `.env.local`). Client code calls same-origin `/api/...`.
-- `pnpm dev` runs on port `3001` because the backend occupies `3000` locally.
+- `pnpm dev` runs on port `5173` (set in `package.json`), so it does not clash with the backend on `3000` or the containerized backend on `3001`.
 - UI components live under `frontend/components/login`, `frontend/components/common` and `frontend/components/ui`.
 - The theme uses a green palette defined in `frontend/app/globals.css` (light/dark via `next-themes`).
 - Registration: `POST /auth/register` (`{ email, password, firstName, lastName }`) → `IdResult`; user stays inactive until `POST /auth/verify-email` (`{ email, code, purpose }`), which performs an implicit login (sets cookies + returns `userInfo`). Resend OTP via `POST /auth/resend-otp`.
