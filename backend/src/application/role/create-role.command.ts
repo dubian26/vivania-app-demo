@@ -6,6 +6,7 @@ import { CreateRoleHandler } from './create-role.handler'
 export interface CreateRoleDTO {
   name: string
   description?: string
+  scope?: 'PLATFORM' | 'CONDOMINIUM'
   active?: boolean
 }
 

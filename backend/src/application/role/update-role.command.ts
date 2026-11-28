@@ -7,6 +7,7 @@ export interface UpdateRoleDTO {
   id: string
   name?: string
   description?: string
+  scope?: 'PLATFORM' | 'CONDOMINIUM'
 }
 
 export class UpdateRoleCommand extends Command<IdResult> {

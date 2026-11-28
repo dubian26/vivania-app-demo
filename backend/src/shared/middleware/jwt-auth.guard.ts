@@ -4,11 +4,10 @@ import { FastifyRequest } from 'fastify'
 import jwt from 'jsonwebtoken'
 
 import { BaseError } from '@/base/errors/base-error'
-import { PermissionModel } from '@/base/models/permission-model'
+import { CondominiumAccessService } from '@/application/membership/condominium-access.service'
 import { UserInfo } from '@/base/models/user-info'
 import { ContextStorage } from '@/base/util/context-storage'
 import { Injectable } from '@/base/util/injectable'
-import { PermissionRepository } from '@/domain/permission/permission-repository'
 import { IS_PUBLIC_KEY } from '@/shared/decorators/public.decorator'
 
 type AuthenticatedRequest = FastifyRequest & {
@@ -21,7 +20,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly contextStorage: ContextStorage,
-    private readonly permissionRepository: PermissionRepository,
+    private readonly accessService: CondominiumAccessService,
   ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -45,22 +44,21 @@ export class JwtAuthGuard implements CanActivate {
       const jwtSecret = process.env.JWT_SECRET || ''
       request.user = jwt.verify(accessToken, jwtSecret) as UserInfo
 
-      const permissions = await this.loadPermissions(request.user.roleId)
+      // Platform role + role in the active condominium (validated against
+      // the current membership, not just trusted from the token).
+      const { permissions, condominiumId } = await this.accessService
+        .resolveContext(request.user)
 
       this.contextStorage.set({
         userInfo: request.user,
         permissions,
+        condominiumId,
       })
 
       return true
     } catch {
       throw BaseError.InvalidToken()
     }
-  }
-
-  private async loadPermissions(roleId: string): Promise<PermissionModel[]> {
-    const permissions = await this.permissionRepository.listByRole(roleId)
-    return permissions.map((permission) => permission.toResult())
   }
 
   private getAccessToken(request: AuthenticatedRequest): string | undefined {

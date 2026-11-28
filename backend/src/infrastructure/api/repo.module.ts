@@ -9,6 +9,12 @@ import { PrismaTxManager } from '@/infrastructure/repositories/prisma-tx-manager
 import { PrismaUserRepository } from '@/infrastructure/repositories/prisma-user-repository'
 import { PrismaVerifyCodeRepository } from '@/infrastructure/repositories/prisma-verify-code-repository'
 import { TxManager } from '@/base/contracts/tx-manager'
+import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
+import { MembershipRepository } from '@/domain/membership/membership-repository'
+import { UnitRepository } from '@/domain/unit/unit-repository'
+import { PrismaCondominiumRepository } from '@/infrastructure/repositories/prisma-condominium-repository'
+import { PrismaMembershipRepository } from '@/infrastructure/repositories/prisma-membership-repository'
+import { PrismaUnitRepository } from '@/infrastructure/repositories/prisma-unit-repository'
 import { Global, Module } from '@nestjs/common'
 
 @Global()
@@ -34,14 +40,29 @@ import { Global, Module } from '@nestjs/common'
     {
       provide: VerifyCodeRepository,
       useClass: PrismaVerifyCodeRepository,
-    }
+    },
+    {
+      provide: CondominiumRepository,
+      useClass: PrismaCondominiumRepository,
+    },
+    {
+      provide: MembershipRepository,
+      useClass: PrismaMembershipRepository,
+    },
+    {
+      provide: UnitRepository,
+      useClass: PrismaUnitRepository,
+    },
   ],
   exports: [
     UserRepository,
     RoleRepository,
     PermissionRepository,
     VerifyCodeRepository,
-    TxManager
+    CondominiumRepository,
+    MembershipRepository,
+    UnitRepository,
+    TxManager,
   ],
 })
 export class RepoModule { }

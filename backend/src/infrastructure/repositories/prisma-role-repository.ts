@@ -1,4 +1,4 @@
-import { Role } from '@/domain/role/role'
+import { Role, RoleScope } from '@/domain/role/role'
 import { RoleRepository } from '@/domain/role/role-repository'
 import { PrismaDbContext } from '@/infrastructure/repositories/prisma-db-context'
 import { SearchModel } from '@/base/models/search-model'
@@ -31,8 +31,11 @@ export class PrismaRoleRepository implements RoleRepository {
     return result
   }
 
-  async listAll(): Promise<Role[]> {
-    const records = await this.dbContext.client().roles.findMany()
+  async listAll(scope?: RoleScope): Promise<Role[]> {
+    const records = await this.dbContext.client().roles.findMany({
+      where: scope ? { scope } : undefined,
+      orderBy: { name: 'asc' },
+    })
 
     return records.map((record) => {
       return Role.fromDB(record)

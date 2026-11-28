@@ -34,8 +34,18 @@ export default async function ProtectedLayout({ children }: Props) {
   }
 
   // Reuse the cookie refreshed above so protected calls do not refresh again.
+  // Effective permissions = platform role + role in the active condominium.
   const permRepository = createPermissionRepo({ cookie: userRepository.cookie })
-  const permissions = await permRepository.listByRole(userInfo.roleId)
+  const [permissions, condominiums] = await Promise.all([
+    permRepository.listMine(),
+    userRepository.listMyCondominiums(),
+  ])
+
+  // The token may still name a condominium whose membership was revoked:
+  // only treat it as active when it is in the accessible list.
+  const activeCondominiumId = condominiums.some((c) => c.id === userInfo.condominiumId)
+    ? userInfo.condominiumId ?? null
+    : null
 
   const menuItems = buildPermissionTree(
     permissions.filter(per => per.type === "MENU" && per.active))
@@ -43,7 +53,12 @@ export default async function ProtectedLayout({ children }: Props) {
   return (
     <SidebarProvider>
       <AuthPermissionsSync permissions={permissions} />
-      <AppSidebar userInfo={userInfo} menuItems={menuItems} />
+      <AppSidebar
+        userInfo={userInfo}
+        menuItems={menuItems}
+        condominiums={condominiums}
+        activeCondominiumId={activeCondominiumId}
+      />
       <SidebarInset className="overflow-hidden">
         <header className={cn(
           "flex h-14 shrink-0 items-center gap-2 border-b",

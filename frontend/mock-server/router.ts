@@ -1,5 +1,8 @@
 import * as auth from "./handlers/auth"
+import * as condominiums from "./handlers/condominiums"
 import * as permissions from "./handlers/permissions"
+import * as roles from "./handlers/roles"
+import * as units from "./handlers/units"
 import { Errors, MockError } from "./errors"
 import { parseCookies, type MockContext } from "./http"
 
@@ -32,7 +35,32 @@ define("GET", "/auth/refresh-token", auth.refreshToken)
 define("POST", "/auth/verify-email", auth.verifyEmail)
 define("POST", "/auth/resend-otp", auth.resendOtp)
 define("PATCH", "/auth/profile", auth.updateProfile)
+define("GET", "/auth/condominiums", auth.listMyCondominiums)
+define("POST", "/auth/switch-condominium", auth.switchCondominium)
+define("GET", "/permissions/me", permissions.listMine)
 define("GET", "/permissions/role/:roleId", permissions.listByRole)
+define("GET", "/roles", roles.list)
+
+define("GET", "/condominiums/search", condominiums.search)
+define("GET", "/condominiums/current/rules", condominiums.getRules)
+define("PUT", "/condominiums/current/rules", condominiums.updateRules)
+define("POST", "/condominiums", condominiums.create)
+define("PUT", "/condominiums", condominiums.update)
+define("DELETE", "/condominiums/:id", condominiums.deactivate)
+define("GET", "/condominiums/:id/members", condominiums.listMembers)
+define("POST", "/condominiums/:id/members", condominiums.addMember)
+define("PUT", "/condominiums/:id/members/:membershipId", condominiums.updateMember)
+define("DELETE", "/condominiums/:id/members/:membershipId", condominiums.removeMember)
+
+define("GET", "/units/search", units.search)
+define("GET", "/units/summary", units.summary)
+define("POST", "/units/import", units.importUnits)
+define("POST", "/units", units.create)
+define("PUT", "/units", units.update)
+define("DELETE", "/units/:id", units.deactivate)
+define("GET", "/units/:id/residents", units.listResidents)
+define("POST", "/units/:id/residents", units.addResident)
+define("DELETE", "/units/:id/residents/:residentId", units.removeResident)
 
 const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS ?? 250)
 
@@ -83,7 +111,7 @@ export async function handleMockRequest(request: Request, pathname?: string): Pr
     const response =
       result === null || result === undefined
         ? new Response(null, { status: 204 })
-        : Response.json(result, { status: method === "POST" ? 201 : 200 })
+        : Response.json(result, { status: ctx.status ?? (method === "POST" ? 201 : 200) })
 
     for (const cookie of setCookies) response.headers.append("set-cookie", cookie)
     return response

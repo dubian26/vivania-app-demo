@@ -48,4 +48,12 @@ export class UserError {
       'User.NotAuthorized',
     )
   }
+
+  static NamesRequiredToInvite() {
+    return new CustomError(
+      'El usuario no existe. Ingresa nombres y apellidos para invitarlo.',
+      'validation',
+      'User.NamesRequiredToInvite',
+    )
+  }
 }

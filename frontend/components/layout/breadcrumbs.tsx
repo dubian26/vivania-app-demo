@@ -14,6 +14,15 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Fragment } from "react"
 
+// List pages without their own title: the last crumb acts as the <h1>.
+const HEADING_PAGES = new Set([
+  "/usuarios",
+  "/roles",
+  "/copropiedades",
+  "/unidades",
+  "/reglamento",
+])
+
 interface Props {
   items: PermissionModel[]
 }
@@ -26,7 +35,7 @@ interface Crumb {
 
 export function Breadcrumbs({ items }: Props) {
   const pathname = usePathname()
-  const currentPageIsHeading = pathname === "/usuarios" || pathname === "/roles"
+  const currentPageIsHeading = HEADING_PAGES.has(pathname)
 
   const byId = new Map(items.map((item) => [item.id, item]))
 

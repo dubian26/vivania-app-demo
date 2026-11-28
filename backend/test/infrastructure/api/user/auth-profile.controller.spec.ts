@@ -1,3 +1,4 @@
+import type { CondominiumAccessService } from '@/application/membership/condominium-access.service'
 import { AuthController } from '@/infrastructure/api/user/auth.controller'
 import { setAuthCookies } from '@/shared/util/cookie-helper'
 import type { FastifyReply, FastifyRequest } from 'fastify'
@@ -9,21 +10,46 @@ jest.mock('@/shared/util/cookie-helper', () => ({
 }))
 
 describe('AuthController profile', () => {
-  it('renews session cookies with the saved profile data', async () => {
-    const userInfo = {
-      id: 'user-id', email: 'user@example.com', firstName: 'Daniel',
-      lastName: 'Sepulveda', roleId: 'role-id', roleName: 'Cliente',
-    }
+  const userInfo = {
+    id: 'user-id', email: 'user@example.com', firstName: 'Daniel',
+    lastName: 'Sepulveda', roleId: 'role-id', roleName: 'Cliente',
+  }
+
+  function setup(requestUser: Record<string, unknown>) {
     const result = { id: userInfo.id, message: 'Perfil actualizado.', userInfo }
     const send = jest.fn().mockResolvedValue(result)
-    const controller = new AuthController({ send })
+    const controller = new AuthController(
+      { send },
+      {} as CondominiumAccessService,
+    )
     const reply = {} as FastifyReply
-    const request = { user: { ...userInfo, firstName: 'Dubian' } } as unknown as FastifyRequest & { user: typeof userInfo }
+    const request = { user: requestUser } as unknown as FastifyRequest & { user: typeof userInfo }
+    return { controller, send, reply, request, result }
+  }
 
-    await expect(controller.updateProfile({ firstName: 'Daniel' }, request, reply)).resolves.toEqual(result)
+  beforeEach(() => jest.clearAllMocks())
+
+  it('renews session cookies with the saved profile data', async () => {
+    const { controller, send, reply, request, result } = setup({ ...userInfo, firstName: 'Dubian' })
+    const expectedUser = { ...userInfo, condominiumId: null, condominiumName: null }
+
+    await expect(controller.updateProfile({ firstName: 'Daniel' }, request, reply))
+      .resolves.toEqual({ ...result, userInfo: expectedUser })
     expect(send).toHaveBeenCalledWith(expect.objectContaining({
       userId: userInfo.id, input: { firstName: 'Daniel' },
     }))
-    expect(setAuthCookies).toHaveBeenCalledWith(reply, userInfo)
+    expect(setAuthCookies).toHaveBeenCalledWith(reply, expectedUser)
+  })
+
+  it('keeps the active condominium when the cookies are re-issued', async () => {
+    const { controller, reply, request } = setup({
+      ...userInfo, condominiumId: 'condo-id', condominiumName: 'Los Almendros',
+    })
+
+    await controller.updateProfile({ firstName: 'Daniel' }, request, reply)
+
+    expect(setAuthCookies).toHaveBeenCalledWith(reply, expect.objectContaining({
+      firstName: 'Daniel', condominiumId: 'condo-id', condominiumName: 'Los Almendros',
+    }))
   })
 })

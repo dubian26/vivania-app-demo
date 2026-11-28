@@ -1,0 +1,53 @@
+import { CustomError } from '@/base/errors/custom-error'
+import type { ErrorDetail } from '@/base/errors/error-model'
+
+export class UnitError {
+  static NotExists() {
+    return new CustomError(
+      'La unidad no existe en esta copropiedad.',
+      'validation',
+      'Unit.NotExists',
+    )
+  }
+
+  static AlreadyExists() {
+    return new CustomError(
+      'Ya existe una unidad con esa torre y número en esta copropiedad.',
+      'validation',
+      'Unit.AlreadyExists',
+    )
+  }
+
+  static CoefficientOverflow(total: number) {
+    return new CustomError(
+      `La suma de coeficientes quedaría en ${total.toFixed(6)}%, supera el 100%.`,
+      'validation',
+      'Unit.CoefficientOverflow',
+    )
+  }
+
+  static InvalidImport(details: ErrorDetail[]) {
+    return new CustomError(
+      'El archivo tiene errores. Corrígelos e inténtalo de nuevo.',
+      'validation',
+      'Unit.InvalidImport',
+      details,
+    )
+  }
+
+  static ResidentAlreadyExists() {
+    return new CustomError(
+      'La persona ya está vinculada a esta unidad.',
+      'validation',
+      'Unit.ResidentAlreadyExists',
+    )
+  }
+
+  static ResidentNotExists() {
+    return new CustomError(
+      'La persona no está vinculada a esta unidad.',
+      'validation',
+      'Unit.ResidentNotExists',
+    )
+  }
+}

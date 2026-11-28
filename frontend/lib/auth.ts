@@ -14,6 +14,19 @@ export type PermissionPath =
    | "/usuarios/nuevo"
    | "/usuarios/editar"
    | "/usuarios/inactivar"
+   | "/copropiedades/acceso"
+   | "/copropiedades/nuevo"
+   | "/copropiedades/editar"
+   | "/copropiedades/inactivar"
+   | "/copropiedades/miembros"
+   | "/unidades/acceso"
+   | "/unidades/nuevo"
+   | "/unidades/editar"
+   | "/unidades/inactivar"
+   | "/unidades/importar"
+   | "/unidades/residentes"
+   | "/reglamento/acceso"
+   | "/reglamento/editar"
    | (string & {})
 
 class Auth {

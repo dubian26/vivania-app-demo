@@ -13,6 +13,7 @@ import { HttpClient, type HttpClientOptions } from "@/lib/http-client"
 import type { IdResult } from "@/models/id-result"
 import type { Result } from "@/models/result"
 import type { SearchModel } from "@/models/search-model"
+import type { AccessibleCondominiumModel } from "@/models/condominium-model"
 import type { UserInfoModel } from "@/models/user-info-model"
 
 class UserRepository extends HttpClient {
@@ -117,6 +118,20 @@ class UserRepository extends HttpClient {
     const url = `/users/${params.id}`
     const response = await this.http("PATCH", url, { body: params })
     return this.getData<IdResult>(response)
+  }
+
+  // Condominiums the session can enter (memberships, or all for a platform admin).
+  async listMyCondominiums(): Promise<AccessibleCondominiumModel[]> {
+    const response = await this.http("GET", "/auth/condominiums", { cache: "no-store" })
+    return (await this.getData<AccessibleCondominiumModel[]>(response)) ?? []
+  }
+
+  // Changes the active condominium; the backend re-issues the auth cookies.
+  async switchCondominium(condominiumId: string | null): Promise<UserInfoModel | undefined> {
+    const response = await this.http("POST", "/auth/switch-condominium", {
+      body: { condominiumId },
+    })
+    return this.getData<UserInfoModel>(response)
   }
 }
 

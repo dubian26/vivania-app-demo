@@ -8,6 +8,8 @@ import type {
   UserVerifyResult,
   VerifyPurpose,
 } from "@/models/user-model"
+import type { AccessibleCondominiumModel } from "@/models/condominium-model"
+import { listAccessible, resolveAccess, withDefaultCondominium } from "../access"
 import { Errors } from "../errors"
 import {
   clearAuthCookies,
@@ -17,7 +19,7 @@ import {
   type MockContext,
 } from "../http"
 import { ROLE_CLIENT_ID } from "../seed"
-import { db, findRoleByName, findUserByEmail, toUserInfo } from "../store"
+import { db, findRoleByName, findUserByEmail, permissionsOfRole, toUserInfo } from "../store"
 import { decodeJwtPayload, verifyToken } from "../token"
 import { rules, validate } from "../validation"
 
@@ -41,7 +43,7 @@ export async function login(ctx: MockContext): Promise<UserInfoModel> {
   if (!user || user.password !== input.password) throw Errors.invalidCredentials()
   if (!user.emailVerified) throw Errors.emailNotVerified()
 
-  const userInfo = toUserInfo(user)
+  const userInfo = withDefaultCondominium(toUserInfo(user))
   await setAuthCookies(ctx, userInfo)
   return userInfo
 }
@@ -71,7 +73,7 @@ export async function googleLogin(ctx: MockContext): Promise<UserInfoModel> {
     db().users.push(user)
   }
 
-  const userInfo = toUserInfo(user)
+  const userInfo = withDefaultCondominium(toUserInfo(user))
   await setAuthCookies(ctx, userInfo)
   return userInfo
 }
@@ -156,7 +158,7 @@ export async function verifyEmail(ctx: MockContext): Promise<UserVerifyResult> {
   }
   user.updatedAt = new Date().toISOString()
 
-  const userInfo = toUserInfo(user)
+  const userInfo = withDefaultCondominium(toUserInfo(user))
   await setAuthCookies(ctx, userInfo)
 
   return {
@@ -221,6 +223,43 @@ export async function updateProfile(
     userInfo = toUserInfo(user)
   }
 
+  // Keep the active condominium when the cookies are re-issued.
+  userInfo = {
+    ...userInfo,
+    condominiumId: current.condominiumId ?? null,
+    condominiumName: current.condominiumName ?? null,
+  }
   await setAuthCookies(ctx, userInfo)
   return { id: current.id, message: "Perfil actualizado.", userInfo }
+}
+
+// GET /auth/condominiums (private)
+export async function listMyCondominiums(ctx: MockContext): Promise<AccessibleCondominiumModel[]> {
+  return listAccessible(await requireUser(ctx))
+}
+
+// POST /auth/switch-condominium (private) — re-issues the auth cookies.
+export async function switchCondominium(ctx: MockContext): Promise<UserInfoModel> {
+  const current = await requireUser(ctx)
+  const { condominiumId } = await ctx.body<{ condominiumId?: string | null }>()
+
+  const base: UserInfoModel = {
+    id: current.id,
+    email: current.email,
+    firstName: current.firstName,
+    lastName: current.lastName,
+    roleId: current.roleId,
+    roleName: current.roleName,
+  }
+
+  let userInfo: UserInfoModel = { ...base, condominiumId: null, condominiumName: null }
+  if (condominiumId) {
+    const access = resolveAccess(current.id, condominiumId, permissionsOfRole(current.roleId))
+    if (!access) throw Errors.condominiumAccessDenied()
+    userInfo = { ...base, condominiumId: access.condominium.id, condominiumName: access.condominium.name }
+  }
+
+  await setAuthCookies(ctx, userInfo)
+  ctx.status = 200
+  return userInfo
 }

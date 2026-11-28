@@ -3,9 +3,11 @@ import { GlobalExceptionFilter } from '@/shared/middleware/global-exception.filt
 import { JwtAuthGuard } from '@/shared/middleware/jwt-auth.guard'
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD } from '@nestjs/core'
+import { CondominiumModule } from './condominium/condominium.module'
 import { PermissionModule } from './permission/permission.module'
 import { RepoModule } from './repo.module'
 import { RoleModule } from './role/role.module'
+import { UnitModule } from './unit/unit.module'
 import { UserModule } from './user/user.module'
 import { UtilModule } from './util.module'
 
@@ -15,7 +17,9 @@ import { UtilModule } from './util.module'
     UtilModule,
     UserModule,
     RoleModule,
-    PermissionModule
+    PermissionModule,
+    CondominiumModule,
+    UnitModule,
   ],
   providers: [
     {

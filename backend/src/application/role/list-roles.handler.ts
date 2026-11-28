@@ -7,8 +7,11 @@ import type { ListRolesQuery } from './list-roles.query'
 export class ListRolesHandler implements RequestHandler<ListRolesQuery, unknown[]> {
   constructor(private readonly roleRepository: RoleRepository) { }
 
-  async handle(): Promise<unknown[]> {
-    const roles = await this.roleRepository.listAll()
+  async handle(request: ListRolesQuery): Promise<unknown[]> {
+    const scope = request.scope === 'PLATFORM' || request.scope === 'CONDOMINIUM'
+      ? request.scope
+      : undefined
+    const roles = await this.roleRepository.listAll(scope)
     return roles.map((role) => role.toResult())
   }
 }

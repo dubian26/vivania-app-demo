@@ -1,6 +1,7 @@
 import type {
   RoleCreateModel,
   RoleModel,
+  RoleScope,
   RoleUpdateModel,
 } from "@/models/role-model"
 
@@ -10,8 +11,10 @@ import type { Result } from "@/models/result"
 import type { SearchModel } from "@/models/search-model"
 
 class RoleRepository extends HttpClient {
-  async listAll(): Promise<RoleModel[]> {
-    const response = await this.http("GET", "/roles", { cache: "no-store" })
+  // Optional scope: PLATFORM roles for users, CONDOMINIUM roles for members.
+  async listAll(scope?: RoleScope): Promise<RoleModel[]> {
+    const url = scope ? `/roles?scope=${scope}` : "/roles"
+    const response = await this.http("GET", url, { cache: "no-store" })
     const data = await this.getData<RoleModel[]>(response)
     return data ?? []
   }
