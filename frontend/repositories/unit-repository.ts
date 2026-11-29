@@ -1,0 +1,85 @@
+import type {
+  UnitCreateModel,
+  UnitImportResult,
+  UnitImportRow,
+  UnitModel,
+  UnitResidentCreateModel,
+  UnitResidentModel,
+  UnitSearchModel,
+  UnitSummaryModel,
+  UnitUpdateModel,
+} from "@/models/unit-model"
+
+import { HttpClient, type HttpClientOptions } from "@/lib/http-client"
+import type { IdResult } from "@/models/id-result"
+import type { Result } from "@/models/result"
+
+// Units of the active condominium: the backend takes the tenant from the
+// session, so no condominium id travels in these requests.
+class UnitRepository extends HttpClient {
+  async search(params: UnitSearchModel): Promise<Result<UnitModel>> {
+    const query = new URLSearchParams({
+      skip: String(params.skip),
+      take: String(params.take),
+    })
+    if (params.search) query.set("search", params.search)
+    if (params.type) query.set("type", params.type)
+
+    const url = `/units/search?${query.toString()}`
+    const response = await this.http("GET", url, { cache: "no-store" })
+    const result = await this.getData<Result<UnitModel>>(response)
+    return result ?? { totalRows: 0, data: [] }
+  }
+
+  async summary(): Promise<UnitSummaryModel | undefined> {
+    const response = await this.http("GET", "/units/summary", { cache: "no-store" })
+    return this.getData<UnitSummaryModel>(response)
+  }
+
+  async create(payload: UnitCreateModel): Promise<IdResult | undefined> {
+    const response = await this.http("POST", "/units", { body: payload })
+    return this.getData<IdResult>(response)
+  }
+
+  async update(payload: UnitUpdateModel): Promise<IdResult | undefined> {
+    const response = await this.http("PUT", "/units", { body: payload })
+    return this.getData<IdResult>(response)
+  }
+
+  async deactivate(id: string): Promise<IdResult | undefined> {
+    const response = await this.http("DELETE", `/units/${id}`)
+    return this.getData<IdResult>(response)
+  }
+
+  // All-or-nothing upsert by (tower, number).
+  async import(rows: UnitImportRow[]): Promise<UnitImportResult | undefined> {
+    const response = await this.http("POST", "/units/import", { body: { rows } })
+    return this.getData<UnitImportResult>(response)
+  }
+
+  async listResidents(unitId: string): Promise<UnitResidentModel[]> {
+    const response = await this.http("GET", `/units/${unitId}/residents`, {
+      cache: "no-store",
+    })
+    return (await this.getData<UnitResidentModel[]>(response)) ?? []
+  }
+
+  async addResident(
+    unitId: string,
+    payload: UnitResidentCreateModel
+  ): Promise<IdResult | undefined> {
+    const response = await this.http("POST", `/units/${unitId}/residents`, {
+      body: payload,
+    })
+    return this.getData<IdResult>(response)
+  }
+
+  async removeResident(unitId: string, residentId: string): Promise<IdResult | undefined> {
+    const url = `/units/${unitId}/residents/${residentId}`
+    const response = await this.http("DELETE", url)
+    return this.getData<IdResult>(response)
+  }
+}
+
+export const createUnitRepo = (options: HttpClientOptions = {}) =>
+  new UnitRepository(options)

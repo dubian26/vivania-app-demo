@@ -11,7 +11,9 @@ import {
 } from "@/components/ui/sidebar"
 
 import { Title } from "@/components/common/title"
+import { CondominiumSwitcher } from "@/components/condominium/condominium-switcher"
 import { cn } from '@/lib/utils'
+import type { AccessibleCondominiumModel } from "@/models/condominium-model"
 import { PermissionTreeModel } from "@/models/permission-model"
 import { UserInfoModel } from "@/models/user-info-model"
 import { BuildingComplexIcon } from "lucide-react"
@@ -24,9 +26,17 @@ import { NavUser } from "./nav-user"
 interface Props extends ComponentProps<typeof Sidebar> {
   userInfo: UserInfoModel
   menuItems: PermissionTreeModel[]
+  condominiums: AccessibleCondominiumModel[]
+  activeCondominiumId: string | null
 }
 
-export function AppSidebar({ userInfo, menuItems, ...props }: Props) {
+export function AppSidebar({
+  userInfo,
+  menuItems,
+  condominiums,
+  activeCondominiumId,
+  ...props
+}: Props) {
   return (
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
@@ -62,6 +72,10 @@ export function AppSidebar({ userInfo, menuItems, ...props }: Props) {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        <CondominiumSwitcher
+          condominiums={condominiums}
+          activeId={activeCondominiumId}
+        />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={menuItems} />

@@ -14,6 +14,8 @@ import { useAppContext } from "@/contexts/app-context"
 import { formatDate } from "@/lib/date-utility"
 import { cn } from "@/lib/utils"
 import type { RoleModel } from "@/models/role-model"
+import { ROLE_SCOPE_LABELS } from "@/models/role-model"
+import { Badge } from "@/components/ui/badge"
 import { createRoleRepo } from "@/repositories/role-repository"
 import { CalendarDays, Shield } from "lucide-react"
 import { useCallback, useRef, useState } from "react"
@@ -122,11 +124,18 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                   )}
                 >
                   <TableCell className="min-w-0 p-0 lg:p-3">
-                    <span
-                      className="block truncate text-sm leading-5 font-medium text-foreground"
-                      title={role.name}
-                    >
-                      {role.name}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="block truncate text-sm leading-5 font-medium text-foreground"
+                        title={role.name}
+                      >
+                        {role.name}
+                      </span>
+                      {role.scope && (
+                        <Badge variant={role.scope === "CONDOMINIUM" ? "secondary" : "outline"}>
+                          {ROLE_SCOPE_LABELS[role.scope]}
+                        </Badge>
+                      )}
                     </span>
                     <span
                       className="block truncate text-xs leading-4 text-muted-foreground lg:hidden"

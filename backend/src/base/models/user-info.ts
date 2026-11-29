@@ -5,4 +5,7 @@ export interface UserInfo {
   lastName: string
   roleId: string
   roleName?: string
+  // Active condominium (tenant). Null/undefined until the user selects one.
+  condominiumId?: string | null
+  condominiumName?: string | null
 }

@@ -5,4 +5,8 @@ import { ListRolesHandler } from './list-roles.handler'
 export class ListRolesQuery extends Query<unknown[]> {
   readonly handlerType = ListRolesHandler
   readonly behaviorTypes = [LoggingBehavior]
+
+  constructor(readonly scope?: string) {
+    super()
+  }
 }

@@ -65,6 +65,54 @@ export const Errors = {
       "validation",
       "VerifyCode.RetryVerySoon"
     ),
+  notAuthorized: () =>
+    new MockError("No cuenta con el permiso para realizar esta acción.", "validation", "Auth.NoAutorizado"),
+  namesRequiredToInvite: () =>
+    new MockError(
+      "El usuario no existe. Ingresa nombres y apellidos para invitarlo.",
+      "validation",
+      "User.NamesRequiredToInvite"
+    ),
+  condominiumNotSelected: () =>
+    new MockError("Debes seleccionar una copropiedad para continuar.", "validation", "Condominium.NotSelected"),
+  condominiumNotExists: () =>
+    new MockError("La copropiedad no existe en la base de datos.", "validation", "Condominium.NotExists"),
+  condominiumAccessDenied: () =>
+    new MockError("No tienes acceso a esta copropiedad.", "validation", "Condominium.AccessDenied"),
+  taxIdAlreadyExists: () =>
+    new MockError("Ya existe una copropiedad registrada con ese NIT.", "validation", "Condominium.TaxIdAlreadyExists"),
+  invalidRules: (message: string) => new MockError(message, "validation", "Condominium.InvalidRules"),
+  membershipNotExists: () =>
+    new MockError("El miembro no existe en esta copropiedad.", "validation", "Membership.NotExists"),
+  membershipAlreadyExists: () =>
+    new MockError("El usuario ya es miembro de esta copropiedad.", "validation", "Membership.AlreadyExists"),
+  membershipInvalidRole: () =>
+    new MockError("El rol seleccionado no aplica dentro de una copropiedad.", "validation", "Membership.InvalidRole"),
+  unitNotExists: () =>
+    new MockError("La unidad no existe en esta copropiedad.", "validation", "Unit.NotExists"),
+  unitAlreadyExists: () =>
+    new MockError(
+      "Ya existe una unidad con esa torre y número en esta copropiedad.",
+      "validation",
+      "Unit.AlreadyExists"
+    ),
+  coefficientOverflow: (total: number) =>
+    new MockError(
+      `La suma de coeficientes quedaría en ${total.toFixed(6)}%, supera el 100%.`,
+      "validation",
+      "Unit.CoefficientOverflow"
+    ),
+  invalidImport: (details: ErrorDetail[]) =>
+    new MockError(
+      "El archivo tiene errores. Corrígelos e inténtalo de nuevo.",
+      "validation",
+      "Unit.InvalidImport",
+      details
+    ),
+  residentAlreadyExists: () =>
+    new MockError("La persona ya está vinculada a esta unidad.", "validation", "Unit.ResidentAlreadyExists"),
+  residentNotExists: () =>
+    new MockError("La persona no está vinculada a esta unidad.", "validation", "Unit.ResidentNotExists"),
   notImplemented: (method: string, path: string) =>
     new MockError(
       `Endpoint ${method} ${path} no implementado en modo demo.`,

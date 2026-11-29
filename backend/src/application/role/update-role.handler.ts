@@ -26,6 +26,9 @@ export class UpdateRoleHandler implements RequestHandler<UpdateRoleCommand, IdRe
       role.rename(input.name)
     }
 
+    if (input.scope !== undefined && input.scope !== role.scope)
+      role.changeScope(input.scope)
+
     if (input.description !== undefined)
       role.updateDescription(input.description || null)
 

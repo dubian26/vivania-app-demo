@@ -1,3 +1,5 @@
+import { ListMyCondominiumsHandler } from '@/application/membership/list-my-condominiums.handler'
+import { SwitchCondominiumHandler } from '@/application/membership/switch-condominium.handler'
 import { CreateUserHandler } from '@/application/user/create-user.handler'
 import { GetUserByEmailHandler } from '@/application/user/get-user-by-email.handler'
 import { GetUserHandler } from '@/application/user/get-user.handler'
@@ -27,6 +29,8 @@ import { UserController } from './user.controller'
     GetUserByEmailHandler,
     UpdateUserHandler,
     UpdateProfileHandler,
+    ListMyCondominiumsHandler,
+    SwitchCondominiumHandler,
   ],
 })
 export class UserModule { }

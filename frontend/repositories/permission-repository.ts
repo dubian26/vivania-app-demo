@@ -31,6 +31,14 @@ class PermissionRepository extends HttpClient {
     return this.getData<IdResult>(response)
   }
 
+  // Effective permissions of the session (platform role + role in the active
+  // condominium). The menu is derived from these.
+  async listMine(): Promise<PermissionModel[]> {
+    const response = await this.http("GET", "/permissions/me", { cache: "no-store" })
+    const data = await this.getData<PermissionModel[]>(response)
+    return data ?? []
+  }
+
   // Permissions assigned to a role (GET /permissions/role/:roleId).
   // The menu is derived from these; requires a valid session cookie.
   async listByRole(roleId: string): Promise<PermissionModel[]> {

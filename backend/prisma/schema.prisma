@@ -17,6 +17,34 @@ enum PermissionType {
   ACTION
 }
 
+// PLATFORM: global role stored on Users.roleId (e.g. Administrador).
+// CONDOMINIUM: role granted inside a condominium through Memberships.
+enum RoleScope {
+  PLATFORM
+  CONDOMINIUM
+}
+
+enum UnitType {
+  APARTMENT
+  HOUSE
+  COMMERCIAL
+  OFFICE
+  PARKING
+  STORAGE
+  OTHER
+}
+
+enum ResidentRelation {
+  OWNER
+  TENANT
+  RESIDENT
+}
+
+enum VotingBasis {
+  COEFFICIENT
+  UNIT
+}
+
 model Users {
   id            String   @id @default(uuid())
   email         String   @unique @db.VarChar(100)
@@ -29,19 +57,23 @@ model Users {
   updatedAt     DateTime @updatedAt @map("updated_at")
   roleId        String
 
-  role        Roles         @relation(fields: [roleId], references: [id])
-  verifyCodes VerifyCodes[]
+  role          Roles           @relation(fields: [roleId], references: [id])
+  verifyCodes   VerifyCodes[]
+  memberships   Memberships[]
+  unitResidents UnitResidents[]
 }
 
 model Roles {
-  id          String   @id @default(uuid())
-  name        String   @unique @db.VarChar(50)
-  description String?  @db.VarChar(255)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  name        String    @unique @db.VarChar(50)
+  description String?   @db.VarChar(255)
+  scope       RoleScope @default(PLATFORM)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  users Users[]
+  users           Users[]
   rolePermissions RolePermissions[]
+  memberships     Memberships[]
 }
 
 model Permissions {
@@ -65,12 +97,12 @@ model Permissions {
 }
 
 model RolePermissions {
-  id           String      @id @default(uuid())
+  id           String   @id @default(uuid())
   roleId       String
   permissionId String
-  active       Boolean     @default(true)
-  createdAt    DateTime    @default(now()) @map("created_at")
-  updatedAt    DateTime    @updatedAt @map("updated_at")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   role       Roles       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission Permissions @relation(fields: [permissionId], references: [id], onDelete: Cascade)
@@ -88,4 +120,83 @@ model VerifyCodes {
   createdAt  DateTime @default(now()) @map("created_at")
 
   user Users @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Tenant root: every business table hangs from a condominium (copropiedad).
+// The rules (reglamento) columns drive quorum/majority calculations (Ley 675).
+model Condominiums {
+  id                       String      @id @default(uuid())
+  name                     String      @db.VarChar(100)
+  taxId                    String      @unique @map("tax_id") @db.VarChar(20)
+  address                  String      @db.VarChar(150)
+  city                     String      @db.VarChar(60)
+  phone                    String?     @db.VarChar(20)
+  email                    String?     @db.VarChar(100)
+  active                   Boolean     @default(true)
+  quorumPercent            Decimal     @default(50) @map("quorum_percent") @db.Decimal(5, 2)
+  qualifiedMajorityPercent Decimal     @default(70) @map("qualified_majority_percent") @db.Decimal(5, 2)
+  maxProxiesPerPerson      Int?        @map("max_proxies_per_person")
+  votingBasis              VotingBasis @default(COEFFICIENT) @map("voting_basis")
+  delinquentCanVote        Boolean     @default(true) @map("delinquent_can_vote")
+  createdAt                DateTime    @default(now()) @map("created_at")
+  updatedAt                DateTime    @updatedAt @map("updated_at")
+
+  memberships Memberships[]
+  units       Units[]
+}
+
+model Memberships {
+  id            String   @id @default(uuid())
+  userId        String
+  condominiumId String
+  roleId        String
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user        Users        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  condominium Condominiums @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  role        Roles        @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, condominiumId])
+  @@index([condominiumId])
+}
+
+model Units {
+  id            String   @id @default(uuid())
+  condominiumId String
+  type          UnitType
+  // Empty string when the condominium has no towers/blocks (keeps the
+  // unique constraint effective; NULLs would be distinct in Postgres).
+  tower         String   @default("") @db.VarChar(30)
+  number        String   @db.VarChar(20)
+  area          Decimal? @db.Decimal(10, 2)
+  // Percentage of the whole property (0-100), up to 6 decimals.
+  coefficient   Decimal  @db.Decimal(9, 6)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  condominium Condominiums    @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  residents   UnitResidents[]
+
+  @@unique([condominiumId, tower, number])
+  @@index([condominiumId])
+}
+
+model UnitResidents {
+  id        String           @id @default(uuid())
+  unitId    String
+  userId    String
+  relation  ResidentRelation
+  startDate DateTime?        @map("start_date") @db.Date
+  endDate   DateTime?        @map("end_date") @db.Date
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  unit Units @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, userId])
+  @@index([userId])
 }

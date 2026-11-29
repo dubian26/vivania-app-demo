@@ -1,4 +1,6 @@
 import { BaseError } from '../errors/base-error'
+import { CustomError } from '../errors/custom-error'
+import { UserInfo } from '../models/user-info'
 import { Injectable } from './injectable'
 import { ContextStorage } from './context-storage'
 
@@ -25,6 +27,29 @@ export class AuthService {
       throw BaseError.NoAutorizado()
     }
   }
+
+  currentUser(): UserInfo {
+    const user = this.contextStorage.get()?.userInfo
+    if (!user) throw BaseError.NoAutorizado()
+    return user
+  }
+
+  /**
+   * Id of the active condominium (tenant) for the current request. Every
+   * condominium-scoped use case must filter by it so data never leaks
+   * between condominiums.
+   */
+  requireCondominiumId(): string {
+    const condominiumId = this.contextStorage.get()?.condominiumId
+    if (!condominiumId) {
+      throw new CustomError(
+        'Debes seleccionar una copropiedad para continuar.',
+        'validation',
+        'Condominium.NotSelected',
+      )
+    }
+    return condominiumId
+  }
 }
 
 /**
@@ -44,4 +69,17 @@ export type AppPermissionPath =
   | '/usuarios/nuevo'
   | '/usuarios/editar'
   | '/usuarios/inactivar'
+  | '/copropiedades/acceso'
+  | '/copropiedades/nuevo'
+  | '/copropiedades/editar'
+  | '/copropiedades/inactivar'
+  | '/copropiedades/miembros'
+  | '/unidades/acceso'
+  | '/unidades/nuevo'
+  | '/unidades/editar'
+  | '/unidades/inactivar'
+  | '/unidades/importar'
+  | '/unidades/residentes'
+  | '/reglamento/acceso'
+  | '/reglamento/editar'
   | (string & {})

@@ -20,8 +20,8 @@ export class RoleController {
   }
 
   @Get()
-  list() {
-    return this.mediator.send(new ListRolesQuery())
+  list(@Query('scope') scope?: string) {
+    return this.mediator.send(new ListRolesQuery(scope))
   }
 
   @Get('search')

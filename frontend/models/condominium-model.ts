@@ -1,0 +1,76 @@
+export type VotingBasis = "COEFFICIENT" | "UNIT"
+
+export const VOTING_BASIS_LABELS: Record<VotingBasis, string> = {
+  COEFFICIENT: "Por coeficiente de copropiedad",
+  UNIT: "Una unidad, un voto",
+}
+
+// Rules (reglamento) that drive quorum and majorities (Ley 675 de 2001).
+export interface CondominiumRulesModel {
+  quorumPercent: number
+  qualifiedMajorityPercent: number
+  maxProxiesPerPerson: number | null
+  votingBasis: VotingBasis
+  delinquentCanVote: boolean
+}
+
+export interface CondominiumModel {
+  id: string
+  name: string
+  taxId: string
+  address: string
+  city: string
+  phone: string | null
+  email: string | null
+  active: boolean
+  createdAt: string
+  updatedAt: string
+  rules: CondominiumRulesModel
+}
+
+export interface CondominiumCreateModel {
+  name: string
+  taxId: string
+  address: string
+  city: string
+  phone?: string | null
+  email?: string | null
+}
+
+export interface CondominiumUpdateModel extends Partial<CondominiumCreateModel> {
+  id: string
+  active?: boolean
+}
+
+// Condominium the current user can enter (GET /auth/condominiums).
+export interface AccessibleCondominiumModel {
+  id: string
+  name: string
+  city: string
+  roleId: string | null
+  roleName: string
+}
+
+export interface MemberModel {
+  id: string
+  userId: string
+  email: string
+  fullName: string
+  roleId: string
+  roleName: string
+  active: boolean
+  createdAt: string
+}
+
+export interface MemberCreateModel {
+  email: string
+  roleId: string
+  // Only needed when the email does not belong to an existing user.
+  firstName?: string
+  lastName?: string
+}
+
+export interface MemberUpdateModel {
+  roleId?: string
+  active?: boolean
+}

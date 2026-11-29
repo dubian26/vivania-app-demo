@@ -11,6 +11,8 @@ export interface MockContext {
   cookies: Map<string, string>
   /** Set-Cookie headers to attach to the response. */
   setCookies: string[]
+  /** Overrides the default status (201 for POST, 200 otherwise). */
+  status?: number
   body<T>(): Promise<T>
 }
 

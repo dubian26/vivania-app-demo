@@ -14,6 +14,14 @@
   - `src/shared`: cross-cutting helpers, guards, filters, models
 - Wiring is infrastructure-first: controllers live under `src/infrastructure/api/**`, and concrete repository/provider bindings happen in `repo.module.ts` and `util.module.ts`.
 
+## Multitenancy (condominiums)
+- The platform is multitenant: every business table hangs from `Condominiums` (copropiedad). Use a shared DB with a `condominiumId` column; repositories for tenant data take `condominiumId` explicitly.
+- Two role scopes (`Roles.scope`): `PLATFORM` roles live on `Users.roleId` (e.g. `Administrador` = platform admin); `CONDOMINIUM` roles (`Administrador de copropiedad`, `Propietario`, `Residente`) are granted per condominium through `Memberships`.
+- The active condominium travels in the JWT (`UserInfo.condominiumId/condominiumName`). `JwtAuthGuard` re-validates it on every request via `CondominiumAccessService` (membership active + condominium active, or platform admin with `/copropiedades/acceso`) and stores effective permissions (platform role + membership role) and `condominiumId` in `ContextStorage`.
+- In tenant-scoped handlers call `authService.requireCondominiumId()` before `authorizedTo(...)` (permissions depend on the membership role); it throws `Condominium.NotSelected`.
+- Endpoints: `GET /auth/condominiums`, `POST /auth/switch-condominium` (re-issues cookies), `GET /permissions/me` (drives the menu), `/condominiums/*` (CRUD, `:id/members`, `current/rules`), `/units/*` (search, summary, import, residents). Login auto-selects the condominium when the user has exactly one membership.
+- Legal frame: Colombia, Ley 675 de 2001. Unit coefficients are percentages (`Decimal(9,6)`); active units of a condominium must not exceed 100% (create/update/import reject overflow).
+
 ## Backend Commands
 - Install: `pnpm install` in `backend/`
 - Dev server: `pnpm start:dev`
@@ -30,6 +38,7 @@
 - Prisma migrations seed required data:
   - roles: `Administrador`, `Cliente`
   - admin user: `root@admin.com`
+  - condominium roles with fixed ids (`a0000000-...0003/04/05`) and demo condominiums `Los Almendros` (40 units) and `Torre Central` (16 units); `jose.salazar1@hotmail.com` administers Los Almendros and owns an office in Torre Central (shows the switcher).
 - Registration depends on the seeded `Cliente` role existing; `RegisterUserCommand` looks it up by name.
 - Auth is global by default through `APP_GUARD`; routes are private unless marked with `@Public()`.
 - Current public endpoints are `POST /auth/login` and `POST /auth/register`.
@@ -42,6 +51,7 @@
 - `PORT` defaults to `3000` in code; `docker-compose.yml` maps the containerized app to `3001`.
 
 ## Backend Tests
+- `test/application/test-context.ts` builds a real `AuthService` over `ContextStorage` (`run({ permissions, condominiumId }, work)`) for handler tests.
 - Unit tests use Jest with `rootDir: .`; place specs under `backend/test/**` mirroring the `backend/src/**` folder structure (e.g. `test/base/util/context-storage.spec.ts`). Tests import source via the `@/` alias (mapped in the jest config).
 - E2E config is `backend/test/jest-e2e.json`.
 - Existing e2e tests import the real `AppModule` and only override `PasswordHasher`; DB-backed providers are still real, so e2e runs can require a reachable Postgres unless you override more providers.
@@ -59,15 +69,16 @@
   - `frontend/hooks/`: `useAsync` (loading + automatic error toast)
 - Alert context API: `useAppContext()` exposes `showError(error)` and `showMessage(msg)`; call these instead of `toast` directly.
 - The backend has no CORS and uses `sameSite: strict` cookies, so the frontend proxies `/api/*` to the backend via `rewrites()` in `frontend/next.config.ts` (target from `BACKEND_URL` in `.env.local`). Client code calls same-origin `/api/...`.
-- `pnpm dev` runs on port `3001` because the backend occupies `3000` locally.
-- UI components live under `frontend/components/login`, `frontend/components/common` and `frontend/components/ui`.
+- `pnpm dev` runs on port `5173` (set in `package.json`), so it does not clash with the backend on `3000` or the containerized backend on `3001`.
+- UI components live under `frontend/components/login`, `frontend/components/common` and `frontend/components/ui`; feature folders: `condominium/`, `units/`, `rules/`, `roles/`, `usuarios/`.
+- Condominium-scoped pages (`/unidades`, `/reglamento`) catch `Condominium.NotSelected` and render `SelectCondominiumCard`; other failures render `AccessDeniedCard`. The sidebar `CondominiumSwitcher` calls `useSwitchCondominium` (switch + `router.refresh()`).
 - The theme uses a green palette defined in `frontend/app/globals.css` (light/dark via `next-themes`).
 - Registration: `POST /auth/register` (`{ email, password, firstName, lastName }`) → `IdResult`; user stays inactive until `POST /auth/verify-email` (`{ email, code, purpose }`), which performs an implicit login (sets cookies + returns `userInfo`). Resend OTP via `POST /auth/resend-otp`.
 - Google sign-in: frontend uses `@react-oauth/google` (`GoogleProvider` wraps the app; `GoogleLogin` in both forms). Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `.env.local` to enable the Google button.
 - Demo/mock mode (`NEXT_PUBLIC_DATA_MODE=mock`): the backend is emulated inside Next.js so the frontend can run alone (e.g. Vercel previews).
   - `next.config.ts` rewrites `/api/*` → `/mock-api/*` (route handler `frontend/app/mock-api/[...path]/route.ts`); on the server `HttpClient` calls `mock-server/router.ts` in-process instead of `fetch`.
   - `frontend/mock-server/`: `router.ts` (route table, same paths as NestJS), `handlers/*`, `store.ts` (in-memory, resets on cold start), `seed.ts`, `token.ts` (stateless HMAC tokens in the same `accessToken`/`refreshToken` cookies), `errors.ts` (same `ErrorModel` codes/statuses as `GlobalExceptionFilter`).
-  - Implemented so far: all `/auth/*` endpoints and `GET /permissions/role/:roleId`. Other endpoints return 404 `Mock.NotImplemented`.
+  - Implemented so far: all `/auth/*` endpoints (incl. condominiums/switch), `GET /permissions/me`, `GET /permissions/role/:roleId`, `GET /roles?scope=`, `/condominiums/*` and `/units/*`. Tenant/permission checks live in `mock-server/access.ts`. Other endpoints (e.g. `/roles/search`, `/users/*`) return 404 `Mock.NotImplemented`.
   - Seed logins: `root@admin.com` (Administrador) and `jose.salazar1@hotmail.com` (Cliente), password `Admin*123`. OTP is always `123456`.
   - When a backend endpoint changes or a repository gains a method, update the matching mock handler so the contract stays in sync.
 - Commands in `frontend/`:

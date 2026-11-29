@@ -16,4 +16,5 @@ export const updateRoleSchema = z.object({
       (value) => value === undefined || /^[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ0-9\s.,;:!?\-_@#$%&()/+=]+$/.test(value),
       { message: 'La descripción contiene caracteres no válidos' },
     ),
+  scope: z.enum(['PLATFORM', 'CONDOMINIUM']).optional(),
 }) satisfies z.ZodType<UpdateRoleDTO>

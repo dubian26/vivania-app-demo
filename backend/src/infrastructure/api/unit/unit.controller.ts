@@ -1,0 +1,70 @@
+import { AddResidentCommand, type AddResidentDTO } from '@/application/unit/add-resident.command'
+import { CreateUnitCommand, type CreateUnitDTO } from '@/application/unit/create-unit.command'
+import { DeactivateUnitCommand } from '@/application/unit/deactivate-unit.command'
+import { GetUnitsSummaryQuery } from '@/application/unit/get-units-summary.query'
+import { ImportUnitsCommand, type ImportUnitsDTO } from '@/application/unit/import-units.command'
+import { ListResidentsQuery } from '@/application/unit/list-residents.query'
+import { RemoveResidentCommand } from '@/application/unit/remove-resident.command'
+import { SearchUnitsQuery, type SearchUnitsDTO } from '@/application/unit/search-units.query'
+import { UpdateUnitCommand, type UpdateUnitDTO } from '@/application/unit/update-unit.command'
+import { Mediator } from '@/base/mediator'
+import { type IdResult } from '@/base/models/id-result'
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common'
+
+/** Units of the active condominium (tenant comes from the auth context). */
+@Controller('units')
+export class UnitController {
+  constructor(private readonly mediator: Mediator) { }
+
+  @Get('search')
+  search(@Query() filters: SearchUnitsDTO) {
+    return this.mediator.send(new SearchUnitsQuery(filters))
+  }
+
+  @Get('summary')
+  summary() {
+    return this.mediator.send(new GetUnitsSummaryQuery())
+  }
+
+  @Post('import')
+  @HttpCode(200)
+  import(@Body() req: ImportUnitsDTO) {
+    return this.mediator.send(new ImportUnitsCommand(req))
+  }
+
+  @Post()
+  create(@Body() req: CreateUnitDTO): Promise<IdResult> {
+    return this.mediator.send(new CreateUnitCommand(req))
+  }
+
+  @Put()
+  update(@Body() req: UpdateUnitDTO): Promise<IdResult> {
+    return this.mediator.send(new UpdateUnitCommand(req))
+  }
+
+  @Delete(':id')
+  deactivate(@Param('id') id: string): Promise<IdResult> {
+    return this.mediator.send(new DeactivateUnitCommand(id))
+  }
+
+  @Get(':id/residents')
+  listResidents(@Param('id') id: string) {
+    return this.mediator.send(new ListResidentsQuery(id))
+  }
+
+  @Post(':id/residents')
+  addResident(
+    @Param('id') id: string,
+    @Body() req: Omit<AddResidentDTO, 'unitId'>,
+  ): Promise<IdResult> {
+    return this.mediator.send(new AddResidentCommand({ ...req, unitId: id }))
+  }
+
+  @Delete(':id/residents/:residentId')
+  removeResident(
+    @Param('id') id: string,
+    @Param('residentId') residentId: string,
+  ): Promise<IdResult> {
+    return this.mediator.send(new RemoveResidentCommand(id, residentId))
+  }
+}

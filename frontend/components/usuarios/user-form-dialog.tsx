@@ -77,7 +77,7 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
     const loadRoles = async () => {
       setLoadingRoles(true)
       try {
-        const result = await run(createRoleRepo().listAll())
+        const result = await run(createRoleRepo().listAll("PLATFORM"))
         if (!cancelled && result) {
           setRoles(result)
           if (!isEdit && result.length > 0) {

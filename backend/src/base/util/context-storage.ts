@@ -6,6 +6,8 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 export interface ContextModel {
   userInfo: UserInfo | undefined
   permissions: PermissionModel[]
+  // Active condominium validated by JwtAuthGuard (membership or platform admin).
+  condominiumId?: string | null
 }
 
 @Injectable()

@@ -1,3 +1,6 @@
+import { CondominiumAccessService } from '@/application/membership/condominium-access.service'
+import { ListMyCondominiumsQuery } from '@/application/membership/list-my-condominiums.query'
+import { SwitchCondominiumCommand, type SwitchCondominiumDTO } from '@/application/membership/switch-condominium.command'
 import { GoogleLoginUserCommand, type GoogleLoginUserDTO } from '@/application/user/google-login-user.command'
 import { LoginUserQuery, type LoginUserDTO } from '@/application/user/login-user.query'
 import { RegisterUserCommand, type RegisterUserDTO } from '@/application/user/register-user.command'
@@ -24,6 +27,7 @@ type AuthenticatedRequest = FastifyRequest & { user?: UserInfo }
 export class AuthController {
   constructor(
     private readonly mediator: Mediator,
+    private readonly accessService: CondominiumAccessService,
   ) { }
 
   @Public()
@@ -32,7 +36,8 @@ export class AuthController {
     @Body() req: LoginUserDTO,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<UserInfo> {
-    const userInfo = await this.mediator.send(new LoginUserQuery(req))
+    const userInfo = await this.accessService.withDefaultCondominium(
+      await this.mediator.send(new LoginUserQuery(req)))
     setAuthCookies(reply, userInfo)
     return userInfo
   }
@@ -43,7 +48,8 @@ export class AuthController {
     @Body() req: GoogleLoginUserDTO,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<UserInfo> {
-    const userInfo = await this.mediator.send(new GoogleLoginUserCommand(req))
+    const userInfo = await this.accessService.withDefaultCondominium(
+      await this.mediator.send(new GoogleLoginUserCommand(req)))
     setAuthCookies(reply, userInfo)
     return userInfo
   }
@@ -87,6 +93,8 @@ export class AuthController {
         lastName: decode.lastName,
         roleId: decode.roleId,
         roleName: decode.roleName,
+        condominiumId: decode.condominiumId ?? null,
+        condominiumName: decode.condominiumName ?? null,
       }
 
       setAccessTokenCookie(reply, userInfo)
@@ -110,8 +118,11 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<VerifyUserResult> {
     const result = await this.mediator.send(new VerifyUserCommand(req))
-    if (result.userInfo) setAuthCookies(reply, result.userInfo)
-    return result
+    if (!result.userInfo) return result
+
+    const userInfo = await this.accessService.withDefaultCondominium(result.userInfo)
+    setAuthCookies(reply, userInfo)
+    return { ...result, userInfo }
   }
 
   @Public()
@@ -129,7 +140,32 @@ export class AuthController {
   ): Promise<UpdateProfileResult> {
     const userId = request.user!.id
     const result = await this.mediator.send(new UpdateProfileCommand(userId, req))
-    setAuthCookies(reply, result.userInfo)
-    return result
+    // Keep the active condominium when the cookies are re-issued.
+    const userInfo: UserInfo = {
+      ...result.userInfo,
+      condominiumId: request.user?.condominiumId ?? null,
+      condominiumName: request.user?.condominiumName ?? null,
+    }
+    setAuthCookies(reply, userInfo)
+    return { ...result, userInfo }
+  }
+
+  // Condominiums the current user can enter (memberships, or all of them for
+  // a platform administrator).
+  @Get('condominiums')
+  listMyCondominiums() {
+    return this.mediator.send(new ListMyCondominiumsQuery())
+  }
+
+  // Changes the active condominium and re-issues the auth cookies.
+  @Post('switch-condominium')
+  @HttpCode(200)
+  async switchCondominium(
+    @Body() req: SwitchCondominiumDTO,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<UserInfo> {
+    const userInfo = await this.mediator.send(new SwitchCondominiumCommand(req))
+    setAuthCookies(reply, userInfo)
+    return userInfo
   }
 }

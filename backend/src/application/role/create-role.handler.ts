@@ -31,6 +31,7 @@ export class CreateRoleHandler implements
       id: randomUUID(),
       name: input.name,
       description: input.description || null,
+      scope: input.scope,
     })
 
     await this.roleRepository.insert(newRole)

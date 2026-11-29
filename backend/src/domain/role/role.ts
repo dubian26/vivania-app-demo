@@ -1,14 +1,19 @@
+// PLATFORM roles go on Users.roleId; CONDOMINIUM roles are granted through
+// memberships inside a condominium.
+export type RoleScope = 'PLATFORM' | 'CONDOMINIUM'
 
 export interface RoleCreate {
   id: string
   name: string
   description: string | null
+  scope?: RoleScope
 }
 
 export interface RoleProps {
   id: string
   name: string
   description: string | null
+  scope: RoleScope
   createdAt: Date
   updatedAt: Date
 }
@@ -19,18 +24,23 @@ export class Role {
   get id() { return this.props.id }
   get name() { return this.props.name }
   get description() { return this.props.description }
+  get scope() { return this.props.scope }
   get createdAt() { return this.props.createdAt }
   get updatedAt() { return this.props.updatedAt }
 
   // Constantes y Evaluadores
   public static readonly ADMIN = 'Administrador'
   public static readonly CLIENTE = 'Cliente'
+  public static readonly ADMIN_COPROPIEDAD = 'Administrador de copropiedad'
+  public static readonly PROPIETARIO = 'Propietario'
+  public static readonly RESIDENTE = 'Residente'
 
   static create(data: RoleCreate): Role {
     return new Role({
       id: data.id,
       name: data.name,
       description: data.description,
+      scope: data.scope ?? 'PLATFORM',
       createdAt: new Date(),
       updatedAt: new Date(),
     })
@@ -49,6 +59,7 @@ export class Role {
       id: this.props.id,
       name: this.props.name,
       description: this.props.description,
+      scope: this.props.scope,
       createdAt: this.props.createdAt,
       updatedAt: this.props.updatedAt,
     }
@@ -60,6 +71,11 @@ export class Role {
 
   rename(name: string) {
     this.props.name = name
+    this.touch()
+  }
+
+  changeScope(scope: RoleScope) {
+    this.props.scope = scope
     this.touch()
   }
 
