@@ -1,16 +1,34 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { usePullToLoad } from "@/hooks/use-pull-to-load"
 import { cn } from "@/lib/utils"
 import { Progress } from "@base-ui/react/progress"
 import { ArrowDown, Check, LoaderCircle } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback } from "react"
 
-const PULL_THRESHOLD = 140
-const PULL_RESISTANCE = 0.25
-const PULL_IDLE_TIMEOUT = 1100
 const MAX_PULL_OFFSET = 20
 const numberFormatter = new Intl.NumberFormat("es-CO")
+
+const HINT_WHEEL = "Sigue desplazándote al final para cargar más"
+const HINT_TOUCH = "Al final, desliza hacia arriba para cargar más"
+const HINT_PULLING = "Continúa para cargar más"
+const HINT_RELEASE = "Suelta para cargar más"
+const HINT_LOADING = "Cargando más registros…"
+
+// Text of the pull indicator. Fine pointers (mouse) and touch screens get
+// a different idle hint.
+function pullHint(
+  loading: boolean,
+  progress: number,
+  readyToRelease: boolean,
+  touchDevice: boolean
+) {
+  if (loading) return HINT_LOADING
+  if (readyToRelease) return HINT_RELEASE
+  if (progress > 0) return HINT_PULLING
+  return touchDevice ? HINT_TOUCH : HINT_WHEEL
+}
 
 interface Props {
   loading: boolean
@@ -27,69 +45,25 @@ export function ScrollPagination({
   totalRows,
   onLoadMore,
 }: Props) {
-  const [pullDistance, setPullDistance] = useState(0)
-  const pullDistanceRef = useRef(0)
-  const pullTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const resetPull = useCallback(() => {
-    if (pullTimeoutRef.current) clearTimeout(pullTimeoutRef.current)
-
-    pullDistanceRef.current = 0
-    setPullDistance(0)
-  }, [])
+  const canLoad = hasMore && !loading
+  const { progress, readyToRelease, resetPull } = usePullToLoad({
+    enabled: canLoad,
+    onLoad: onLoadMore,
+  })
 
   const handleLoadMore = useCallback(() => {
-    if (loading || !hasMore) return
+    if (!canLoad) return
 
     resetPull()
     onLoadMore()
-  }, [loading, hasMore, onLoadMore, resetPull])
+  }, [canLoad, onLoadMore, resetPull])
 
-  useEffect(() => {
-    if (!hasMore || loading) return
-
-    const handleWheel = (event: WheelEvent) => {
-      if (event.defaultPrevented || event.ctrlKey) return
-
-      const scrollTop = window.scrollY || document.documentElement.scrollTop
-      const isAtPageBottom =
-        scrollTop + window.innerHeight >=
-        document.documentElement.scrollHeight - 2
-
-      if (!isAtPageBottom || event.deltaY <= 0) {
-        resetPull()
-        return
-      }
-
-      event.preventDefault()
-
-      pullDistanceRef.current = Math.min(
-        pullDistanceRef.current + event.deltaY * PULL_RESISTANCE,
-        PULL_THRESHOLD * 1.5
-      )
-      setPullDistance(pullDistanceRef.current)
-
-      if (pullDistanceRef.current >= PULL_THRESHOLD) {
-        handleLoadMore()
-        return
-      }
-
-      if (pullTimeoutRef.current) clearTimeout(pullTimeoutRef.current)
-      pullTimeoutRef.current = setTimeout(resetPull, PULL_IDLE_TIMEOUT)
-    }
-
-    window.addEventListener("wheel", handleWheel, { passive: false })
-
-    return () => {
-      window.removeEventListener("wheel", handleWheel)
-      if (pullTimeoutRef.current) clearTimeout(pullTimeoutRef.current)
-    }
-  }, [handleLoadMore, hasMore, loading, resetPull])
-
-  const pullProgress =
-    hasMore && !loading ? Math.min(pullDistance / PULL_THRESHOLD, 1) : 0
+  const pullProgress = progress
+  const wheelHint = pullHint(loading, pullProgress, readyToRelease, false)
+  const touchHint = pullHint(loading, pullProgress, readyToRelease, true)
   const loadedLabel = numberFormatter.format(loadedRows)
   const totalLabel = numberFormatter.format(totalRows)
+  const progressText = `${loadedLabel} de ${totalLabel} registros cargados`
   const status = loading
     ? "Cargando más registros…"
     : totalRows === 0
@@ -113,7 +87,8 @@ export function ScrollPagination({
           "supports-backdrop-filter:bg-card/40",
           "transition-[transform,border-color] duration-200 ease-out",
           "motion-reduce:transform-none! motion-reduce:transition-none",
-          "@min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between @min-[640px]:gap-4",
+          "@min-[640px]:flex-row @min-[640px]:items-center",
+          "@min-[640px]:justify-between @min-[640px]:gap-4",
           pullProgress > 0 ? "border-primary/45" : "border-primary/20"
         )}
         style={{
@@ -144,18 +119,34 @@ export function ScrollPagination({
               value={Math.min(loadedRows, totalRows)}
               max={totalRows}
               aria-label="Registros cargados"
-              aria-valuetext={`${loadedLabel} de ${totalLabel} registros cargados`}
+              aria-valuetext={progressText}
               className="w-full @min-[640px]:w-56"
             >
-              <Progress.Track className="h-1 overflow-hidden rounded-full bg-primary/10">
-                <Progress.Indicator className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" />
+              <Progress.Track
+                className={cn(
+                  "h-1 overflow-hidden rounded-full",
+                  "bg-primary/10"
+                )}
+              >
+                <Progress.Indicator
+                  className={cn(
+                    "h-full rounded-full bg-primary",
+                    "transition-[width] duration-300",
+                    "motion-reduce:transition-none"
+                  )}
+                />
               </Progress.Track>
             </Progress.Root>
           ) : null}
         </div>
 
         {hasMore || loading ? (
-          <div className="flex flex-col items-center gap-1.5 @min-[640px]:items-end">
+          <div
+            className={cn(
+              "flex flex-col items-center gap-1.5",
+              "@min-[640px]:items-end"
+            )}
+          >
             <Button
               variant="outline"
               disabled={loading}
@@ -178,15 +169,15 @@ export function ScrollPagination({
                 </>
               )}
             </Button>
-            <div className="hidden items-center gap-2 text-xs text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:flex">
+            <div
+              className={cn(
+                "flex items-center gap-2",
+                "text-xs text-muted-foreground"
+              )}
+            >
               <PullIndicator progress={pullProgress} />
-              <span>
-                {loading
-                  ? "Cargando más registros…"
-                  : pullProgress > 0
-                    ? "Continúa para cargar más"
-                    : "Sigue desplazándote al final para cargar más"}
-              </span>
+              <span className="pointer-fine:hidden">{touchHint}</span>
+              <span className="hidden pointer-fine:inline">{wheelHint}</span>
             </div>
           </div>
         ) : totalRows > 0 ? (
@@ -224,7 +215,11 @@ function PullIndicator({ progress }: { progress: number }) {
         strokeDasharray="1"
         strokeDashoffset={1 - progress}
         transform="rotate(-90 10 10)"
-        className="text-primary transition-[stroke-dashoffset] duration-150 motion-reduce:transition-none"
+        className={cn(
+          "text-primary",
+          "transition-[stroke-dashoffset] duration-150",
+          "motion-reduce:transition-none"
+        )}
       />
     </svg>
   )
