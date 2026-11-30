@@ -1,6 +1,7 @@
 "use client"
 
 import { AuthButton } from "@/components/common/auth-button"
+import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { useDebouncedSearch } from "@/hooks/use-debounced-search"
 import { Plus, Search } from "lucide-react"
@@ -19,9 +20,19 @@ export function CondominiumsFilters({ search }: Props) {
 
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        className={cn(
+          "flex flex-col gap-3",
+          "sm:flex-row sm:items-center sm:justify-between"
+        )}
+      >
         <div className="relative w-full sm:max-w-sm">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search
+            className={cn(
+              "absolute top-1/2 left-3 size-4 -translate-y-1/2",
+              "text-muted-foreground"
+            )}
+          />
           <Input
             type="search"
             value={term}

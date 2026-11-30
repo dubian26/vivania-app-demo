@@ -46,8 +46,8 @@ export class JwtAuthGuard implements CanActivate {
 
       // Platform role + role in the active condominium (validated against
       // the current membership, not just trusted from the token).
-      const { permissions, condominiumId } = await this.accessService
-        .resolveContext(request.user)
+      const { permissions, condominiumId } =
+        await this.accessService.resolveContext(request.user)
 
       this.contextStorage.set({
         userInfo: request.user,

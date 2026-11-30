@@ -10,9 +10,9 @@ import { randomUUID } from 'node:crypto'
 import type { CreateCondominiumCommand } from './create-condominium.command'
 import { createCondominiumSchema } from './create-condominium.schema'
 
-
 @Injectable()
-export class CreateCondominiumHandler implements RequestHandler<CreateCondominiumCommand, IdResult> {
+export class CreateCondominiumHandler
+  implements RequestHandler<CreateCondominiumCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly condominiumRepository: CondominiumRepository,
@@ -23,8 +23,8 @@ export class CreateCondominiumHandler implements RequestHandler<CreateCondominiu
     this.authService.authorizedTo('/copropiedades/nuevo')
     const input = this.validator.parse(createCondominiumSchema, request.input)
 
-    if (await this.condominiumRepository.findByTaxId(input.taxId))
-      throw CondominiumError.TaxIdAlreadyExists()
+    const existing = await this.condominiumRepository.findByTaxId(input.taxId)
+    if (existing) throw CondominiumError.TaxIdAlreadyExists()
 
     const condominium = Condominium.create({
       id: randomUUID(),

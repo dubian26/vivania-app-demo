@@ -51,7 +51,9 @@ class CondominiumRepository extends HttpClient {
     return this.getData<CondominiumRulesModel>(response)
   }
 
-  async updateRules(payload: CondominiumRulesModel): Promise<IdResult | undefined> {
+  async updateRules(
+    payload: CondominiumRulesModel
+  ): Promise<IdResult | undefined> {
     const response = await this.http("PUT", "/condominiums/current/rules", {
       body: payload,
     })

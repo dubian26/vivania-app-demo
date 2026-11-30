@@ -9,7 +9,8 @@ import type { ListMyPermissionsQuery } from './list-my-permissions.query'
  * active condominium), already resolved by JwtAuthGuard. Drives the menu.
  */
 @Injectable()
-export class ListMyPermissionsHandler implements RequestHandler<ListMyPermissionsQuery, PermissionModel[]> {
+export class ListMyPermissionsHandler
+  implements RequestHandler<ListMyPermissionsQuery, PermissionModel[]> {
   constructor(private readonly contextStorage: ContextStorage) { }
 
   handle(): Promise<PermissionModel[]> {

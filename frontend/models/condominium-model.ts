@@ -1,4 +1,6 @@
-export type VotingBasis = "COEFFICIENT" | "UNIT"
+export const VOTING_BASES = ["COEFFICIENT", "UNIT"] as const
+
+export type VotingBasis = (typeof VOTING_BASES)[number]
 
 export const VOTING_BASIS_LABELS: Record<VotingBasis, string> = {
   COEFFICIENT: "Por coeficiente de copropiedad",
@@ -37,7 +39,7 @@ export interface CondominiumCreateModel {
   email?: string | null
 }
 
-export interface CondominiumUpdateModel extends Partial<CondominiumCreateModel> {
+export type CondominiumUpdateModel = Partial<CondominiumCreateModel> & {
   id: string
   active?: boolean
 }

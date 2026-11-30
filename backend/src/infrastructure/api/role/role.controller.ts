@@ -1,18 +1,34 @@
-import { CreateRoleCommand, type CreateRoleDTO } from '@/application/role/create-role.command'
+import {
+  CreateRoleCommand,
+  type CreateRoleDTO,
+} from '@/application/role/create-role.command'
 import { DeleteRoleCommand } from '@/application/role/delete-role.command'
 import { GetRoleQuery } from '@/application/role/get-role.query'
 import { ListRolesQuery } from '@/application/role/list-roles.query'
-import { SearchRolesQuery, type SearchRolesDTO } from '@/application/role/search-roles.query'
-import { UpdateRoleCommand, type UpdateRoleDTO } from '@/application/role/update-role.command'
+import {
+  SearchRolesQuery,
+  type SearchRolesDTO,
+} from '@/application/role/search-roles.query'
+import {
+  UpdateRoleCommand,
+  type UpdateRoleDTO,
+} from '@/application/role/update-role.command'
 import { Mediator } from '@/base/mediator'
 import { type IdResult } from '@/base/models/id-result'
-import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common'
 
 @Controller('roles')
 export class RoleController {
-  constructor(
-    private readonly mediator: Mediator,
-  ) { }
+  constructor(private readonly mediator: Mediator) { }
 
   @Post()
   create(@Body() req: CreateRoleDTO): Promise<IdResult> {

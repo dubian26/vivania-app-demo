@@ -38,27 +38,72 @@ export class MockError extends Error {
 // Same messages/codes as the backend (BaseError, UserError, VerifyCodeError).
 export const Errors = {
   tokenNotFound: () =>
-    new MockError("No autorizado. Token inexistente.", "token_expired", "Auth.TokenNotFound"),
+    new MockError(
+      "No autorizado. Token inexistente.",
+      "token_expired",
+      "Auth.TokenNotFound"
+    ),
   invalidToken: () =>
-    new MockError("Token inválido o expirado.", "token_expired", "Auth.InvalidToken"),
+    new MockError(
+      "Token inválido o expirado.",
+      "token_expired",
+      "Auth.InvalidToken"
+    ),
   missingRefreshToken: () =>
-    new MockError("Token de refresco no encontrado.", "token_expired", "Auth.MissingRefreshToken"),
+    new MockError(
+      "Token de refresco no encontrado.",
+      "token_expired",
+      "Auth.MissingRefreshToken"
+    ),
   googleTokenInvalid: () =>
-    new MockError("Token de Google inválido o sin email.", "token_expired", "Auth.GoogleTokenInvalido"),
+    new MockError(
+      "Token de Google inválido o sin email.",
+      "token_expired",
+      "Auth.GoogleTokenInvalido"
+    ),
   validation: (details: ErrorDetail[]) =>
-    new MockError("Errores de validación:", "validation", "Schema.ValidationError", details),
+    new MockError(
+      "Errores de validación:",
+      "validation",
+      "Schema.ValidationError",
+      details
+    ),
   userAlreadyExists: () =>
-    new MockError("El usuario ya existe en la base de datos.", "validation", "User.AlreadyExists"),
+    new MockError(
+      "El usuario ya existe en la base de datos.",
+      "validation",
+      "User.AlreadyExists"
+    ),
   userNotExists: () =>
-    new MockError("El usuario no existe en la base de datos.", "validation", "User.NotExists"),
+    new MockError(
+      "El usuario no existe en la base de datos.",
+      "validation",
+      "User.NotExists"
+    ),
   invalidCredentials: () =>
-    new MockError("Credenciales inválidas.", "validation", "User.InvalidCredentials"),
+    new MockError(
+      "Credenciales inválidas.",
+      "validation",
+      "User.InvalidCredentials"
+    ),
   emailNotVerified: () =>
-    new MockError("El correo electrónico no ha sido verificado.", "validation", "User.EmailNotVerified"),
+    new MockError(
+      "El correo electrónico no ha sido verificado.",
+      "validation",
+      "User.EmailNotVerified"
+    ),
   emailAlreadyVerified: () =>
-    new MockError("El correo electrónico ya ha sido verificado.", "validation", "User.EmailAlreadyVerified"),
+    new MockError(
+      "El correo electrónico ya ha sido verificado.",
+      "validation",
+      "User.EmailAlreadyVerified"
+    ),
   invalidCode: () =>
-    new MockError("Código inválido o ya expirado.", "validation", "VerifyCode.CodigoInvalido"),
+    new MockError(
+      "Código inválido o ya expirado.",
+      "validation",
+      "VerifyCode.CodigoInvalido"
+    ),
   retryVerySoon: (sec: number) =>
     new MockError(
       `Debes esperar ${sec} segundos antes de solicitar otro código.`,
@@ -66,7 +111,11 @@ export const Errors = {
       "VerifyCode.RetryVerySoon"
     ),
   notAuthorized: () =>
-    new MockError("No cuenta con el permiso para realizar esta acción.", "validation", "Auth.NoAutorizado"),
+    new MockError(
+      "No cuenta con el permiso para realizar esta acción.",
+      "validation",
+      "Auth.NoAutorizado"
+    ),
   namesRequiredToInvite: () =>
     new MockError(
       "El usuario no existe. Ingresa nombres y apellidos para invitarlo.",
@@ -74,22 +123,55 @@ export const Errors = {
       "User.NamesRequiredToInvite"
     ),
   condominiumNotSelected: () =>
-    new MockError("Debes seleccionar una copropiedad para continuar.", "validation", "Condominium.NotSelected"),
+    new MockError(
+      "Debes seleccionar una copropiedad para continuar.",
+      "validation",
+      "Condominium.NotSelected"
+    ),
   condominiumNotExists: () =>
-    new MockError("La copropiedad no existe en la base de datos.", "validation", "Condominium.NotExists"),
+    new MockError(
+      "La copropiedad no existe en la base de datos.",
+      "validation",
+      "Condominium.NotExists"
+    ),
   condominiumAccessDenied: () =>
-    new MockError("No tienes acceso a esta copropiedad.", "validation", "Condominium.AccessDenied"),
+    new MockError(
+      "No tienes acceso a esta copropiedad.",
+      "validation",
+      "Condominium.AccessDenied"
+    ),
   taxIdAlreadyExists: () =>
-    new MockError("Ya existe una copropiedad registrada con ese NIT.", "validation", "Condominium.TaxIdAlreadyExists"),
-  invalidRules: (message: string) => new MockError(message, "validation", "Condominium.InvalidRules"),
+    new MockError(
+      "Ya existe una copropiedad registrada con ese NIT.",
+      "validation",
+      "Condominium.TaxIdAlreadyExists"
+    ),
+  invalidRules: (message: string) =>
+    new MockError(message, "validation", "Condominium.InvalidRules"),
   membershipNotExists: () =>
-    new MockError("El miembro no existe en esta copropiedad.", "validation", "Membership.NotExists"),
+    new MockError(
+      "El miembro no existe en esta copropiedad.",
+      "validation",
+      "Membership.NotExists"
+    ),
   membershipAlreadyExists: () =>
-    new MockError("El usuario ya es miembro de esta copropiedad.", "validation", "Membership.AlreadyExists"),
+    new MockError(
+      "El usuario ya es miembro de esta copropiedad.",
+      "validation",
+      "Membership.AlreadyExists"
+    ),
   membershipInvalidRole: () =>
-    new MockError("El rol seleccionado no aplica dentro de una copropiedad.", "validation", "Membership.InvalidRole"),
+    new MockError(
+      "El rol seleccionado no aplica dentro de una copropiedad.",
+      "validation",
+      "Membership.InvalidRole"
+    ),
   unitNotExists: () =>
-    new MockError("La unidad no existe en esta copropiedad.", "validation", "Unit.NotExists"),
+    new MockError(
+      "La unidad no existe en esta copropiedad.",
+      "validation",
+      "Unit.NotExists"
+    ),
   unitAlreadyExists: () =>
     new MockError(
       "Ya existe una unidad con esa torre y número en esta copropiedad.",
@@ -98,7 +180,8 @@ export const Errors = {
     ),
   coefficientOverflow: (total: number) =>
     new MockError(
-      `La suma de coeficientes quedaría en ${total.toFixed(6)}%, supera el 100%.`,
+      `La suma de coeficientes quedaría en ${total.toFixed(6)}%, ` +
+        "supera el 100%.",
       "validation",
       "Unit.CoefficientOverflow"
     ),
@@ -110,9 +193,17 @@ export const Errors = {
       details
     ),
   residentAlreadyExists: () =>
-    new MockError("La persona ya está vinculada a esta unidad.", "validation", "Unit.ResidentAlreadyExists"),
+    new MockError(
+      "La persona ya está vinculada a esta unidad.",
+      "validation",
+      "Unit.ResidentAlreadyExists"
+    ),
   residentNotExists: () =>
-    new MockError("La persona no está vinculada a esta unidad.", "validation", "Unit.ResidentNotExists"),
+    new MockError(
+      "La persona no está vinculada a esta unidad.",
+      "validation",
+      "Unit.ResidentNotExists"
+    ),
   notImplemented: (method: string, path: string) =>
     new MockError(
       `Endpoint ${method} ${path} no implementado en modo demo.`,

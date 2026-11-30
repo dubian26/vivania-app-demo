@@ -32,7 +32,9 @@ class UnitRepository extends HttpClient {
   }
 
   async summary(): Promise<UnitSummaryModel | undefined> {
-    const response = await this.http("GET", "/units/summary", { cache: "no-store" })
+    const response = await this.http("GET", "/units/summary", {
+      cache: "no-store",
+    })
     return this.getData<UnitSummaryModel>(response)
   }
 
@@ -53,7 +55,9 @@ class UnitRepository extends HttpClient {
 
   // All-or-nothing upsert by (tower, number).
   async import(rows: UnitImportRow[]): Promise<UnitImportResult | undefined> {
-    const response = await this.http("POST", "/units/import", { body: { rows } })
+    const response = await this.http("POST", "/units/import", {
+      body: { rows },
+    })
     return this.getData<UnitImportResult>(response)
   }
 
@@ -74,7 +78,10 @@ class UnitRepository extends HttpClient {
     return this.getData<IdResult>(response)
   }
 
-  async removeResident(unitId: string, residentId: string): Promise<IdResult | undefined> {
+  async removeResident(
+    unitId: string,
+    residentId: string
+  ): Promise<IdResult | undefined> {
     const url = `/units/${unitId}/residents/${residentId}`
     const response = await this.http("DELETE", url)
     return this.getData<IdResult>(response)

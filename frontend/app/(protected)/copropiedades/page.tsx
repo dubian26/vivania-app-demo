@@ -17,11 +17,17 @@ interface Props {
 export default async function CopropiedadesPage({ searchParams }: Props) {
   const params = await searchParams
   const search = params.search?.trim() || undefined
-  const cookie = (await cookies()).toString()
+  const cookieStore = await cookies()
+  const cookie = cookieStore.toString()
 
   let result
   try {
-    result = await createCondominiumRepo({ cookie }).search({ skip: 0, take: PAGE_SIZE, search })
+    const condominiumRepo = createCondominiumRepo({ cookie })
+    result = await condominiumRepo.search({
+      skip: 0,
+      take: PAGE_SIZE,
+      search,
+    })
   } catch (error) {
     return <AccessDeniedCard message={errorMessage(error)} />
   }

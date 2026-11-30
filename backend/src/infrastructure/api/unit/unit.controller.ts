@@ -1,15 +1,40 @@
-import { AddResidentCommand, type AddResidentDTO } from '@/application/unit/add-resident.command'
-import { CreateUnitCommand, type CreateUnitDTO } from '@/application/unit/create-unit.command'
+import {
+  AddResidentCommand,
+  type AddResidentDTO,
+} from '@/application/unit/add-resident.command'
+import {
+  CreateUnitCommand,
+  type CreateUnitDTO,
+} from '@/application/unit/create-unit.command'
 import { DeactivateUnitCommand } from '@/application/unit/deactivate-unit.command'
 import { GetUnitsSummaryQuery } from '@/application/unit/get-units-summary.query'
-import { ImportUnitsCommand, type ImportUnitsDTO } from '@/application/unit/import-units.command'
+import {
+  ImportUnitsCommand,
+  type ImportUnitsDTO,
+} from '@/application/unit/import-units.command'
 import { ListResidentsQuery } from '@/application/unit/list-residents.query'
 import { RemoveResidentCommand } from '@/application/unit/remove-resident.command'
-import { SearchUnitsQuery, type SearchUnitsDTO } from '@/application/unit/search-units.query'
-import { UpdateUnitCommand, type UpdateUnitDTO } from '@/application/unit/update-unit.command'
+import {
+  SearchUnitsQuery,
+  type SearchUnitsDTO,
+} from '@/application/unit/search-units.query'
+import {
+  UpdateUnitCommand,
+  type UpdateUnitDTO,
+} from '@/application/unit/update-unit.command'
 import { Mediator } from '@/base/mediator'
 import { type IdResult } from '@/base/models/id-result'
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common'
 
 /** Units of the active condominium (tenant comes from the auth context). */
 @Controller('units')

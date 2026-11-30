@@ -5,11 +5,12 @@ import { CondominiumRepository } from '@/domain/condominium/condominium-reposito
 import { PrismaDbContext } from '@/infrastructure/repositories/prisma-db-context'
 import type { Condominiums, Prisma } from '@prisma/client'
 
-const toDomain = (record: Condominiums) => Condominium.fromDB({
-  ...record,
-  quorumPercent: Number(record.quorumPercent),
-  qualifiedMajorityPercent: Number(record.qualifiedMajorityPercent),
-})
+const toDomain = (record: Condominiums) =>
+  Condominium.fromDB({
+    ...record,
+    quorumPercent: Number(record.quorumPercent),
+    qualifiedMajorityPercent: Number(record.qualifiedMajorityPercent),
+  })
 
 const toRecord = (condominium: Condominium) => {
   const props = condominium.toDB()
@@ -25,12 +26,16 @@ export class PrismaCondominiumRepository implements CondominiumRepository {
   constructor(private readonly dbContext: PrismaDbContext) { }
 
   async findById(id: string): Promise<Condominium | null> {
-    const record = await this.dbContext.client().condominiums.findUnique({ where: { id } })
+    const record = await this.dbContext
+      .client()
+      .condominiums.findUnique({ where: { id } })
     return record ? toDomain(record) : null
   }
 
   async findByTaxId(taxId: string): Promise<Condominium | null> {
-    const record = await this.dbContext.client().condominiums.findUnique({ where: { taxId } })
+    const record = await this.dbContext
+      .client()
+      .condominiums.findUnique({ where: { taxId } })
     return record ? toDomain(record) : null
   }
 
@@ -58,7 +63,9 @@ export class PrismaCondominiumRepository implements CondominiumRepository {
     })
   }
 
-  private searchFilter(search?: string): Prisma.CondominiumsWhereInput | undefined {
+  private searchFilter(
+    search?: string,
+  ): Prisma.CondominiumsWhereInput | undefined {
     if (!search) return undefined
     return {
       OR: [
@@ -70,7 +77,9 @@ export class PrismaCondominiumRepository implements CondominiumRepository {
   }
 
   async insert(condominium: Condominium): Promise<void> {
-    await this.dbContext.client().condominiums.create({ data: toRecord(condominium) })
+    await this.dbContext
+      .client()
+      .condominiums.create({ data: toRecord(condominium) })
   }
 
   async update(condominium: Condominium): Promise<void> {

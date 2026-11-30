@@ -36,7 +36,7 @@ import { Global, Module } from '@nestjs/common'
     },
     {
       provide: Mediator,
-      useClass: NestMediator
+      useClass: NestMediator,
     },
     ContextStorage,
     AuthService,
@@ -56,4 +56,4 @@ import { Global, Module } from '@nestjs/common'
     Mediator,
   ],
 })
-export class UtilModule { }
+export class UtilModule {}

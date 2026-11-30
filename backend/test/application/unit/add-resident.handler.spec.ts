@@ -15,8 +15,13 @@ describe('AddResidentHandler', () => {
   function setup() {
     const ctx = createTestContext()
     const unit = Unit.create({
-      id: UNIT_ID, condominiumId: 'condo-1', type: 'APARTMENT',
-      tower: '', number: '101', area: null, coefficient: 1,
+      id: UNIT_ID,
+      condominiumId: 'condo-1',
+      type: 'APARTMENT',
+      tower: '',
+      number: '101',
+      area: null,
+      coefficient: 1,
     })
     const unitRepo = {
       findById: jest.fn().mockResolvedValue(unit),
@@ -29,34 +34,53 @@ describe('AddResidentHandler', () => {
       update: jest.fn().mockResolvedValue(undefined),
     }
     const roleRepo = {
-      findByName: jest.fn((name: string) => Promise.resolve(
-        Role.create({ id: `role-${name}`, name, description: null, scope: 'CONDOMINIUM' }))),
+      findByName: jest.fn((name: string) =>
+        Promise.resolve(
+          Role.create({
+            id: `role-${name}`,
+            name,
+            description: null,
+            scope: 'CONDOMINIUM',
+          }),
+        ),
+      ),
     }
     const invitation = {
       findOrInvite: jest.fn().mockResolvedValue({
-        user: { id: 'user-2' }, invited: true, emailSent: true,
+        user: { id: 'user-2' },
+        invited: true,
+        emailSent: true,
       }),
     }
     const handler = new AddResidentHandler(
-      ctx.validator, ctx.authService,
+      ctx.validator,
+      ctx.authService,
       unitRepo as unknown as UnitRepository,
       membershipRepo as unknown as MembershipRepository,
       roleRepo as unknown as RoleRepository,
       invitation as unknown as UserInvitationService,
     )
-    const allowed = { permissions: [permission('/unidades/residentes')], condominiumId: 'condo-1' }
+    const allowed = {
+      permissions: [permission('/unidades/residentes')],
+      condominiumId: 'condo-1',
+    }
     return { ...ctx, handler, unitRepo, membershipRepo, invitation, allowed }
   }
 
   const input = {
-    unitId: UNIT_ID, email: 'nuevo@example.com', relation: 'OWNER' as const,
-    firstName: 'Laura', lastName: 'Gómez',
+    unitId: UNIT_ID,
+    email: 'nuevo@example.com',
+    relation: 'OWNER' as const,
+    firstName: 'Laura',
+    lastName: 'Gómez',
   }
 
-  it('links the person and grants the Propietario membership to a new owner', async () => {
+  it('links a new owner and grants the Propietario role', async () => {
     const { handler, run, unitRepo, membershipRepo, allowed } = setup()
 
-    const result = await run(allowed, () => handler.handle(new AddResidentCommand(input)))
+    const result = await run(allowed, () =>
+      handler.handle(new AddResidentCommand(input)),
+    )
 
     expect(unitRepo.findById).toHaveBeenCalledWith('condo-1', UNIT_ID)
     expect(unitRepo.insertResident).toHaveBeenCalledTimes(1)
@@ -66,15 +90,20 @@ describe('AddResidentHandler', () => {
     expect(result.message).toContain('invitación')
   })
 
-  it('reactivates an existing inactive membership instead of creating another', async () => {
+  it('reactivates an inactive membership', async () => {
     const { handler, run, membershipRepo, allowed } = setup()
     const membership = Membership.create({
-      id: 'm-1', userId: 'user-2', condominiumId: 'condo-1', roleId: 'role-x',
+      id: 'm-1',
+      userId: 'user-2',
+      condominiumId: 'condo-1',
+      roleId: 'role-x',
     })
     membership.setActive(false)
     membershipRepo.findByUserAndCondominium.mockResolvedValue(membership)
 
-    await run(allowed, () => handler.handle(new AddResidentCommand({ ...input, relation: 'TENANT' })))
+    await run(allowed, () =>
+      handler.handle(new AddResidentCommand({ ...input, relation: 'TENANT' })),
+    )
 
     expect(membershipRepo.insert).not.toHaveBeenCalled()
     expect(membership.active).toBe(true)
@@ -84,8 +113,9 @@ describe('AddResidentHandler', () => {
     const { handler, run, unitRepo, invitation, allowed } = setup()
     unitRepo.findById.mockResolvedValue(null)
 
-    await expect(run(allowed, () => handler.handle(new AddResidentCommand(input))))
-      .rejects.toMatchObject({ code: 'Unit.NotExists' })
+    await expect(
+      run(allowed, () => handler.handle(new AddResidentCommand(input))),
+    ).rejects.toMatchObject({ code: 'Unit.NotExists' })
     expect(invitation.findOrInvite).not.toHaveBeenCalled()
   })
 
@@ -93,7 +123,8 @@ describe('AddResidentHandler', () => {
     const { handler, run, unitRepo, allowed } = setup()
     unitRepo.findResidentByUser.mockResolvedValue({ id: 'r-1' })
 
-    await expect(run(allowed, () => handler.handle(new AddResidentCommand(input))))
-      .rejects.toMatchObject({ code: 'Unit.ResidentAlreadyExists' })
+    await expect(
+      run(allowed, () => handler.handle(new AddResidentCommand(input))),
+    ).rejects.toMatchObject({ code: 'Unit.ResidentAlreadyExists' })
   })
 })

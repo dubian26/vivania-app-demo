@@ -9,7 +9,11 @@ import type {
   VerifyPurpose,
 } from "@/models/user-model"
 import type { AccessibleCondominiumModel } from "@/models/condominium-model"
-import { listAccessible, resolveAccess, withDefaultCondominium } from "../access"
+import {
+  listAccessible,
+  resolveAccess,
+  withDefaultCondominium,
+} from "../access"
 import { Errors } from "../errors"
 import {
   clearAuthCookies,
@@ -19,7 +23,13 @@ import {
   type MockContext,
 } from "../http"
 import { ROLE_CLIENT_ID } from "../seed"
-import { db, findRoleByName, findUserByEmail, permissionsOfRole, toUserInfo } from "../store"
+import {
+  db,
+  findRoleByName,
+  findUserByEmail,
+  permissionsOfRole,
+  toUserInfo,
+} from "../store"
 import { decodeJwtPayload, verifyToken } from "../token"
 import { rules, validate } from "../validation"
 
@@ -34,13 +44,17 @@ const markOtpSent = (email: string, purpose: VerifyPurpose) =>
 
 // POST /auth/login
 export async function login(ctx: MockContext): Promise<UserInfoModel> {
-  const input = validate<{ email: string; password: string }>(await ctx.body(), {
-    email: rules.email(),
-    password: rules.password(),
-  })
+  const input = validate<{ email: string; password: string }>(
+    await ctx.body(),
+    {
+      email: rules.email(),
+      password: rules.password(),
+    }
+  )
 
   const user = findUserByEmail(input.email)
-  if (!user || user.password !== input.password) throw Errors.invalidCredentials()
+  if (!user || user.password !== input.password)
+    throw Errors.invalidCredentials()
   if (!user.emailVerified) throw Errors.emailNotVerified()
 
   const userInfo = withDefaultCondominium(toUserInfo(user))
@@ -125,7 +139,9 @@ export async function register(ctx: MockContext): Promise<IdResult> {
 
   return {
     id,
-    message: `Usuario creado. Por favor verifica tu email con el código OTP enviado. (Demo: usa ${MOCK_OTP_CODE})`,
+    message:
+      "Usuario creado. Por favor verifica tu email con el código OTP " +
+      `enviado. (Demo: usa ${MOCK_OTP_CODE})`,
   }
 }
 
@@ -142,13 +158,17 @@ export async function verifyEmail(ctx: MockContext): Promise<UserVerifyResult> {
   if (!PURPOSES.includes(purpose)) throw Errors.invalidCode()
   if (purpose === "ALTA_ADMIN" && input.password === undefined) {
     throw Errors.validation([
-      { property: "", message: "Debes definir una contraseña para activar esta cuenta." },
+      {
+        property: "",
+        message: "Debes definir una contraseña para activar esta cuenta.",
+      },
     ])
   }
 
   const user = findUserByEmail(input.email)
   if (!user) throw Errors.userNotExists()
-  if (purpose !== "RECUPERACION" && user.emailVerified) throw Errors.emailAlreadyVerified()
+  if (purpose !== "RECUPERACION" && user.emailVerified)
+    throw Errors.emailAlreadyVerified()
   if (input.code !== MOCK_OTP_CODE) throw Errors.invalidCode()
 
   if (purpose === "ALTA_ADMIN" && input.password) user.password = input.password
@@ -173,7 +193,9 @@ export async function verifyEmail(ctx: MockContext): Promise<UserVerifyResult> {
 }
 
 // POST /auth/resend-otp — enforces the same 60s cooldown as the backend.
-export async function resendOtp(ctx: MockContext): Promise<{ message: string }> {
+export async function resendOtp(
+  ctx: MockContext
+): Promise<{ message: string }> {
   const input = validate<UserResendOtpRequest>(await ctx.body(), {
     email: rules.email(),
   })
@@ -181,7 +203,8 @@ export async function resendOtp(ctx: MockContext): Promise<{ message: string }> 
 
   const user = findUserByEmail(input.email)
   if (!user) throw Errors.userNotExists()
-  if (purpose !== "RECUPERACION" && user.emailVerified) throw Errors.emailAlreadyVerified()
+  if (purpose !== "RECUPERACION" && user.emailVerified)
+    throw Errors.emailAlreadyVerified()
 
   const lastSent = db().otpSentAt.get(`${input.email.toLowerCase()}|${purpose}`)
   if (lastSent) {
@@ -192,7 +215,11 @@ export async function resendOtp(ctx: MockContext): Promise<{ message: string }> 
   }
   markOtpSent(input.email, purpose)
 
-  return { message: `Se ha enviado un nuevo código a tu correo. (Demo: usa ${MOCK_OTP_CODE})` }
+  return {
+    message:
+      "Se ha enviado un nuevo código a tu correo. " +
+      `(Demo: usa ${MOCK_OTP_CODE})`,
+  }
 }
 
 // PATCH /auth/profile (private)
@@ -234,12 +261,16 @@ export async function updateProfile(
 }
 
 // GET /auth/condominiums (private)
-export async function listMyCondominiums(ctx: MockContext): Promise<AccessibleCondominiumModel[]> {
+export async function listMyCondominiums(
+  ctx: MockContext
+): Promise<AccessibleCondominiumModel[]> {
   return listAccessible(await requireUser(ctx))
 }
 
 // POST /auth/switch-condominium (private) — re-issues the auth cookies.
-export async function switchCondominium(ctx: MockContext): Promise<UserInfoModel> {
+export async function switchCondominium(
+  ctx: MockContext
+): Promise<UserInfoModel> {
   const current = await requireUser(ctx)
   const { condominiumId } = await ctx.body<{ condominiumId?: string | null }>()
 
@@ -252,11 +283,23 @@ export async function switchCondominium(ctx: MockContext): Promise<UserInfoModel
     roleName: current.roleName,
   }
 
-  let userInfo: UserInfoModel = { ...base, condominiumId: null, condominiumName: null }
+  let userInfo: UserInfoModel = {
+    ...base,
+    condominiumId: null,
+    condominiumName: null,
+  }
   if (condominiumId) {
-    const access = resolveAccess(current.id, condominiumId, permissionsOfRole(current.roleId))
+    const access = resolveAccess(
+      current.id,
+      condominiumId,
+      permissionsOfRole(current.roleId)
+    )
     if (!access) throw Errors.condominiumAccessDenied()
-    userInfo = { ...base, condominiumId: access.condominium.id, condominiumName: access.condominium.name }
+    userInfo = {
+      ...base,
+      condominiumId: access.condominium.id,
+      condominiumName: access.condominium.name,
+    }
   }
 
   await setAuthCookies(ctx, userInfo)

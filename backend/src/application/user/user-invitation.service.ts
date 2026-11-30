@@ -60,7 +60,9 @@ export class UserInvitationService {
     if (!role) throw RoleError.NotExists()
 
     // Never shared: the owner replaces it during activation.
-    const hashedPassword = await this.passwordHasher.hash(randomBytes(32).toString('hex'))
+    const hashedPassword = await this.passwordHasher.hash(
+      randomBytes(32).toString('hex'),
+    )
     const user = User.create({
       id: randomUUID(),
       email,
@@ -92,12 +94,15 @@ export class UserInvitationService {
     try {
       const activationUrl = new URL('/activar-cuenta', process.env.FRONTEND_URL)
       activationUrl.searchParams.set('email', email)
+      const href = escapeHtml(activationUrl.toString())
 
-      const html = '<h1>¡Bienvenido a Vivania!</h1>' +
-        '<p>La administración de tu copropiedad te registró en la plataforma. ' +
+      const html =
+        '<h1>¡Bienvenido a Vivania!</h1>' +
+        '<p>La administración de tu copropiedad te registró en la ' +
+        'plataforma. ' +
         'Para activar tu cuenta y elegir tu contraseña, ingresa el ' +
         `código <b>${escapeHtml(otp)}</b> en este enlace:</p>` +
-        `<p><a href="${escapeHtml(activationUrl.toString())}">Activar mi cuenta</a></p>` +
+        `<p><a href="${href}">Activar mi cuenta</a></p>` +
         '<p>El código expirará en 15 minutos.</p>'
 
       await this.emailService.send(email, 'Activa tu cuenta en Vivania', html)

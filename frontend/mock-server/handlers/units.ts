@@ -7,31 +7,46 @@ import {
   type UnitImportResult,
   type UnitModel,
   type UnitResidentModel,
+  type UnitResidentSummaryModel,
   type UnitSummaryModel,
   type UnitType,
 } from "@/models/unit-model"
-import { authorize, requireCondominiumId, requireContext, type RequestContext } from "../access"
+import {
+  authorize,
+  requireCondominiumId,
+  requireContext,
+  type RequestContext,
+} from "../access"
 import { Errors } from "../errors"
 import type { MockContext } from "../http"
 import { findOrInvite, invitationMessage } from "../invite"
-import { ROLE_OWNER_ID, ROLE_RESIDENT_ID, type MockUnit } from "../seed"
+import {
+  ROLE_OWNER_ID,
+  ROLE_RESIDENT_ID,
+  type MockUnit,
+  type MockUnitResident,
+} from "../seed"
 import { db, findMembership, findUserById } from "../store"
+import {
+  containsTerm,
+  hasMaxDecimals,
+  isEmail,
+  normalizeText,
+  paginate,
+  readPage,
+  round6,
+  toNumber,
+} from "../text"
 
 // Mirrors backend application/unit/*: every query is scoped to the active
 // condominium; coefficients are percentages with up to 6 decimals.
 
 const TOLERANCE = 0.000001
 const MAX_IMPORT_ROWS = 2000
+const MAX_IMPORT_ERRORS = 50
 const NUMBER_RE = /^[\p{L}\d\s\-_/.#]+$/u
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const RELATIONS: ResidentRelation[] = ["OWNER", "TENANT", "RESIDENT"]
-
-const round6 = (value: number) => Math.round(value * 1_000_000) / 1_000_000
-const maxDecimals = (value: number, decimals: number) => {
-  const factor = 10 ** decimals
-  return Math.abs(Math.round(value * factor) - value * factor) < 1e-6
-}
-const toNumber = (value: unknown) =>
-  typeof value === "string" ? Number(value.trim().replace(",", ".")) : Number(value)
 
 interface UnitInput {
   type: UnitType
@@ -41,73 +56,183 @@ interface UnitInput {
   coefficient: number
 }
 
-/** Returns the parsed unit or the list of messages (same as backend unitFields). */
-function parseUnit(raw: Record<string, unknown>, partial = false): { data: Partial<UnitInput>; errors: string[] } {
+// ---------------------------------------------------------------------------
+// Field validation (same messages as backend unit.schema.ts). Each function
+// returns the error message or null.
+
+function checkType(value: unknown): string | null {
+  const valid = UNIT_TYPES.includes(value as UnitType)
+  return valid ? null : "El tipo de unidad no es válido"
+}
+
+function checkTower(tower: string): string | null {
+  if (tower.length > 30) return "La torre o bloque es demasiado largo"
+  return null
+}
+
+function checkNumber(number: string): string | null {
+  if (!number) return "El número de la unidad es obligatorio"
+  if (number.length > 20) return "El número de la unidad es demasiado largo"
+  if (!NUMBER_RE.test(number)) {
+    return "El número de la unidad contiene caracteres no válidos"
+  }
+  return null
+}
+
+function checkArea(area: number): string | null {
+  if (!Number.isFinite(area)) return "El área debe ser un número"
+  if (area <= 0) return "El área debe ser mayor a 0"
+  if (!hasMaxDecimals(area, 2)) return "El área admite máximo 2 decimales"
+  return null
+}
+
+function checkCoefficient(coefficient: number): string | null {
+  if (!Number.isFinite(coefficient)) return "El coeficiente debe ser un número"
+  if (coefficient <= 0) return "El coeficiente debe ser mayor a 0"
+  if (coefficient > 100) return "El coeficiente no puede superar el 100%"
+  if (!hasMaxDecimals(coefficient, 6)) {
+    return "El coeficiente admite máximo 6 decimales"
+  }
+  return null
+}
+
+const asText = (value: unknown) => {
+  const text = typeof value === "string" ? value : String(value ?? "")
+  return text.trim()
+}
+
+const isBlank = (value: unknown) =>
+  value === null || value === undefined || value === ""
+
+/**
+ * Parses a unit payload. With `partial` only the present fields are
+ * validated (PUT). Returns the parsed data and the list of messages.
+ */
+function parseUnit(raw: Record<string, unknown>, partial = false) {
   const errors: string[] = []
   const data: Partial<UnitInput> = {}
   const has = (key: string) => !partial || raw[key] !== undefined
+  const report = (message: string | null) => {
+    if (message) errors.push(message)
+  }
 
   if (has("type")) {
-    if (UNIT_TYPES.includes(raw.type as UnitType)) data.type = raw.type as UnitType
-    else errors.push("El tipo de unidad no es válido")
+    report(checkType(raw.type))
+    data.type = raw.type as UnitType
   }
+
   if (has("tower")) {
-    const tower = typeof raw.tower === "string" ? raw.tower.trim() : ""
-    if (tower.length > 30) errors.push("La torre o bloque es demasiado largo")
-    data.tower = tower
+    data.tower = asText(raw.tower)
+    report(checkTower(data.tower))
   }
+
   if (has("number")) {
-    const number = typeof raw.number === "string" ? raw.number.trim() : String(raw.number ?? "").trim()
-    if (!number) errors.push("El número de la unidad es obligatorio")
-    else if (number.length > 20) errors.push("El número de la unidad es demasiado largo")
-    else if (!NUMBER_RE.test(number)) errors.push("El número de la unidad contiene caracteres no válidos")
-    data.number = number
+    data.number = asText(raw.number)
+    report(checkNumber(data.number))
   }
+
   if (has("area")) {
-    if (raw.area === null || raw.area === undefined || raw.area === "") data.area = null
-    else {
-      const area = toNumber(raw.area)
-      if (!Number.isFinite(area)) errors.push("El área debe ser un número")
-      else if (area <= 0) errors.push("El área debe ser mayor a 0")
-      else if (!maxDecimals(area, 2)) errors.push("El área admite máximo 2 decimales")
-      data.area = area
-    }
+    data.area = isBlank(raw.area) ? null : toNumber(raw.area)
+    if (data.area !== null) report(checkArea(data.area))
   }
+
   if (has("coefficient")) {
     const coefficient = toNumber(raw.coefficient)
-    if (!Number.isFinite(coefficient)) errors.push("El coeficiente debe ser un número")
-    else if (coefficient <= 0) errors.push("El coeficiente debe ser mayor a 0")
-    else if (coefficient > 100) errors.push("El coeficiente no puede superar el 100%")
-    else if (!maxDecimals(coefficient, 6)) errors.push("El coeficiente admite máximo 6 decimales")
+    report(checkCoefficient(coefficient))
     data.coefficient = round6(coefficient)
   }
+
   return { data, errors }
 }
 
-const unitsOf = (condominiumId: string) => db().units.filter((u) => u.condominiumId === condominiumId)
+function throwIfInvalid(errors: string[]) {
+  if (errors.length === 0) return
 
-const sameKey = (unit: MockUnit, tower: string, number: string) =>
-  unit.tower.toLowerCase() === tower.toLowerCase() && unit.number.toLowerCase() === number.toLowerCase()
+  const details = errors.map((message) => ({ property: "", message }))
+  throw Errors.validation(details)
+}
 
-const sumActive = (condominiumId: string, excludeId?: string) =>
-  round6(unitsOf(condominiumId)
-    .filter((u) => u.active && u.id !== excludeId)
-    .reduce((sum, u) => sum + u.coefficient, 0))
+// ---------------------------------------------------------------------------
+// Queries over the in-memory store.
 
-const toUnitModel = (unit: MockUnit): UnitModel => ({
-  ...unit,
-  residents: db()
-    .unitResidents.filter((r) => r.unitId === unit.id)
-    .map((r) => {
-      const user = findUserById(r.userId)
-      return {
-        id: r.id,
-        userId: r.userId,
-        fullName: user ? `${user.firstName} ${user.lastName}` : "Usuario eliminado",
-        relation: r.relation,
-      }
-    }),
-})
+function unitsOf(condominiumId: string) {
+  return db().units.filter((unit) => unit.condominiumId === condominiumId)
+}
+
+/** Units are identified by (tower, number), case-insensitive. */
+function unitKey(tower: string, number: string) {
+  const towerKey = normalizeText(tower)
+  const numberKey = normalizeText(number)
+  return `${towerKey}|${numberKey}`
+}
+
+function sameKey(unit: MockUnit, tower: string, number: string) {
+  const current = unitKey(unit.tower, unit.number)
+  const other = unitKey(tower, number)
+  return current === other
+}
+
+function sumCoefficients(units: Pick<MockUnit, "coefficient">[]) {
+  const total = units.reduce((sum, unit) => sum + unit.coefficient, 0)
+  return round6(total)
+}
+
+/** Sum of the active units' coefficients, optionally excluding one unit. */
+function sumActive(condominiumId: string, excludeId?: string) {
+  const units = unitsOf(condominiumId)
+  const counted = units.filter((u) => u.active && u.id !== excludeId)
+  return sumCoefficients(counted)
+}
+
+function assertWithinLimit(total: number) {
+  if (total > 100 + TOLERANCE) throw Errors.coefficientOverflow(total)
+}
+
+function residentsOf(unitId: string) {
+  return db().unitResidents.filter((resident) => resident.unitId === unitId)
+}
+
+function toResidentSummary(
+  resident: MockUnitResident
+): UnitResidentSummaryModel {
+  const user = findUserById(resident.userId)
+  const fullName = user
+    ? `${user.firstName} ${user.lastName}`
+    : "Usuario eliminado"
+
+  return {
+    id: resident.id,
+    userId: resident.userId,
+    fullName,
+    relation: resident.relation,
+  }
+}
+
+function toUnitModel(unit: MockUnit): UnitModel {
+  const residents = residentsOf(unit.id)
+  const summaries = residents.map(toResidentSummary)
+  return { ...unit, residents: summaries }
+}
+
+function residentMatches(resident: UnitResidentSummaryModel, term: string) {
+  if (containsTerm(resident.fullName, term)) return true
+
+  const user = findUserById(resident.userId)
+  return user ? containsTerm(user.email, term) : false
+}
+
+function unitMatches(unit: UnitModel, term: string | undefined) {
+  if (!term) return true
+  if (containsTerm(unit.number, term)) return true
+  if (containsTerm(unit.tower, term)) return true
+  return unit.residents.some((resident) => residentMatches(resident, term))
+}
+
+function compareUnits(a: UnitModel, b: UnitModel) {
+  const byTower = a.tower.localeCompare(b.tower, "es")
+  if (byTower !== 0) return byTower
+  return a.number.localeCompare(b.number, "es", { numeric: true })
+}
 
 // Tenant first (like the backend): permissions depend on the role held in
 // the active condominium.
@@ -117,41 +242,41 @@ function scoped(context: RequestContext, path: string) {
   return condominiumId
 }
 
+async function scopedRequest(ctx: MockContext, path: string) {
+  const context = await requireContext(ctx)
+  return scoped(context, path)
+}
+
 function findUnit(condominiumId: string, id: string) {
-  const unit = db().units.find((u) => u.id === id && u.condominiumId === condominiumId)
+  const units = unitsOf(condominiumId)
+  const unit = units.find((item) => item.id === id)
   if (!unit) throw Errors.unitNotExists()
   return unit
 }
 
+// ---------------------------------------------------------------------------
+// Endpoints
+
 // GET /units/search
 export async function search(ctx: MockContext): Promise<Result<UnitModel>> {
-  const condominiumId = scoped(await requireContext(ctx), "/unidades/acceso")
-  const skip = Math.max(0, Number(ctx.query.get("skip") ?? 0))
-  const take = Math.min(100, Math.max(1, Number(ctx.query.get("take") ?? 10)))
+  const condominiumId = await scopedRequest(ctx, "/unidades/acceso")
+  const page = readPage(ctx)
   const type = ctx.query.get("type")
-  const term = ctx.query.get("search")?.trim().toLowerCase()
 
-  const filtered = unitsOf(condominiumId)
-    .map(toUnitModel)
-    .filter((u) => !type || u.type === type)
-    .filter((u) => !term
-      || u.number.toLowerCase().includes(term)
-      || u.tower.toLowerCase().includes(term)
-      || u.residents.some((r) => {
-        const user = findUserById(r.userId)
-        return r.fullName.toLowerCase().includes(term) || user?.email.toLowerCase().includes(term)
-      }))
-    .sort((a, b) => a.tower.localeCompare(b.tower, "es")
-      || a.number.localeCompare(b.number, "es", { numeric: true }))
+  const units = unitsOf(condominiumId)
+  const models = units.map(toUnitModel)
+  const ofType = models.filter((unit) => !type || unit.type === type)
+  const matching = ofType.filter((unit) => unitMatches(unit, page.term))
+  const sorted = matching.sort(compareUnits)
 
-  return { totalRows: filtered.length, data: filtered.slice(skip, skip + take) }
+  return paginate(sorted, page)
 }
 
 // GET /units/summary
 export async function summary(ctx: MockContext): Promise<UnitSummaryModel> {
-  const condominiumId = scoped(await requireContext(ctx), "/unidades/acceso")
+  const condominiumId = await scopedRequest(ctx, "/unidades/acceso")
   const all = unitsOf(condominiumId)
-  const active = all.filter((u) => u.active)
+  const active = all.filter((unit) => unit.active)
 
   const byType = new Map<UnitType, { count: number; coefficient: number }>()
   for (const unit of active) {
@@ -161,200 +286,323 @@ export async function summary(ctx: MockContext): Promise<UnitSummaryModel> {
     byType.set(unit.type, entry)
   }
 
+  const groups = [...byType].map(([type, value]) => ({ type, ...value }))
+  const typeOrder = (type: UnitType) => UNIT_TYPES.indexOf(type)
+  groups.sort((a, b) => typeOrder(a.type) - typeOrder(b.type))
+
+  const area = active.reduce((sum, unit) => sum + (unit.area ?? 0), 0)
+  const totalArea = Math.round(area * 100) / 100
+
   return {
     totalUnits: all.length,
     activeUnits: active.length,
-    totalCoefficient: round6(active.reduce((sum, u) => sum + u.coefficient, 0)),
-    totalArea: Math.round(active.reduce((sum, u) => sum + (u.area ?? 0), 0) * 100) / 100,
-    byType: [...byType].map(([type, value]) => ({ type, ...value }))
-      .sort((a, b) => UNIT_TYPES.indexOf(a.type) - UNIT_TYPES.indexOf(b.type)),
+    totalCoefficient: sumCoefficients(active),
+    totalArea,
+    byType: groups,
   }
 }
 
 // POST /units
 export async function create(ctx: MockContext): Promise<IdResult> {
-  const condominiumId = scoped(await requireContext(ctx), "/unidades/nuevo")
-  const { data, errors } = parseUnit(await ctx.body<Record<string, unknown>>())
-  if (errors.length > 0) throw Errors.validation(errors.map((message) => ({ property: "", message })))
+  const condominiumId = await scopedRequest(ctx, "/unidades/nuevo")
+  const body = await ctx.body<Record<string, unknown>>()
+
+  const { data, errors } = parseUnit(body)
+  throwIfInvalid(errors)
   const input = data as UnitInput
 
-  if (unitsOf(condominiumId).some((u) => sameKey(u, input.tower, input.number))) throw Errors.unitAlreadyExists()
-  const total = round6(sumActive(condominiumId) + input.coefficient)
-  if (total > 100 + TOLERANCE) throw Errors.coefficientOverflow(total)
+  const units = unitsOf(condominiumId)
+  const duplicated = units.some((u) => sameKey(u, input.tower, input.number))
+  if (duplicated) throw Errors.unitAlreadyExists()
+
+  const current = sumActive(condominiumId)
+  const total = round6(current + input.coefficient)
+  assertWithinLimit(total)
 
   const ts = new Date().toISOString()
-  const unit: MockUnit = { id: crypto.randomUUID(), condominiumId, ...input, active: true, createdAt: ts, updatedAt: ts }
+  const unit: MockUnit = {
+    id: crypto.randomUUID(),
+    condominiumId,
+    ...input,
+    active: true,
+    createdAt: ts,
+    updatedAt: ts,
+  }
   db().units.push(unit)
+
   return { id: unit.id, message: "Unidad creada con éxito." }
 }
 
 // PUT /units
 export async function update(ctx: MockContext): Promise<IdResult> {
-  const condominiumId = scoped(await requireContext(ctx), "/unidades/editar")
+  const condominiumId = await scopedRequest(ctx, "/unidades/editar")
   const body = await ctx.body<Record<string, unknown>>()
   const unit = findUnit(condominiumId, String(body.id ?? ""))
 
   const { data, errors } = parseUnit(body, true)
-  if (errors.length > 0) throw Errors.validation(errors.map((message) => ({ property: "", message })))
+  throwIfInvalid(errors)
 
   const tower = data.tower ?? unit.tower
   const number = data.number ?? unit.number
-  if (unitsOf(condominiumId).some((u) => u.id !== unit.id && sameKey(u, tower, number)))
-    throw Errors.unitAlreadyExists()
+  const others = unitsOf(condominiumId).filter((u) => u.id !== unit.id)
+  const duplicated = others.some((u) => sameKey(u, tower, number))
+  if (duplicated) throw Errors.unitAlreadyExists()
 
   const active = typeof body.active === "boolean" ? body.active : unit.active
   if (active) {
-    const total = round6(sumActive(condominiumId, unit.id) + (data.coefficient ?? unit.coefficient))
-    if (total > 100 + TOLERANCE) throw Errors.coefficientOverflow(total)
+    const coefficient = data.coefficient ?? unit.coefficient
+    const rest = sumActive(condominiumId, unit.id)
+    assertWithinLimit(round6(rest + coefficient))
   }
 
-  Object.assign(unit, data, { active, updatedAt: new Date().toISOString() })
+  const updatedAt = new Date().toISOString()
+  Object.assign(unit, data, { active, updatedAt })
+
   return { id: unit.id, message: "Unidad actualizada con éxito." }
 }
 
 // DELETE /units/:id — soft delete.
 export async function deactivate(ctx: MockContext): Promise<IdResult> {
-  const condominiumId = scoped(await requireContext(ctx), "/unidades/inactivar")
+  const condominiumId = await scopedRequest(ctx, "/unidades/inactivar")
   const unit = findUnit(condominiumId, ctx.params.id)
+
   unit.active = false
   unit.updatedAt = new Date().toISOString()
+
   return { id: unit.id, message: "Unidad inactivada con éxito." }
 }
 
-// POST /units/import — all-or-nothing upsert by (tower, number).
-export async function importUnits(ctx: MockContext): Promise<UnitImportResult> {
-  ctx.status = 200
-  const condominiumId = scoped(await requireContext(ctx), "/unidades/importar")
-  const { rows } = await ctx.body<{ rows?: unknown[] }>()
-  if (!Array.isArray(rows) || rows.length === 0)
-    throw Errors.validation([{ property: "rows", message: "El archivo no contiene filas" }])
-  if (rows.length > MAX_IMPORT_ROWS)
-    throw Errors.validation([{ property: "rows", message: `El archivo admite máximo ${MAX_IMPORT_ROWS} unidades` }])
+function assertImportSize(rows: unknown) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    const message = "El archivo no contiene filas"
+    throw Errors.validation([{ property: "rows", message }])
+  }
 
+  if (rows.length > MAX_IMPORT_ROWS) {
+    const message = `El archivo admite máximo ${MAX_IMPORT_ROWS} unidades`
+    throw Errors.validation([{ property: "rows", message }])
+  }
+}
+
+/** Validates every row; any problem aborts the whole import. */
+function parseImportRows(rows: unknown[]): UnitInput[] {
   const details: ErrorDetail[] = []
   const parsed: UnitInput[] = []
   const seen = new Map<string, number>()
 
   rows.forEach((raw, index) => {
+    // Spreadsheet line: 1-based and after the header row.
     const line = index + 2
-    const { data, errors } = parseUnit((raw ?? {}) as Record<string, unknown>)
+    const property = `fila ${line}`
+    const record = (raw ?? {}) as Record<string, unknown>
+    const { data, errors } = parseUnit(record)
+
     if (errors.length > 0) {
-      for (const message of errors) details.push({ property: `fila ${line}`, message })
+      for (const message of errors) details.push({ property, message })
       return
     }
+
     const input = data as UnitInput
-    const key = `${input.tower.toLowerCase()}|${input.number.toLowerCase()}`
+    const key = unitKey(input.tower, input.number)
     const previous = seen.get(key)
     if (previous) {
-      details.push({ property: `fila ${line}`, message: `La unidad está repetida (ya aparece en la fila ${previous}).` })
+      const message =
+        "La unidad está repetida " + `(ya aparece en la fila ${previous}).`
+      details.push({ property, message })
       return
     }
+
     seen.set(key, line)
     parsed.push(input)
   })
-  if (details.length > 0) throw Errors.invalidImport(details.slice(0, 50))
 
+  if (details.length > 0) {
+    const shown = details.slice(0, MAX_IMPORT_ERRORS)
+    throw Errors.invalidImport(shown)
+  }
+
+  return parsed
+}
+
+// POST /units/import — all-or-nothing upsert by (tower, number).
+export async function importUnits(ctx: MockContext): Promise<UnitImportResult> {
+  ctx.status = 200
+  const condominiumId = await scopedRequest(ctx, "/unidades/importar")
+  const { rows } = await ctx.body<{ rows?: unknown[] }>()
+
+  assertImportSize(rows)
+  const parsed = parseImportRows(rows!)
+
+  // Final sum = active units not present in the file + every imported row.
   const existing = unitsOf(condominiumId)
-  const untouched = existing
-    .filter((u) => u.active && !parsed.some((row) => sameKey(u, row.tower, row.number)))
-    .reduce((sum, u) => sum + u.coefficient, 0)
-  const totalCoefficient = round6(untouched + parsed.reduce((sum, row) => sum + row.coefficient, 0))
-  if (totalCoefficient > 100 + TOLERANCE) throw Errors.coefficientOverflow(totalCoefficient)
+  const keys = parsed.map((row) => unitKey(row.tower, row.number))
+  const importedKeys = new Set(keys)
+  const isUntouched = (unit: MockUnit) => {
+    const key = unitKey(unit.tower, unit.number)
+    return unit.active && !importedKeys.has(key)
+  }
+  const untouched = existing.filter(isUntouched)
+  const untouchedSum = sumCoefficients(untouched)
+  const importedSum = sumCoefficients(parsed)
+  const totalCoefficient = round6(untouchedSum + importedSum)
+  assertWithinLimit(totalCoefficient)
 
   let created = 0
   let updated = 0
   const ts = new Date().toISOString()
+
   for (const row of parsed) {
     const current = existing.find((u) => sameKey(u, row.tower, row.number))
     if (current) {
       Object.assign(current, row, { active: true, updatedAt: ts })
       updated++
-    } else {
-      db().units.push({ id: crypto.randomUUID(), condominiumId, ...row, active: true, createdAt: ts, updatedAt: ts })
-      created++
+      continue
     }
+
+    db().units.push({
+      id: crypto.randomUUID(),
+      condominiumId,
+      ...row,
+      active: true,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+    created++
   }
 
+  const message =
+    `Importación completada: ${created} unidades creadas y ` +
+    `${updated} actualizadas.`
+
+  return { created, updated, totalCoefficient, message }
+}
+
+function toResidentModel(resident: MockUnitResident): UnitResidentModel {
+  const user = findUserById(resident.userId)
+
   return {
-    created,
-    updated,
-    totalCoefficient,
-    message: `Importación completada: ${created} unidades creadas y ${updated} actualizadas.`,
+    id: resident.id,
+    unitId: resident.unitId,
+    userId: resident.userId,
+    relation: resident.relation,
+    startDate: resident.startDate,
+    endDate: resident.endDate,
+    email: user?.email ?? "",
+    firstName: user?.firstName ?? "Usuario",
+    lastName: user?.lastName ?? "eliminado",
+    userActive: user?.active ?? false,
   }
 }
 
 // GET /units/:id/residents
-export async function listResidents(ctx: MockContext): Promise<UnitResidentModel[]> {
-  const condominiumId = scoped(await requireContext(ctx), "/unidades/residentes")
+export async function listResidents(
+  ctx: MockContext
+): Promise<UnitResidentModel[]> {
+  const condominiumId = await scopedRequest(ctx, "/unidades/residentes")
   const unit = findUnit(condominiumId, ctx.params.id)
+  const residents = residentsOf(unit.id)
 
-  return db()
-    .unitResidents.filter((r) => r.unitId === unit.id)
-    .map((r) => {
-      const user = findUserById(r.userId)
-      return {
-        id: r.id,
-        unitId: r.unitId,
-        userId: r.userId,
-        relation: r.relation,
-        startDate: r.startDate,
-        endDate: r.endDate,
-        email: user?.email ?? "",
-        firstName: user?.firstName ?? "Usuario",
-        lastName: user?.lastName ?? "eliminado",
-        userActive: user?.active ?? false,
-      }
-    })
+  return residents.map(toResidentModel)
+}
+
+interface ResidentBody {
+  email?: string
+  relation?: ResidentRelation
+  firstName?: string
+  lastName?: string
+  startDate?: string | null
+}
+
+function validateResident(body: ResidentBody) {
+  const details: ErrorDetail[] = []
+
+  if (!isEmail(body.email)) {
+    details.push({ property: "email", message: "El email no es válido." })
+  }
+
+  const relationValid = body.relation && RELATIONS.includes(body.relation)
+  if (!relationValid) {
+    const message = "La relación con la unidad no es válida"
+    details.push({ property: "relation", message })
+  }
+
+  if (body.startDate && !DATE_RE.test(body.startDate)) {
+    const message = "La fecha de inicio no es válida"
+    details.push({ property: "startDate", message })
+  }
+
+  if (details.length > 0) throw Errors.validation(details)
+}
+
+/** Gives the person access to the condominium (or reactivates it). */
+function ensureMembership(
+  userId: string,
+  condominiumId: string,
+  relation: ResidentRelation
+) {
+  const membership = findMembership(userId, condominiumId)
+  if (membership) {
+    membership.active = true
+    return
+  }
+
+  const ts = new Date().toISOString()
+  const roleId = relation === "OWNER" ? ROLE_OWNER_ID : ROLE_RESIDENT_ID
+  db().memberships.push({
+    id: crypto.randomUUID(),
+    userId,
+    condominiumId,
+    roleId,
+    active: true,
+    createdAt: ts,
+    updatedAt: ts,
+  })
 }
 
 // POST /units/:id/residents — also grants the condominium membership.
 export async function addResident(ctx: MockContext): Promise<IdResult> {
-  const condominiumId = scoped(await requireContext(ctx), "/unidades/residentes")
+  const condominiumId = await scopedRequest(ctx, "/unidades/residentes")
   const unit = findUnit(condominiumId, ctx.params.id)
-  const body = await ctx.body<{
-    email?: string; relation?: ResidentRelation; firstName?: string; lastName?: string; startDate?: string | null
-  }>()
+  const body = await ctx.body<ResidentBody>()
 
-  const details: ErrorDetail[] = []
-  if (!body.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email))
-    details.push({ property: "email", message: "El email no es válido." })
-  if (!body.relation || !RELATIONS.includes(body.relation))
-    details.push({ property: "relation", message: "La relación con la unidad no es válida" })
-  if (body.startDate && !/^\d{4}-\d{2}-\d{2}$/.test(body.startDate))
-    details.push({ property: "startDate", message: "La fecha de inicio no es válida" })
-  if (details.length > 0) throw Errors.validation(details)
+  validateResident(body)
+  const email = body.email!
+  const relation = body.relation!
 
-  const { user, invited } = findOrInvite({ ...body, email: body.email! })
-  if (db().unitResidents.some((r) => r.unitId === unit.id && r.userId === user.id))
-    throw Errors.residentAlreadyExists()
+  const { user, invited } = findOrInvite({ ...body, email })
+  const residents = residentsOf(unit.id)
+  const linked = residents.some((resident) => resident.userId === user.id)
+  if (linked) throw Errors.residentAlreadyExists()
 
   const ts = new Date().toISOString()
   const id = crypto.randomUUID()
   db().unitResidents.push({
-    id, unitId: unit.id, userId: user.id, relation: body.relation!,
-    startDate: body.startDate || null, endDate: null, createdAt: ts, updatedAt: ts,
+    id,
+    unitId: unit.id,
+    userId: user.id,
+    relation,
+    startDate: body.startDate || null,
+    endDate: null,
+    createdAt: ts,
+    updatedAt: ts,
   })
+  ensureMembership(user.id, condominiumId, relation)
 
-  const membership = findMembership(user.id, condominiumId)
-  if (membership) membership.active = true
-  else {
-    db().memberships.push({
-      id: crypto.randomUUID(), userId: user.id, condominiumId,
-      roleId: body.relation === "OWNER" ? ROLE_OWNER_ID : ROLE_RESIDENT_ID,
-      active: true, createdAt: ts, updatedAt: ts,
-    })
-  }
-
-  return { id, message: invitationMessage("Persona vinculada a la unidad", invited) }
+  const message = invitationMessage("Persona vinculada a la unidad", invited)
+  return { id, message }
 }
 
 // DELETE /units/:id/residents/:residentId
 export async function removeResident(ctx: MockContext): Promise<IdResult> {
-  const condominiumId = scoped(await requireContext(ctx), "/unidades/residentes")
+  const condominiumId = await scopedRequest(ctx, "/unidades/residentes")
   const unit = findUnit(condominiumId, ctx.params.id)
-  const index = db().unitResidents.findIndex((r) => r.id === ctx.params.residentId && r.unitId === unit.id)
+
+  const residents = db().unitResidents
+  const index = residents.findIndex(
+    (r) => r.id === ctx.params.residentId && r.unitId === unit.id
+  )
   if (index === -1) throw Errors.residentNotExists()
 
-  const [resident] = db().unitResidents.splice(index, 1)
+  const [resident] = residents.splice(index, 1)
   return { id: resident.id, message: "Persona desvinculada de la unidad." }
 }

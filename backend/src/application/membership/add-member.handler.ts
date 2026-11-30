@@ -15,7 +15,8 @@ import type { AddMemberCommand } from './add-member.command'
 import { addMemberSchema } from './add-member.schema'
 
 @Injectable()
-export class AddMemberHandler implements RequestHandler<AddMemberCommand, IdResult> {
+export class AddMemberHandler
+  implements RequestHandler<AddMemberCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly authService: AuthService,
@@ -29,16 +30,22 @@ export class AddMemberHandler implements RequestHandler<AddMemberCommand, IdResu
     this.authService.authorizedTo('/copropiedades/miembros')
     const input = this.validator.parse(addMemberSchema, request.input)
 
-    const condominium = await this.condominiumRepository.findById(input.condominiumId)
+    const condominium = await this.condominiumRepository.findById(
+      input.condominiumId,
+    )
     if (!condominium) throw CondominiumError.NotExists()
 
     const role = await this.roleRepository.findById(input.roleId)
-    if (!role || role.scope !== 'CONDOMINIUM') throw MembershipError.InvalidRole()
+    if (!role || role.scope !== 'CONDOMINIUM')
+      throw MembershipError.InvalidRole()
 
-    const { user, invited, emailSent } = await this.invitationService.findOrInvite(input)
+    const { user, invited, emailSent } =
+      await this.invitationService.findOrInvite(input)
 
-    const existing = await this.membershipRepository
-      .findByUserAndCondominium(user.id, condominium.id)
+    const existing = await this.membershipRepository.findByUserAndCondominium(
+      user.id,
+      condominium.id,
+    )
     if (existing) throw MembershipError.AlreadyExists()
 
     const membership = Membership.create({
@@ -49,12 +56,20 @@ export class AddMemberHandler implements RequestHandler<AddMemberCommand, IdResu
     })
     await this.membershipRepository.insert(membership)
 
-    const message = !invited
-      ? 'Miembro agregado con éxito.'
-      : emailSent
-        ? 'Miembro agregado. Se envió una invitación para activar su cuenta.'
-        : 'Miembro agregado, pero no se pudo enviar la invitación. Puede solicitar un código en la página de activación.'
+    const message = invitationMessage(invited, emailSent)
 
     return { id: membership.id, message }
   }
+}
+
+function invitationMessage(invited: boolean, emailSent: boolean) {
+  if (!invited) return 'Miembro agregado con éxito.'
+  if (emailSent) {
+    return 'Miembro agregado. Se envió una invitación para activar su cuenta.'
+  }
+
+  return (
+    'Miembro agregado, pero no se pudo enviar la invitación. ' +
+    'Puede solicitar un código en la página de activación.'
+  )
 }

@@ -21,12 +21,24 @@ export interface RoleProps {
 export class Role {
   private constructor(private props: RoleProps) { }
 
-  get id() { return this.props.id }
-  get name() { return this.props.name }
-  get description() { return this.props.description }
-  get scope() { return this.props.scope }
-  get createdAt() { return this.props.createdAt }
-  get updatedAt() { return this.props.updatedAt }
+  get id() {
+    return this.props.id
+  }
+  get name() {
+    return this.props.name
+  }
+  get description() {
+    return this.props.description
+  }
+  get scope() {
+    return this.props.scope
+  }
+  get createdAt() {
+    return this.props.createdAt
+  }
+  get updatedAt() {
+    return this.props.updatedAt
+  }
 
   // Constantes y Evaluadores
   public static readonly ADMIN = 'Administrador'

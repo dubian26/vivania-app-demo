@@ -7,7 +7,10 @@ export class RemoveMemberCommand extends Command<IdResult> {
   readonly handlerType = RemoveMemberHandler
   readonly behaviorTypes = [LoggingBehavior]
 
-  constructor(readonly condominiumId: string, readonly membershipId: string) {
+  constructor(
+    readonly condominiumId: string,
+    readonly membershipId: string,
+  ) {
     super()
   }
 }

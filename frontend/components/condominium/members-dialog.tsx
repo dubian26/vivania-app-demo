@@ -35,6 +35,7 @@ import { createCondominiumRepo } from "@/repositories/condominium-repository"
 import { createRoleRepo } from "@/repositories/role-repository"
 import { Loader2, Trash2, UserPlus } from "lucide-react"
 import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { cn } from "@/lib/utils"
 
 interface Props {
   open: boolean
@@ -72,7 +73,8 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
   useEffect(() => {
     let cancelled = false
     const loadMembers = async () => {
-      const result = await run(createCondominiumRepo().listMembers(condominium.id))
+      const condominiumRepo = createCondominiumRepo()
+      const result = await run(condominiumRepo.listMembers(condominium.id))
       if (!cancelled) setMembers(result ?? [])
     }
     void loadMembers()
@@ -84,7 +86,8 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
   useEffect(() => {
     let cancelled = false
     const loadRoles = async () => {
-      const result = await run(createRoleRepo().listAll("CONDOMINIUM"))
+      const roleRepo = createRoleRepo()
+      const result = await run(roleRepo.listAll("CONDOMINIUM"))
       if (cancelled || !result) return
       setRoles(result)
       setRoleId((current) => current || result[0]?.id || "")
@@ -95,19 +98,23 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
     }
   }, [run])
 
-  const roleName = (id: string) => roles.find((role) => role.id === id)?.name ?? "Selecciona un rol"
+  const roleName = (id: string) =>
+    roles.find((role) => role.id === id)?.name ?? "Selecciona un rol"
 
   const canAdd =
     isValidEmail(person.email) &&
     roleId !== "" &&
-    (!askNames || (person.firstName.trim().length >= 2 && person.lastName.trim().length >= 2))
+    (!askNames ||
+      (person.firstName.trim().length >= 2 &&
+        person.lastName.trim().length >= 2))
 
   const handleAdd = async (event: FormEvent) => {
     event.preventDefault()
     if (!canAdd || adding) return
     setAdding(true)
     try {
-      const result = await createCondominiumRepo().addMember(condominium.id, {
+      const condominiumRepo = createCondominiumRepo()
+      const result = await condominiumRepo.addMember(condominium.id, {
         email: person.email.trim(),
         roleId,
         firstName: askNames ? person.firstName.trim() : undefined,
@@ -129,8 +136,11 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
   const handleRoleChange = async (member: MemberModel, newRoleId: string) => {
     if (newRoleId === member.roleId) return
     setBusyId(member.id)
+    const condominiumRepo = createCondominiumRepo()
     const result = await run(
-      createCondominiumRepo().updateMember(condominium.id, member.id, { roleId: newRoleId })
+      condominiumRepo.updateMember(condominium.id, member.id, {
+        roleId: newRoleId,
+      })
     )
     setBusyId(null)
     if (!result) return
@@ -140,7 +150,10 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
 
   const handleRemove = async (member: MemberModel) => {
     setBusyId(member.id)
-    const result = await run(createCondominiumRepo().removeMember(condominium.id, member.id))
+    const condominiumRepo = createCondominiumRepo()
+    const result = await run(
+      condominiumRepo.removeMember(condominium.id, member.id)
+    )
     setBusyId(null)
     if (!result) return
     showMessage(result.message)
@@ -148,15 +161,27 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
   }
 
   return (
-    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+    <DialogContent
+      className={cn(
+        "max-h-[calc(100dvh-2rem)] overflow-y-auto",
+        "sm:max-w-2xl"
+      )}
+    >
       <DialogHeader>
         <DialogTitle>Miembros</DialogTitle>
         <DialogDescription>
-          Personas con acceso a {condominium.name} y su rol dentro de la copropiedad.
+          Personas con acceso a {condominium.name} y su rol dentro de la
+          copropiedad.
         </DialogDescription>
       </DialogHeader>
 
-      <form onSubmit={handleAdd} className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
+      <form
+        onSubmit={handleAdd}
+        className={cn(
+          "grid gap-3 rounded-lg border border-border p-3",
+          "sm:grid-cols-2"
+        )}
+      >
         <PersonFields
           idPrefix="member"
           value={person}
@@ -169,20 +194,35 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
         />
         <div className="flex flex-col gap-2">
           <Label htmlFor="member-role">Rol en la copropiedad</Label>
-          <Select value={roleId} onValueChange={(value) => value !== null && setRoleId(value)}>
-            <SelectTrigger id="member-role" className="w-full" disabled={adding}>
-              <SelectValue placeholder="Selecciona un rol">{roleName(roleId)}</SelectValue>
+          <Select
+            value={roleId}
+            onValueChange={(value) => value !== null && setRoleId(value)}
+          >
+            <SelectTrigger
+              id="member-role"
+              className="w-full"
+              disabled={adding}
+            >
+              <SelectValue placeholder="Selecciona un rol">
+                {roleName(roleId)}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {roles.map((role) => (
-                <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
+                <SelectItem key={role.id} value={role.id}>
+                  {role.name}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="flex items-end">
           <Button type="submit" className="w-full" disabled={!canAdd || adding}>
-            {adding ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <UserPlus data-icon="inline-start" />}
+            {adding ? (
+              <Loader2 className="animate-spin" data-icon="inline-start" />
+            ) : (
+              <UserPlus data-icon="inline-start" />
+            )}
             {askNames ? "Invitar y agregar" : "Agregar miembro"}
           </Button>
         </div>
@@ -190,7 +230,12 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
 
       <section aria-label="Miembros actuales" className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">
-          Miembros actuales {members && <span className="font-normal text-muted-foreground">({members.length})</span>}
+          Miembros actuales{" "}
+          {members && (
+            <span className="font-normal text-muted-foreground">
+              ({members.length})
+            </span>
+          )}
         </h3>
         {members === null ? (
           <div className="flex flex-col gap-2" aria-busy="true">
@@ -198,7 +243,12 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
             <Skeleton className="h-14 w-full" />
           </div>
         ) : members.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+          <p
+            className={cn(
+              "rounded-lg border border-dashed border-border p-4",
+              "text-center text-sm text-muted-foreground"
+            )}
+          >
             Esta copropiedad aún no tiene miembros. Agrega a su administrador.
           </p>
         ) : (
@@ -206,19 +256,34 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
             {members.map((member) => (
               <li
                 key={member.id}
-                className="flex flex-col gap-2 rounded-lg border border-border/70 bg-content p-2.5 sm:flex-row sm:items-center"
+                className={cn(
+                  "flex flex-col gap-2 rounded-lg border",
+                  "border-border/70 bg-content p-2.5",
+                  "sm:flex-row sm:items-center"
+                )}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 truncate text-sm font-medium">
+                  <p
+                    className={cn(
+                      "flex items-center gap-2 truncate text-sm",
+                      "font-medium"
+                    )}
+                  >
                     {member.fullName}
-                    {!member.active && <Badge variant="destructive">Inactivo</Badge>}
+                    {!member.active && (
+                      <Badge variant="destructive">Inactivo</Badge>
+                    )}
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">{member.email}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {member.email}
+                  </p>
                 </div>
                 <div className="flex items-center gap-1">
                   <Select
                     value={member.roleId}
-                    onValueChange={(value) => value !== null && handleRoleChange(member, value)}
+                    onValueChange={(value) =>
+                      value !== null && handleRoleChange(member, value)
+                    }
                   >
                     <SelectTrigger
                       size="sm"
@@ -226,11 +291,16 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
                       disabled={busyId === member.id}
                       aria-label={`Rol de ${member.fullName}`}
                     >
-                      <SelectValue>{roles.find((r) => r.id === member.roleId)?.name ?? member.roleName}</SelectValue>
+                      <SelectValue>
+                        {roles.find((r) => r.id === member.roleId)?.name ??
+                          member.roleName}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {roles.map((role) => (
-                        <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
+                        <SelectItem key={role.id} value={role.id}>
+                          {role.name}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -243,7 +313,11 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
                     disabled={busyId === member.id}
                     onClick={() => handleRemove(member)}
                   >
-                    {busyId === member.id ? <Loader2 className="animate-spin" /> : <Trash2 aria-hidden="true" />}
+                    {busyId === member.id ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Trash2 aria-hidden="true" />
+                    )}
                   </Button>
                 </div>
               </li>

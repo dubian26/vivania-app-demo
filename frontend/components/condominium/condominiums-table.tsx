@@ -28,7 +28,11 @@ interface Props {
 }
 
 // Same responsive pattern as the roles table: cards on mobile, table on lg.
-export function CondominiumsTable({ initialCondominiums, initialTotalRows, search }: Props) {
+export function CondominiumsTable({
+  initialCondominiums,
+  initialTotalRows,
+  search,
+}: Props) {
   const { showError } = useAppContext()
   const [items, setItems] = useState(initialCondominiums)
   const [totalRows, setTotalRows] = useState(initialTotalRows)
@@ -42,7 +46,12 @@ export function CondominiumsTable({ initialCondominiums, initialTotalRows, searc
     setLoading(true)
 
     try {
-      const next = await createCondominiumRepo().search({ skip: items.length, take: PAGE_SIZE, search })
+      const condominiumRepo = createCondominiumRepo()
+      const next = await condominiumRepo.search({
+        skip: items.length,
+        take: PAGE_SIZE,
+        search,
+      })
       setItems((prev) => [...prev, ...next.data])
       setTotalRows(next.totalRows)
     } catch (error) {
@@ -55,32 +64,64 @@ export function CondominiumsTable({ initialCondominiums, initialTotalRows, searc
 
   return (
     <div className="flex w-full flex-col">
-      <div className="w-full overflow-hidden rounded-xl border border-border bg-card">
-        <Table aria-busy={loading} className="block w-full lg:table lg:table-fixed">
+      <div
+        className={cn(
+          "w-full overflow-hidden rounded-xl",
+          "border border-border bg-card"
+        )}
+      >
+        <Table
+          aria-busy={loading}
+          className="block w-full lg:table lg:table-fixed"
+        >
           <TableHeader className="hidden lg:table-header-group">
             <TableRow className="[&>th]:font-semibold">
               <TableHead className="h-10 w-[34%] px-3">
                 <span className="flex items-center gap-2">
-                  <Building2 aria-hidden="true" className="size-3.5 text-primary" />
+                  <Building2
+                    aria-hidden="true"
+                    className="size-3.5 text-primary"
+                  />
                   Copropiedad
                 </span>
               </TableHead>
               <TableHead className="h-10 w-[24%] px-3">
                 <span className="flex items-center gap-2">
-                  <MapPin aria-hidden="true" className="size-3.5 text-primary" />
+                  <MapPin
+                    aria-hidden="true"
+                    className="size-3.5 text-primary"
+                  />
                   Ubicación
                 </span>
               </TableHead>
               <TableHead className="h-10 w-[20%] px-3">Contacto</TableHead>
               <TableHead className="h-10 w-[10%] px-3">Estado</TableHead>
-              <TableHead className="h-10 w-[12%] px-3 text-right">Acciones</TableHead>
+              <TableHead className="h-10 w-[12%] px-3 text-right">
+                Acciones
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="block divide-y-0 p-2 lg:table-row-group lg:p-0">
             {items.length === 0 ? (
-              <TableRow className="grid grid-cols-1 rounded-lg border border-border/70 bg-content lg:table-row lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-b lg:bg-transparent">
-                <TableCell colSpan={5} className="col-span-1 block px-3 py-7 text-center text-sm text-muted-foreground lg:table-cell">
-                  {search ? "No hay copropiedades que coincidan con la búsqueda." : "No hay copropiedades registradas."}
+              <TableRow
+                className={cn(
+                  "grid grid-cols-1 rounded-lg border border-border/70",
+                  "bg-content",
+                  "lg:table-row lg:rounded-none lg:border-x-0",
+                  "lg:border-t-0 lg:border-b lg:bg-transparent"
+                )}
+              >
+                <TableCell
+                  colSpan={5}
+                  className={cn(
+                    "col-span-1 block px-3 py-7 text-center text-sm",
+                    "text-muted-foreground",
+                    "lg:table-cell"
+                  )}
+                >
+                  {search
+                    ? "No hay copropiedades que coincidan con la búsqueda."
+                    : "No hay copropiedades registradas."}
                 </TableCell>
               </TableRow>
             ) : (
@@ -88,7 +129,8 @@ export function CondominiumsTable({ initialCondominiums, initialTotalRows, searc
                 <TableRow
                   key={item.id}
                   className={cn(
-                    "mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2",
+                    "mb-2 grid grid-cols-[minmax(0,1fr)_auto]",
+                    "items-center gap-x-2",
                     "rounded-lg border border-border/70 bg-content px-2.5 py-2",
                     "transition-colors last:mb-0 hover:bg-muted/40",
                     "lg:mb-0 lg:table-row lg:rounded-none lg:border-x-0",
@@ -99,36 +141,75 @@ export function CondominiumsTable({ initialCondominiums, initialTotalRows, searc
                 >
                   <TableCell className="min-w-0 p-0 lg:p-3">
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="block truncate text-sm leading-5 font-medium text-foreground" title={item.name}>
+                      <span
+                        className={cn(
+                          "block truncate text-sm leading-5 font-medium",
+                          "text-foreground"
+                        )}
+                        title={item.name}
+                      >
                         {item.name}
                       </span>
                       {!item.active && (
-                        <Badge variant="destructive" className="lg:hidden">Inactiva</Badge>
+                        <Badge variant="destructive" className="lg:hidden">
+                          Inactiva
+                        </Badge>
                       )}
                     </span>
-                    <span className="block truncate text-xs leading-4 text-muted-foreground">
+                    <span
+                      className={cn(
+                        "block truncate text-xs leading-4",
+                        "text-muted-foreground"
+                      )}
+                    >
                       NIT {item.taxId}
                     </span>
-                    <span className="block truncate pt-1 text-xs leading-4 text-muted-foreground lg:hidden">
+                    <span
+                      className={cn(
+                        "block truncate pt-1 text-xs leading-4",
+                        "text-muted-foreground",
+                        "lg:hidden"
+                      )}
+                    >
                       {item.city} · {item.address}
                     </span>
                   </TableCell>
                   <TableCell className="hidden min-w-0 lg:table-cell">
                     <span className="block truncate text-sm">{item.city}</span>
-                    <span className="block truncate text-xs text-muted-foreground" title={item.address}>
+                    <span
+                      className="block truncate text-xs text-muted-foreground"
+                      title={item.address}
+                    >
                       {item.address}
                     </span>
                   </TableCell>
-                  <TableCell className="hidden min-w-0 text-sm text-muted-foreground lg:table-cell">
-                    <span className="block truncate" title={item.email ?? undefined}>{item.email ?? "—"}</span>
-                    <span className="block truncate text-xs">{item.phone ?? ""}</span>
+                  <TableCell
+                    className={cn(
+                      "hidden min-w-0 text-sm text-muted-foreground",
+                      "lg:table-cell"
+                    )}
+                  >
+                    <span
+                      className="block truncate"
+                      title={item.email ?? undefined}
+                    >
+                      {item.email ?? "—"}
+                    </span>
+                    <span className="block truncate text-xs">
+                      {item.phone ?? ""}
+                    </span>
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     <Badge variant={item.active ? "secondary" : "destructive"}>
                       {item.active ? "Activa" : "Inactiva"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="w-fit justify-self-end p-0 lg:w-[12%] lg:p-3">
+                  <TableCell
+                    className={cn(
+                      "w-fit justify-self-end p-0",
+                      "lg:w-[12%] lg:p-3"
+                    )}
+                  >
                     <CondominiumRowActions condominium={item} />
                   </TableCell>
                 </TableRow>

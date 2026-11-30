@@ -17,7 +17,9 @@ export function useSwitchCondominium() {
     async (condominiumId: string) => {
       setSwitchingTo(condominiumId)
       try {
-        const userInfo = await run(createUserRepo().switchCondominium(condominiumId))
+        const userInfo = await run(
+          createUserRepo().switchCondominium(condominiumId)
+        )
         if (userInfo) router.refresh()
         return Boolean(userInfo)
       } finally {

@@ -8,14 +8,16 @@ import type { GetRulesQuery } from './get-rules.query'
 
 /** Rules (reglamento) of the active condominium. */
 @Injectable()
-export class GetRulesHandler implements RequestHandler<GetRulesQuery, CondominiumRules> {
+export class GetRulesHandler
+  implements RequestHandler<GetRulesQuery, CondominiumRules> {
   constructor(
     private readonly authService: AuthService,
     private readonly condominiumRepository: CondominiumRepository,
   ) { }
 
   async handle(): Promise<CondominiumRules> {
-    // Tenant first: permissions depend on the role held in the active condominium.
+    // Tenant first: permissions depend on the role held in the active
+    // condominium.
     const condominiumId = this.authService.requireCondominiumId()
     this.authService.authorizedTo('/reglamento/acceso')
 

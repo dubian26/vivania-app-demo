@@ -13,7 +13,8 @@ import type { RemoveResidentCommand } from './remove-resident.command'
  * person may still be linked to other units (manage it from Copropiedades).
  */
 @Injectable()
-export class RemoveResidentHandler implements RequestHandler<RemoveResidentCommand, IdResult> {
+export class RemoveResidentHandler
+  implements RequestHandler<RemoveResidentCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly authService: AuthService,
@@ -21,16 +22,23 @@ export class RemoveResidentHandler implements RequestHandler<RemoveResidentComma
   ) { }
 
   async handle(request: RemoveResidentCommand): Promise<IdResult> {
-    // Tenant first: permissions depend on the role held in the active condominium.
+    // Tenant first: permissions depend on the role held in the active
+    // condominium.
     const condominiumId = this.authService.requireCondominiumId()
     this.authService.authorizedTo('/unidades/residentes')
     this.validator.parse(uuidCheck(), request.unitId)
     this.validator.parse(uuidCheck(), request.residentId)
 
-    const unit = await this.unitRepository.findById(condominiumId, request.unitId)
+    const unit = await this.unitRepository.findById(
+      condominiumId,
+      request.unitId,
+    )
     if (!unit) throw UnitError.NotExists()
 
-    const resident = await this.unitRepository.findResident(unit.id, request.residentId)
+    const resident = await this.unitRepository.findResident(
+      unit.id,
+      request.residentId,
+    )
     if (!resident) throw UnitError.ResidentNotExists()
 
     await this.unitRepository.deleteResident(resident.id)

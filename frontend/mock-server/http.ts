@@ -21,7 +21,10 @@ export function parseCookies(header: string | null): Map<string, string> {
   for (const part of (header ?? "").split(";")) {
     const separator = part.indexOf("=")
     if (separator === -1) continue
-    jar.set(part.slice(0, separator).trim(), decodeURIComponent(part.slice(separator + 1).trim()))
+    jar.set(
+      part.slice(0, separator).trim(),
+      decodeURIComponent(part.slice(separator + 1).trim())
+    )
   }
   return jar
 }
@@ -38,7 +41,10 @@ const cookieAttributes = (maxAge: number) =>
     .filter(Boolean)
     .join("; ")
 
-export async function setAccessTokenCookie(ctx: MockContext, user: UserInfoModel) {
+export async function setAccessTokenCookie(
+  ctx: MockContext,
+  user: UserInfoModel
+) {
   const { token, seconds } = await signToken("access", user)
   ctx.setCookies.push(`accessToken=${token}; ${cookieAttributes(seconds)}`)
 }
@@ -59,7 +65,9 @@ export function clearAuthCookies(ctx: MockContext) {
  * an "Authorization: Bearer" header.
  */
 export async function requireUser(ctx: MockContext): Promise<UserInfoModel> {
-  const bearer = ctx.request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
+  const bearer = ctx.request.headers
+    .get("authorization")
+    ?.replace(/^Bearer\s+/i, "")
   const token = bearer || ctx.cookies.get("accessToken")
   if (!token) throw Errors.tokenNotFound()
 

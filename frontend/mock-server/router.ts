@@ -49,8 +49,16 @@ define("PUT", "/condominiums", condominiums.update)
 define("DELETE", "/condominiums/:id", condominiums.deactivate)
 define("GET", "/condominiums/:id/members", condominiums.listMembers)
 define("POST", "/condominiums/:id/members", condominiums.addMember)
-define("PUT", "/condominiums/:id/members/:membershipId", condominiums.updateMember)
-define("DELETE", "/condominiums/:id/members/:membershipId", condominiums.removeMember)
+define(
+  "PUT",
+  "/condominiums/:id/members/:membershipId",
+  condominiums.updateMember
+)
+define(
+  "DELETE",
+  "/condominiums/:id/members/:membershipId",
+  condominiums.removeMember
+)
 
 define("GET", "/units/search", units.search)
 define("GET", "/units/summary", units.summary)
@@ -71,7 +79,10 @@ const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS ?? 250)
  *
  * @param pathname Backend path (e.g. "/auth/login"). Defaults to the URL path.
  */
-export async function handleMockRequest(request: Request, pathname?: string): Promise<Response> {
+export async function handleMockRequest(
+  request: Request,
+  pathname?: string
+): Promise<Response> {
   const url = new URL(request.url)
   const path = pathname ?? url.pathname
   const method = request.method.toUpperCase()
@@ -81,7 +92,9 @@ export async function handleMockRequest(request: Request, pathname?: string): Pr
   const setCookies: string[] = []
 
   try {
-    const route = routes.find((r) => r.method === method && r.pattern.test(path))
+    const route = routes.find(
+      (r) => r.method === method && r.pattern.test(path)
+    )
     if (!route) throw Errors.notImplemented(method, path)
 
     const match = path.match(route.pattern)!
@@ -111,9 +124,12 @@ export async function handleMockRequest(request: Request, pathname?: string): Pr
     const response =
       result === null || result === undefined
         ? new Response(null, { status: 204 })
-        : Response.json(result, { status: ctx.status ?? (method === "POST" ? 201 : 200) })
+        : Response.json(result, {
+            status: ctx.status ?? (method === "POST" ? 201 : 200),
+          })
 
-    for (const cookie of setCookies) response.headers.append("set-cookie", cookie)
+    for (const cookie of setCookies)
+      response.headers.append("set-cookie", cookie)
     return response
   } catch (error) {
     if (error instanceof MockError) return error.toResponse()

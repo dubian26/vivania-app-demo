@@ -8,13 +8,13 @@ import { AuthPermissionsSync } from "@/components/common/auth-permissions-sync"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { Separator } from "@/components/ui/separator"
-import { buildPermissionTree } from '@/lib/permission-tree'
-import { cn } from '@/lib/utils'
-import { UserInfoModel } from '@/models/user-info-model'
-import { createPermissionRepo } from '@/repositories/permission-repository'
-import { createUserRepo } from '@/repositories/user-repository'
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { buildPermissionTree } from "@/lib/permission-tree"
+import { cn } from "@/lib/utils"
+import { UserInfoModel } from "@/models/user-info-model"
+import { createPermissionRepo } from "@/repositories/permission-repository"
+import { createUserRepo } from "@/repositories/user-repository"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 import { type ReactNode } from "react"
 
 interface Props {
@@ -43,12 +43,15 @@ export default async function ProtectedLayout({ children }: Props) {
 
   // The token may still name a condominium whose membership was revoked:
   // only treat it as active when it is in the accessible list.
-  const activeCondominiumId = condominiums.some((c) => c.id === userInfo.condominiumId)
-    ? userInfo.condominiumId ?? null
+  const activeCondominiumId = condominiums.some(
+    (c) => c.id === userInfo.condominiumId
+  )
+    ? (userInfo.condominiumId ?? null)
     : null
 
   const menuItems = buildPermissionTree(
-    permissions.filter(per => per.type === "MENU" && per.active))
+    permissions.filter((per) => per.type === "MENU" && per.active)
+  )
 
   return (
     <SidebarProvider>
@@ -60,10 +63,12 @@ export default async function ProtectedLayout({ children }: Props) {
         activeCondominiumId={activeCondominiumId}
       />
       <SidebarInset className="overflow-hidden">
-        <header className={cn(
-          "flex h-14 shrink-0 items-center gap-2 border-b",
-          "border-dashed border-border/70 bg-background"
-        )}>
+        <header
+          className={cn(
+            "flex h-14 shrink-0 items-center gap-2 border-b",
+            "border-dashed border-border/70 bg-background"
+          )}
+        >
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
             <Separator

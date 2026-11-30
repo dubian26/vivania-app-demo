@@ -33,4 +33,4 @@ import { UserController } from './user.controller'
     SwitchCondominiumHandler,
   ],
 })
-export class UserModule { }
+export class UserModule {}

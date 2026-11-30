@@ -19,6 +19,7 @@ import type { CondominiumModel } from "@/models/condominium-model"
 import { createCondominiumRepo } from "@/repositories/condominium-repository"
 import { Loader2 } from "lucide-react"
 import { useState, type FormEvent } from "react"
+import { cn } from "@/lib/utils"
 
 interface Props {
   open: boolean
@@ -28,7 +29,12 @@ interface Props {
 }
 
 // Create/edit dialog. The key resets the fields when the target changes.
-export function CondominiumFormDialog({ open, condominium, onOpenChange, onSaved }: Props) {
+export function CondominiumFormDialog({
+  open,
+  condominium,
+  onOpenChange,
+  onSaved,
+}: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open && (
@@ -51,6 +57,11 @@ interface FormProps {
 
 const TAX_ID_RE = /^\d{6,15}(-\d)?$/
 
+const CREATE_DESCRIPTION =
+  "Registra un conjunto, edificio o condominio. Luego podrás asignar " +
+  "su administrador y cargar sus unidades."
+const EDIT_DESCRIPTION = "Actualiza los datos generales de la copropiedad."
+
 function CondominiumForm({ condominium, onOpenChange, onSaved }: FormProps) {
   const isEdit = condominium !== null
   const { run, loading } = useAsync()
@@ -69,9 +80,14 @@ function CondominiumForm({ condominium, onOpenChange, onSaved }: FormProps) {
   const set = (key: keyof typeof fields) => (value: string) =>
     setFields((current) => ({ ...current, [key]: value }))
 
-  const trimmed = Object.fromEntries(
-    Object.entries(fields).map(([key, value]) => [key, value.trim()])
-  ) as typeof fields
+  const trimmed: typeof fields = {
+    name: fields.name.trim(),
+    taxId: fields.taxId.trim(),
+    address: fields.address.trim(),
+    city: fields.city.trim(),
+    phone: fields.phone.trim(),
+    email: fields.email.trim(),
+  }
 
   const taxIdInvalid = trimmed.taxId !== "" && !TAX_ID_RE.test(trimmed.taxId)
   const isValid =
@@ -79,21 +95,29 @@ function CondominiumForm({ condominium, onOpenChange, onSaved }: FormProps) {
     TAX_ID_RE.test(trimmed.taxId) &&
     trimmed.address.length >= 5 &&
     trimmed.city.length >= 2
-  const isDirty = condominium
-    ? active !== condominium.active ||
-      (Object.keys(fields) as (keyof typeof fields)[]).some(
-        (key) => trimmed[key] !== (condominium[key] ?? "")
-      )
-    : true
+  const isDirty = condominium ? hasChanges(condominium) : true
+
+  function hasChanges(current: CondominiumModel) {
+    if (active !== current.active) return true
+
+    const keys = Object.keys(trimmed) as (keyof typeof fields)[]
+    return keys.some((key) => trimmed[key] !== (current[key] ?? ""))
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (loading || !isValid || !isDirty) return
 
-    const payload = { ...trimmed, phone: trimmed.phone || null, email: trimmed.email || null }
+    const payload = {
+      ...trimmed,
+      phone: trimmed.phone || null,
+      email: trimmed.email || null,
+    }
     const repo = createCondominiumRepo()
     const result = await run(
-      condominium ? repo.update({ id: condominium.id, ...payload, active }) : repo.create(payload)
+      condominium
+        ? repo.update({ id: condominium.id, ...payload, active })
+        : repo.create(payload)
     )
     if (!result) return
 
@@ -103,14 +127,16 @@ function CondominiumForm({ condominium, onOpenChange, onSaved }: FormProps) {
   }
 
   return (
-    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+    <DialogContent
+      className={cn("max-h-[calc(100dvh-2rem)] overflow-y-auto", "sm:max-w-xl")}
+    >
       <form onSubmit={handleSubmit} className="grid gap-4">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Editar copropiedad" : "Nueva copropiedad"}</DialogTitle>
+          <DialogTitle>
+            {isEdit ? "Editar copropiedad" : "Nueva copropiedad"}
+          </DialogTitle>
           <DialogDescription>
-            {isEdit
-              ? "Actualiza los datos generales de la copropiedad."
-              : "Registra un conjunto, edificio o condominio. Luego podrás asignar su administrador y cargar sus unidades."}
+            {isEdit ? EDIT_DESCRIPTION : CREATE_DESCRIPTION}
           </DialogDescription>
         </DialogHeader>
 
@@ -210,7 +236,8 @@ function CondominiumForm({ condominium, onOpenChange, onSaved }: FormProps) {
               <div className="flex flex-col gap-1">
                 <Label htmlFor="condo-active">Copropiedad activa</Label>
                 <p className="text-sm text-muted-foreground">
-                  Una copropiedad inactiva no puede ser seleccionada por sus miembros.
+                  Una copropiedad inactiva no puede ser seleccionada por sus
+                  miembros.
                 </p>
               </div>
             </div>
@@ -218,11 +245,18 @@ function CondominiumForm({ condominium, onOpenChange, onSaved }: FormProps) {
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={loading}
+          >
             Cancelar
           </Button>
           <Button type="submit" disabled={loading || !isValid || !isDirty}>
-            {loading && <Loader2 className="animate-spin" data-icon="inline-start" />}
+            {loading && (
+              <Loader2 className="animate-spin" data-icon="inline-start" />
+            )}
             {isEdit ? "Guardar cambios" : "Crear copropiedad"}
           </Button>
         </DialogFooter>

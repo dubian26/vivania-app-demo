@@ -28,6 +28,13 @@ export default tseslint.config(
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
       quotes: ['error', 'single', { avoidEscape: true, allowTemplateLiterals: true }],
+      // Team convention: lines up to 80 columns (imports and URLs excluded).
+      'max-len': ['warn', {
+        code: 80,
+        ignorePattern: '^import\\s|^\\s*\\} from ',
+        ignoreUrls: true,
+        ignoreRegExpLiterals: true,
+      }],
     },
   },
 );

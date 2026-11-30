@@ -34,7 +34,9 @@ class PermissionRepository extends HttpClient {
   // Effective permissions of the session (platform role + role in the active
   // condominium). The menu is derived from these.
   async listMine(): Promise<PermissionModel[]> {
-    const response = await this.http("GET", "/permissions/me", { cache: "no-store" })
+    const response = await this.http("GET", "/permissions/me", {
+      cache: "no-store",
+    })
     const data = await this.getData<PermissionModel[]>(response)
     return data ?? []
   }

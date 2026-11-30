@@ -8,9 +8,9 @@ import { CondominiumRepository } from '@/domain/condominium/condominium-reposito
 import type { UpdateCondominiumCommand } from './update-condominium.command'
 import { updateCondominiumSchema } from './update-condominium.schema'
 
-
 @Injectable()
-export class UpdateCondominiumHandler implements RequestHandler<UpdateCondominiumCommand, IdResult> {
+export class UpdateCondominiumHandler
+  implements RequestHandler<UpdateCondominiumCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly condominiumRepository: CondominiumRepository,
@@ -19,7 +19,10 @@ export class UpdateCondominiumHandler implements RequestHandler<UpdateCondominiu
 
   async handle(request: UpdateCondominiumCommand): Promise<IdResult> {
     this.authService.authorizedTo('/copropiedades/editar')
-    const { id, ...input } = this.validator.parse(updateCondominiumSchema, request.input)
+    const { id, ...input } = this.validator.parse(
+      updateCondominiumSchema,
+      request.input,
+    )
 
     const condominium = await this.condominiumRepository.findById(id)
     if (!condominium) throw CondominiumError.NotExists()

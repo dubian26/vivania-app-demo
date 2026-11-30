@@ -8,9 +8,13 @@ import { UnitError } from '@/domain/unit/unit-error'
 import { UnitRepository } from '@/domain/unit/unit-repository'
 import type { DeactivateUnitCommand } from './deactivate-unit.command'
 
-/** Soft delete: inactive units keep their history but stop counting toward the coefficient sum. */
+/**
+ * Soft delete: inactive units keep their history but stop counting toward
+ * the coefficient sum.
+ */
 @Injectable()
-export class DeactivateUnitHandler implements RequestHandler<DeactivateUnitCommand, IdResult> {
+export class DeactivateUnitHandler
+  implements RequestHandler<DeactivateUnitCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly authService: AuthService,
@@ -18,7 +22,8 @@ export class DeactivateUnitHandler implements RequestHandler<DeactivateUnitComma
   ) { }
 
   async handle(request: DeactivateUnitCommand): Promise<IdResult> {
-    // Tenant first: permissions depend on the role held in the active condominium.
+    // Tenant first: permissions depend on the role held in the active
+    // condominium.
     const condominiumId = this.authService.requireCondominiumId()
     this.authService.authorizedTo('/unidades/inactivar')
     this.validator.parse(uuidCheck(), request.id)

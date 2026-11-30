@@ -20,7 +20,9 @@ export const UNIT_TYPE_LABELS: Record<UnitType, string> = {
   OTHER: "Otro",
 }
 
-export type ResidentRelation = "OWNER" | "TENANT" | "RESIDENT"
+export const RESIDENT_RELATIONS = ["OWNER", "TENANT", "RESIDENT"] as const
+
+export type ResidentRelation = (typeof RESIDENT_RELATIONS)[number]
 
 export const RESIDENT_RELATION_LABELS: Record<ResidentRelation, string> = {
   OWNER: "Propietario",

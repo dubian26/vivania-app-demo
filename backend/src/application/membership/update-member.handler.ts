@@ -10,7 +10,8 @@ import type { UpdateMemberCommand } from './update-member.command'
 import { updateMemberSchema } from './update-member.schema'
 
 @Injectable()
-export class UpdateMemberHandler implements RequestHandler<UpdateMemberCommand, IdResult> {
+export class UpdateMemberHandler
+  implements RequestHandler<UpdateMemberCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly authService: AuthService,
@@ -22,13 +23,16 @@ export class UpdateMemberHandler implements RequestHandler<UpdateMemberCommand, 
     this.authService.authorizedTo('/copropiedades/miembros')
     const input = this.validator.parse(updateMemberSchema, request.input)
 
-    const membership = await this.membershipRepository.findById(input.membershipId)
+    const membership = await this.membershipRepository.findById(
+      input.membershipId,
+    )
     if (!membership || membership.condominiumId !== input.condominiumId)
       throw MembershipError.NotExists()
 
     if (input.roleId && input.roleId !== membership.roleId) {
       const role = await this.roleRepository.findById(input.roleId)
-      if (!role || role.scope !== 'CONDOMINIUM') throw MembershipError.InvalidRole()
+      if (!role || role.scope !== 'CONDOMINIUM')
+        throw MembershipError.InvalidRole()
       membership.changeRole(role.id)
     }
 
