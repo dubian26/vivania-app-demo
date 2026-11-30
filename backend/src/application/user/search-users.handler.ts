@@ -1,5 +1,6 @@
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
+import { AuthService } from '@/base/util/auth-service'
 import type { Result } from '@/base/models/result'
 import { Injectable } from '@/base/util/injectable'
 import { UserRepository } from '@/domain/user/user-repository'
@@ -12,9 +13,11 @@ export class SearchUsersHandler implements RequestHandler<SearchUsersQuery, Resu
   constructor(
     private readonly validator: Validator,
     private readonly userRepository: UserRepository,
+    private readonly authService: AuthService,
   ) { }
 
   async handle(request: SearchUsersQuery): Promise<Result<UserResult>> {
+    this.authService.authorizedTo('/usuarios/acceso')
     const input = this.validator.parse(searchUsersSchema, request.input)
 
     const [users, totalRows] = await Promise.all([

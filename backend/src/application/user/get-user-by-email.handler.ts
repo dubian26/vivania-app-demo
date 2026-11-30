@@ -1,5 +1,6 @@
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
+import { AuthService } from '@/base/util/auth-service'
 import { Injectable } from '@/base/util/injectable'
 import { UserError } from '@/domain/user/user-error'
 import { UserRepository } from '@/domain/user/user-repository'
@@ -12,9 +13,11 @@ export class GetUserByEmailHandler implements RequestHandler<GetUserByEmailQuery
   constructor(
     private readonly validator: Validator,
     private readonly userRepository: UserRepository,
+    private readonly authService: AuthService,
   ) { }
 
   async handle(request: GetUserByEmailQuery): Promise<UserResult> {
+    this.authService.authorizedTo('/usuarios/acceso')
     const input = this.validator.parse(getUserByEmailSchema, request.input)
 
     const user = await this.userRepository.findByEmail(input.email)

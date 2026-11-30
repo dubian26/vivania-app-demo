@@ -1,5 +1,7 @@
+import { AccessDeniedCard } from "@/components/common/access-denied-card"
 import { UserFilters } from "@/components/usuarios/user-filters"
 import { UserTable } from "@/components/usuarios/user-table"
+import { errorMessage } from "@/lib/condominium-page"
 import type { SearchParams } from "@/models/search-model"
 import { createUserRepo } from "@/repositories/user-repository"
 import { cookies } from "next/headers"
@@ -18,13 +20,17 @@ export default async function UsuariosPage({ searchParams }: Props) {
   const cookieStore = await cookies()
   const cookie = cookieStore.toString()
 
-  const userRepository = createUserRepo({ cookie })
-
-  const result = await userRepository.search({
-    skip: 0,
-    take: PAGE_SIZE,
-    search,
-  })
+  let result
+  try {
+    const userRepository = createUserRepo({ cookie })
+    result = await userRepository.search({
+      skip: 0,
+      take: PAGE_SIZE,
+      search,
+    })
+  } catch (error) {
+    return <AccessDeniedCard message={errorMessage(error)} />
+  }
 
   return (
     <div className="flex w-full flex-col gap-3">

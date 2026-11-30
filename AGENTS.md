@@ -44,6 +44,7 @@
 - Current public endpoints are `POST /auth/login` and `POST /auth/register`.
 - JWT auth accepts either `Authorization: Bearer ...` or the `accessToken` cookie.
 - Global errors are shaped by `GlobalExceptionFilter`; preserve that response contract when adding failures.
+- Hiding a menu entry is not access control: every private handler that reads or changes admin data must call `authService.authorizedTo('<path>/acceso')` (or the matching action path) itself. Server pages catch that rejection and render `AccessDeniedCard`.
 
 ## Backend Env
 - Token expiry vars are `EXPIRE_ACCESS_TOKEN` and `EXPIRE_REFRESH_TOKEN`.

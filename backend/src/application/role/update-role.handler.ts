@@ -1,6 +1,7 @@
 import { IdResult } from '@/base/models/id-result'
 import { Injectable } from '@/base/util/injectable'
 import { RequestHandler } from '@/base/mediator'
+import { AuthService } from '@/base/util/auth-service'
 import { Validator } from '@/base/contracts/validator'
 import { RoleError } from '@/domain/role/role-error'
 import { RoleRepository } from '@/domain/role/role-repository'
@@ -13,9 +14,11 @@ export class UpdateRoleHandler
   constructor(
     private readonly validator: Validator,
     private readonly roleRepository: RoleRepository,
+    private readonly authService: AuthService,
   ) { }
 
   async handle(request: UpdateRoleCommand): Promise<IdResult> {
+    this.authService.authorizedTo('/roles/editar')
     const input = this.validator.parse(updateRoleSchema, request.input)
 
     const role = await this.roleRepository.findById(input.id)

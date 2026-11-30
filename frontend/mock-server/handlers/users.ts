@@ -58,9 +58,10 @@ function byNewest(a: MockUser, b: MockUser) {
   return a.id.localeCompare(b.id)
 }
 
-// GET /users?skip&take[&search] (private)
+// GET /users?skip&take[&search] (private, /usuarios/acceso)
 export async function search(ctx: MockContext): Promise<Result<UserModel>> {
-  await requireContext(ctx)
+  const context = await requireContext(ctx)
+  authorize(context, "/usuarios/acceso")
   const page = readPage(ctx)
 
   const matching = db().users.filter((user) => matchesUser(user, page.term))

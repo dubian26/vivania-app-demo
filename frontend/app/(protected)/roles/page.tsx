@@ -1,5 +1,7 @@
+import { AccessDeniedCard } from "@/components/common/access-denied-card"
 import { RolesFilters } from "@/components/roles/roles-filters"
 import { RolesTable } from "@/components/roles/roles-table"
+import { errorMessage } from "@/lib/condominium-page"
 import type { SearchParams } from "@/models/search-model"
 import { createRoleRepo } from "@/repositories/role-repository"
 import { cookies } from "next/headers"
@@ -18,12 +20,17 @@ export default async function RolesPage({ searchParams }: Props) {
   const cookieStore = await cookies()
   const cookie = cookieStore.toString()
 
-  const roleRepository = createRoleRepo({ cookie })
-  const result = await roleRepository.search({
-    skip: 0,
-    take: PAGE_SIZE,
-    search,
-  })
+  let result
+  try {
+    const roleRepository = createRoleRepo({ cookie })
+    result = await roleRepository.search({
+      skip: 0,
+      take: PAGE_SIZE,
+      search,
+    })
+  } catch (error) {
+    return <AccessDeniedCard message={errorMessage(error)} />
+  }
 
   return (
     <div className="flex w-full flex-col gap-3">
