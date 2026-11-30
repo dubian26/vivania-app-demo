@@ -78,9 +78,10 @@ export async function list(ctx: MockContext): Promise<RoleModel[]> {
   return inScope.sort((a, b) => a.name.localeCompare(b.name, "es"))
 }
 
-// GET /roles/search?skip&take[&search] (private)
+// GET /roles/search?skip&take[&search] (private, /roles/acceso)
 export async function search(ctx: MockContext): Promise<Result<RoleModel>> {
-  await requireContext(ctx)
+  const context = await requireContext(ctx)
+  authorize(context, "/roles/acceso")
   const page = readPage(ctx)
 
   const matching = db().roles.filter((role) => matchesRole(role, page.term))
@@ -112,9 +113,10 @@ export async function create(ctx: MockContext): Promise<IdResult> {
   return { id: role.id, message: "Rol creado con éxito." }
 }
 
-// PUT /roles (private). The backend does not check a permission here.
+// PUT /roles (private, /roles/editar)
 export async function update(ctx: MockContext): Promise<IdResult> {
-  await requireContext(ctx)
+  const context = await requireContext(ctx)
+  authorize(context, "/roles/editar")
 
   const input = await ctx.body<RoleUpdateModel>()
   validateRole(input, false)

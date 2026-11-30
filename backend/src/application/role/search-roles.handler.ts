@@ -1,5 +1,6 @@
 import { Injectable } from '@/base/util/injectable'
 import { RequestHandler } from '@/base/mediator'
+import { AuthService } from '@/base/util/auth-service'
 import { Validator } from '@/base/contracts/validator'
 import { RoleRepository } from '@/domain/role/role-repository'
 import type { SearchRolesQuery } from './search-roles.query'
@@ -12,9 +13,11 @@ export class SearchRolesHandler implements RequestHandler<SearchRolesQuery, Resu
   constructor(
     private readonly validator: Validator,
     private readonly roleRepository: RoleRepository,
+    private readonly authService: AuthService,
   ) { }
 
   async handle(request: SearchRolesQuery): Promise<Result<ReturnType<Role['toResult']>>> {
+    this.authService.authorizedTo('/roles/acceso')
     const input = this.validator.parse(searchRolesSchema, request.input)
 
     const [roles, totalRows] = await Promise.all([
