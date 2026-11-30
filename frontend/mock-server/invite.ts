@@ -1,6 +1,7 @@
 import { Errors } from "./errors"
 import { ROLE_CLIENT_ID, type MockUser } from "./seed"
 import { db, findRoleByName, findUserByEmail } from "./store"
+import { normalizeText } from "./text"
 
 /**
  * Mirrors backend UserInvitationService: finds the user by email or creates
@@ -11,7 +12,7 @@ export function findOrInvite(person: {
   firstName?: string
   lastName?: string
 }): { user: MockUser; invited: boolean } {
-  const email = person.email.trim().toLowerCase()
+  const email = normalizeText(person.email)
   const existing = findUserByEmail(email)
   if (existing) return { user: existing, invited: false }
 
@@ -37,7 +38,11 @@ export function findOrInvite(person: {
   return { user, invited: true }
 }
 
-export const invitationMessage = (subject: string, invited: boolean) =>
-  invited
-    ? `${subject}. Se envió una invitación para activar su cuenta. (Demo: código 123456 en /activar-cuenta)`
-    : `${subject} con éxito.`
+export function invitationMessage(subject: string, invited: boolean) {
+  if (!invited) return `${subject} con éxito.`
+
+  return (
+    `${subject}. Se envió una invitación para activar su cuenta. ` +
+    "(Demo: código 123456 en /activar-cuenta)"
+  )
+}

@@ -26,4 +26,4 @@ import { CondominiumController } from './condominium.controller'
     RemoveMemberHandler,
   ],
 })
-export class CondominiumModule { }
+export class CondominiumModule {}

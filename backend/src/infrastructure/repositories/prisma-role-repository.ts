@@ -11,7 +11,7 @@ export class PrismaRoleRepository implements RoleRepository {
 
   async findById(id: string): Promise<Role | null> {
     const record = await this.dbContext.client().roles.findUnique({
-      where: { id }
+      where: { id },
     })
 
     if (!record) return null
@@ -22,7 +22,7 @@ export class PrismaRoleRepository implements RoleRepository {
 
   async findByName(name: string): Promise<Role | null> {
     const record = await this.dbContext.client().roles.findUnique({
-      where: { name }
+      where: { name },
     })
 
     if (!record) return null

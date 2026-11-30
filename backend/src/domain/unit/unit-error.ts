@@ -20,7 +20,8 @@ export class UnitError {
 
   static CoefficientOverflow(total: number) {
     return new CustomError(
-      `La suma de coeficientes quedaría en ${total.toFixed(6)}%, supera el 100%.`,
+      `La suma de coeficientes quedaría en ${total.toFixed(6)}%, ` +
+        'supera el 100%.',
       'validation',
       'Unit.CoefficientOverflow',
     )

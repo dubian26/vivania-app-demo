@@ -24,4 +24,4 @@ import { UnitController } from './unit.controller'
     RemoveResidentHandler,
   ],
 })
-export class UnitModule { }
+export class UnitModule {}

@@ -30,6 +30,10 @@ import { createUserRepo } from "@/repositories/user-repository"
 import { Loader2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
+const CREATE_DESCRIPTION =
+  "Define un nuevo usuario. Quedará inactivo hasta que confirme su " +
+  "correo y elija una contraseña."
+
 interface Props {
   open: boolean
   user?: UserModel | null
@@ -102,14 +106,14 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
 
   const roleLabel =
     roles.find((role) => role.id === roleId)?.name ??
-    (user ? user.roleName ?? roleId : roleId || "Selecciona un rol")
+    (user ? (user.roleName ?? roleId) : roleId || "Selecciona un rol")
 
   const isCurrentRoleListed = roles.some((role) => role.id === roleId)
   const isDirty = user
     ? roleId !== user.roleId ||
-    active !== user.active ||
-    trimmedFirstName !== user.firstName ||
-    trimmedLastName !== user.lastName
+      active !== user.active ||
+      trimmedFirstName !== user.firstName ||
+      trimmedLastName !== user.lastName
     : true
   const isBusy = loading
 
@@ -120,18 +124,18 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
 
     const request = user
       ? repo.update({
-        id: user.id,
-        firstName: trimmedFirstName,
-        lastName: trimmedLastName,
-        roleId,
-        active,
-      })
+          id: user.id,
+          firstName: trimmedFirstName,
+          lastName: trimmedLastName,
+          roleId,
+          active,
+        })
       : repo.create({
-        email: trimmedEmail,
-        firstName: trimmedFirstName,
-        lastName: trimmedLastName,
-        roleId: roleId || undefined,
-      })
+          email: trimmedEmail,
+          firstName: trimmedFirstName,
+          lastName: trimmedLastName,
+          roleId: roleId || undefined,
+        })
 
     const result = await run(request)
 
@@ -149,7 +153,7 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
         <DialogDescription>
           {isEdit
             ? `Actualiza los datos de ${user.email}.`
-            : "Define un nuevo usuario. Quedará inactivo hasta que confirme su correo y elija una contraseña."}
+            : CREATE_DESCRIPTION}
         </DialogDescription>
       </DialogHeader>
 
@@ -204,7 +208,9 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
               disabled={isBusy}
               aria-label="Rol del usuario"
             >
-              <SelectValue placeholder="Selecciona un rol">{roleLabel}</SelectValue>
+              <SelectValue placeholder="Selecciona un rol">
+                {roleLabel}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {isEdit && !isCurrentRoleListed && roleId !== "" && (

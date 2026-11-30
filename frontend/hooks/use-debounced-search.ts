@@ -19,7 +19,9 @@ export function useDebouncedSearch(search: string, delay = 400) {
       if (term.trim()) params.set("search", term.trim())
       else params.delete("search")
       const query = params.toString()
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+      router.replace(query ? `${pathname}?${query}` : pathname, {
+        scroll: false,
+      })
     }, delay)
 
     return () => clearTimeout(timeout)

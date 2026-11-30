@@ -20,8 +20,11 @@ interface Props {
 export default async function UnidadesPage({ searchParams }: Props) {
   const params = await searchParams
   const search = params.search?.trim() || undefined
-  const type = UNIT_TYPES.includes(params.type as UnitType) ? (params.type as UnitType) : undefined
-  const cookie = (await cookies()).toString()
+  const type = UNIT_TYPES.includes(params.type as UnitType)
+    ? (params.type as UnitType)
+    : undefined
+  const cookieStore = await cookies()
+  const cookie = cookieStore.toString()
   const repo = createUnitRepo({ cookie })
 
   let data
@@ -33,7 +36,8 @@ export default async function UnidadesPage({ searchParams }: Props) {
     data = { summary, result }
   } catch (error) {
     if (isCondominiumNotSelected(error)) {
-      const condominiums = await createUserRepo({ cookie }).listMyCondominiums()
+      const userRepo = createUserRepo({ cookie })
+      const condominiums = await userRepo.listMyCondominiums()
       return <SelectCondominiumCard condominiums={condominiums} />
     }
     return <AccessDeniedCard message={errorMessage(error)} />

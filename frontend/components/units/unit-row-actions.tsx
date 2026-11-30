@@ -36,7 +36,8 @@ export function UnitRowActions({ unit, label }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const handleDeactivate = async () => {
-    const result = await run(createUnitRepo().deactivate(unit.id))
+    const unitRepo = createUnitRepo()
+    const result = await run(unitRepo.deactivate(unit.id))
     if (!result) return
     showMessage(result.message)
     setConfirmOpen(false)
@@ -83,7 +84,10 @@ export function UnitRowActions({ unit, label }: Props) {
         </AuthButton>
       </div>
 
-      <AlertDialog open={confirmOpen} onOpenChange={(open) => !open && setConfirmOpen(false)}>
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(open) => !open && setConfirmOpen(false)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Inactivar unidad</AlertDialogTitle>
@@ -94,15 +98,26 @@ export function UnitRowActions({ unit, label }: Props) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={loading}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={handleDeactivate} disabled={loading}>
-              {loading && <Loader2 className="animate-spin" data-icon="inline-start" />}
+            <AlertDialogAction
+              variant="destructive"
+              onClick={handleDeactivate}
+              disabled={loading}
+            >
+              {loading && (
+                <Loader2 className="animate-spin" data-icon="inline-start" />
+              )}
               Inactivar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      <UnitFormDialog open={editOpen} unit={unit} onOpenChange={setEditOpen} onSaved={() => router.refresh()} />
+      <UnitFormDialog
+        open={editOpen}
+        unit={unit}
+        onOpenChange={setEditOpen}
+        onSaved={() => router.refresh()}
+      />
       <ResidentsDialog
         open={residentsOpen}
         unit={unit}

@@ -1,19 +1,55 @@
 import { CondominiumAccessService } from '@/application/membership/condominium-access.service'
 import { ListMyCondominiumsQuery } from '@/application/membership/list-my-condominiums.query'
-import { SwitchCondominiumCommand, type SwitchCondominiumDTO } from '@/application/membership/switch-condominium.command'
-import { GoogleLoginUserCommand, type GoogleLoginUserDTO } from '@/application/user/google-login-user.command'
-import { LoginUserQuery, type LoginUserDTO } from '@/application/user/login-user.query'
-import { RegisterUserCommand, type RegisterUserDTO } from '@/application/user/register-user.command'
-import { ResendOtpCommand, type ResendOtpDTO } from '@/application/user/resend-otp.command'
-import { UpdateProfileCommand, type UpdateProfileDTO, type UpdateProfileResult } from '@/application/user/update-profile.command'
-import { VerifyUserCommand, type VerifyUserDTO, type VerifyUserResult } from '@/application/user/verify-user.command'
+import {
+  SwitchCondominiumCommand,
+  type SwitchCondominiumDTO,
+} from '@/application/membership/switch-condominium.command'
+import {
+  GoogleLoginUserCommand,
+  type GoogleLoginUserDTO,
+} from '@/application/user/google-login-user.command'
+import {
+  LoginUserQuery,
+  type LoginUserDTO,
+} from '@/application/user/login-user.query'
+import {
+  RegisterUserCommand,
+  type RegisterUserDTO,
+} from '@/application/user/register-user.command'
+import {
+  ResendOtpCommand,
+  type ResendOtpDTO,
+} from '@/application/user/resend-otp.command'
+import {
+  UpdateProfileCommand,
+  type UpdateProfileDTO,
+  type UpdateProfileResult,
+} from '@/application/user/update-profile.command'
+import {
+  VerifyUserCommand,
+  type VerifyUserDTO,
+  type VerifyUserResult,
+} from '@/application/user/verify-user.command'
 import { BaseError } from '@/base/errors/base-error'
 import { Mediator } from '@/base/mediator'
 import { type IdResult } from '@/base/models/id-result'
 import { UserInfo } from '@/base/models/user-info'
 import { Public } from '@/shared/decorators/public.decorator'
-import { setAccessTokenCookie, setAuthCookies, clearAuthCookies } from '@/shared/util/cookie-helper'
-import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res } from '@nestjs/common'
+import {
+  setAccessTokenCookie,
+  setAuthCookies,
+  clearAuthCookies,
+} from '@/shared/util/cookie-helper'
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Patch,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common'
 import { type FastifyReply, type FastifyRequest } from 'fastify'
 import jwt from 'jsonwebtoken'
 
@@ -37,7 +73,8 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<UserInfo> {
     const userInfo = await this.accessService.withDefaultCondominium(
-      await this.mediator.send(new LoginUserQuery(req)))
+      await this.mediator.send(new LoginUserQuery(req)),
+    )
     setAuthCookies(reply, userInfo)
     return userInfo
   }
@@ -49,7 +86,8 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<UserInfo> {
     const userInfo = await this.accessService.withDefaultCondominium(
-      await this.mediator.send(new GoogleLoginUserCommand(req)))
+      await this.mediator.send(new GoogleLoginUserCommand(req)),
+    )
     setAuthCookies(reply, userInfo)
     return userInfo
   }
@@ -75,8 +113,7 @@ export class AuthController {
   ): Promise<UserInfo> {
     const refreshToken = request.cookies?.refreshToken
 
-    if (!refreshToken)
-      throw BaseError.MissingRefreshToken()
+    if (!refreshToken) throw BaseError.MissingRefreshToken()
 
     try {
       const jwtSecret = process.env.JWT_SECRET || ''
@@ -103,8 +140,10 @@ export class AuthController {
       if (error instanceof jwt.TokenExpiredError)
         throw BaseError.SessionExpired()
 
-      if (error instanceof jwt.JsonWebTokenError
-        || error instanceof jwt.NotBeforeError)
+      if (
+        error instanceof jwt.JsonWebTokenError ||
+        error instanceof jwt.NotBeforeError
+      )
         throw BaseError.InvalidToken()
 
       throw error
@@ -120,7 +159,9 @@ export class AuthController {
     const result = await this.mediator.send(new VerifyUserCommand(req))
     if (!result.userInfo) return result
 
-    const userInfo = await this.accessService.withDefaultCondominium(result.userInfo)
+    const userInfo = await this.accessService.withDefaultCondominium(
+      result.userInfo,
+    )
     setAuthCookies(reply, userInfo)
     return { ...result, userInfo }
   }
@@ -139,7 +180,9 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<UpdateProfileResult> {
     const userId = request.user!.id
-    const result = await this.mediator.send(new UpdateProfileCommand(userId, req))
+    const result = await this.mediator.send(
+      new UpdateProfileCommand(userId, req),
+    )
     // Keep the active condominium when the cookies are re-issued.
     const userInfo: UserInfo = {
       ...result.userInfo,

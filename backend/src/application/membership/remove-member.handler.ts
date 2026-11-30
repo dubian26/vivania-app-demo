@@ -9,7 +9,8 @@ import { MembershipRepository } from '@/domain/membership/membership-repository'
 import type { RemoveMemberCommand } from './remove-member.command'
 
 @Injectable()
-export class RemoveMemberHandler implements RequestHandler<RemoveMemberCommand, IdResult> {
+export class RemoveMemberHandler
+  implements RequestHandler<RemoveMemberCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly authService: AuthService,
@@ -20,7 +21,9 @@ export class RemoveMemberHandler implements RequestHandler<RemoveMemberCommand, 
     this.authService.authorizedTo('/copropiedades/miembros')
     this.validator.parse(uuidCheck(), request.membershipId)
 
-    const membership = await this.membershipRepository.findById(request.membershipId)
+    const membership = await this.membershipRepository.findById(
+      request.membershipId,
+    )
     if (!membership || membership.condominiumId !== request.condominiumId)
       throw MembershipError.NotExists()
 

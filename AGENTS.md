@@ -89,5 +89,8 @@
   - typecheck: `pnpm typecheck`
 
 ## Style / Tooling
+- Lines must not exceed 80 columns (imports and URLs excepted); ESLint `max-len` warns in both apps. Frontend: run Prettier (`printWidth: 80`). Backend has no Prettier dependency: wrap manually (or run Prettier with `--single-quote --no-semi --print-width 80`) and keep `) { }` for empty constructors.
+- One operation per line: do not chain several transformations in one expression (e.g. `split(...).filter(...).pop()`, `trim().toLowerCase()`, nested ternaries, `await` inside arithmetic). Store each step in a named variable so it can be debugged step by step.
+- Long Tailwind class lists go through `cn(...)`, one group of related classes per argument (base, then `sm:`/`lg:`/`dark:` variants), each line within 80 columns. Long UI texts go into module-level constants built with `+` concatenation.
 - Backend ESLint enforces single quotes. Frontend Prettier uses double quotes (`singleQuote: false`) and no semicolons.
 - Backend `.editorconfig` enforces 2 spaces, LF, and final newline.

@@ -7,7 +7,8 @@ import { db } from "../store"
 export async function list(ctx: MockContext): Promise<RoleModel[]> {
   await requireUser(ctx)
   const scope = ctx.query.get("scope")
-  return db()
-    .roles.filter((role) => !scope || role.scope === scope)
-    .sort((a, b) => a.name.localeCompare(b.name, "es"))
+
+  const roles = db().roles
+  const inScope = roles.filter((role) => !scope || role.scope === scope)
+  return inScope.sort((a, b) => a.name.localeCompare(b.name, "es"))
 }

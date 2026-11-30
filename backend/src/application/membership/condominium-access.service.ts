@@ -6,7 +6,10 @@ import { CondominiumRepository } from '@/domain/condominium/condominium-reposito
 import { MembershipRepository } from '@/domain/membership/membership-repository'
 import { PermissionRepository } from '@/domain/permission/permission-repository'
 
-/** Permission that identifies a platform administrator (can enter any condominium). */
+/**
+ * Permission that identifies a platform administrator (can enter any
+ * condominium).
+ */
 export const PLATFORM_ADMIN_PERMISSION = '/copropiedades/acceso'
 export const PLATFORM_ADMIN_ROLE_LABEL = 'Administrador de plataforma'
 
@@ -49,28 +52,39 @@ export class CondominiumAccessService {
   }
 
   isPlatformAdmin(permissions: PermissionModel[]): boolean {
-    return permissions.some((p) => p.active && p.path === PLATFORM_ADMIN_PERMISSION)
+    return permissions.some(
+      (p) => p.active && p.path === PLATFORM_ADMIN_PERMISSION,
+    )
   }
 
   async resolveContext(user: UserInfo): Promise<ResolvedContext> {
     const platform = await this.platformPermissions(user.roleId)
-    if (!user.condominiumId) return { permissions: platform, condominiumId: null }
+    if (!user.condominiumId)
+      return { permissions: platform, condominiumId: null }
 
-    const access = await this.resolveAccess(user.id, user.condominiumId, platform)
+    const access = await this.resolveAccess(
+      user.id,
+      user.condominiumId,
+      platform,
+    )
     if (!access) return { permissions: platform, condominiumId: null }
-    if (!access.roleId) return { permissions: platform, condominiumId: access.condominium.id }
+    if (!access.roleId)
+      return { permissions: platform, condominiumId: access.condominium.id }
 
     const scoped = await this.platformPermissions(access.roleId)
-    const merged = new Map(platform.map((p) => [p.id, p]))
-    for (const permission of scoped) {
-      const current = merged.get(permission.id)
-      if (!current || (!current.active && permission.active)) merged.set(permission.id, permission)
+    const merged = new Map<string, PermissionModel>()
+    for (const permission of platform) {
+      merged.set(permission.id, permission)
     }
 
-    return {
-      permissions: [...merged.values()],
-      condominiumId: access.condominium.id,
+    for (const permission of scoped) {
+      const current = merged.get(permission.id)
+      if (!current || (!current.active && permission.active))
+        merged.set(permission.id, permission)
     }
+
+    const permissions = [...merged.values()]
+    return { permissions, condominiumId: access.condominium.id }
   }
 
   async resolveAccess(
@@ -81,8 +95,10 @@ export class CondominiumAccessService {
     const condominium = await this.condominiumRepository.findById(condominiumId)
     if (!condominium || !condominium.active) return null
 
-    const membership = await this.membershipRepository
-      .findByUserAndCondominium(userId, condominiumId)
+    const membership = await this.membershipRepository.findByUserAndCondominium(
+      userId,
+      condominiumId,
+    )
     if (membership?.active) return { condominium, roleId: membership.roleId }
 
     return this.isPlatformAdmin(platformPermissions)
@@ -123,12 +139,18 @@ export class CondominiumAccessService {
     return result.sort((a, b) => a.name.localeCompare(b.name, 'es'))
   }
 
-  /** After login: auto-select the condominium when the user belongs to exactly one. */
+  /**
+   * After login: auto-select the condominium when the user belongs to
+   * exactly one.
+   */
   async withDefaultCondominium(user: UserInfo): Promise<UserInfo> {
     if (user.condominiumId) return user
 
-    const memberships = await this.membershipRepository.listActiveByUser(user.id)
-    if (memberships.length !== 1) return { ...user, condominiumId: null, condominiumName: null }
+    const memberships = await this.membershipRepository.listActiveByUser(
+      user.id,
+    )
+    if (memberships.length !== 1)
+      return { ...user, condominiumId: null, condominiumName: null }
 
     return {
       ...user,

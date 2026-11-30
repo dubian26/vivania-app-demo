@@ -1,23 +1,23 @@
 "use client"
 
 import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
 } from "@/components/ui/sidebar"
 
 import { Title } from "@/components/common/title"
 import { CondominiumSwitcher } from "@/components/condominium/condominium-switcher"
-import { cn } from '@/lib/utils'
+import { cn } from "@/lib/utils"
 import type { AccessibleCondominiumModel } from "@/models/condominium-model"
 import { PermissionTreeModel } from "@/models/permission-model"
 import { UserInfoModel } from "@/models/user-info-model"
 import { BuildingComplexIcon } from "lucide-react"
-import Link from 'next/link'
+import Link from "next/link"
 import { ComponentProps } from "react"
 import { NavFavorites } from "./nav-favorites"
 import { NavMain } from "./nav-main"
@@ -54,7 +54,8 @@ export function AppSidebar({
               />
               <div className="grid min-w-0 flex-1 text-left leading-tight">
                 <Title
-                  as="span" translate="no"
+                  as="span"
+                  translate="no"
                   className={cn(
                     "mb-0 max-w-full truncate text-lg",
                     "leading-none tracking-tight md:text-lg"
@@ -62,10 +63,12 @@ export function AppSidebar({
                 >
                   Vivania
                 </Title>
-                <span className={cn(
-                  "truncate text-[11px] font-medium",
-                  "tracking-wide text-muted-foreground"
-                )}>
+                <span
+                  className={cn(
+                    "truncate text-[11px] font-medium",
+                    "tracking-wide text-muted-foreground"
+                  )}
+                >
                   Gestión de Condominios
                 </span>
               </div>

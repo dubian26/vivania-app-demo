@@ -13,20 +13,37 @@ describe('CreateUnitHandler', () => {
       insert: jest.fn().mockResolvedValue(undefined),
     }
     const handler = new CreateUnitHandler(
-      ctx.validator, ctx.authService, repository as unknown as UnitRepository,
+      ctx.validator,
+      ctx.authService,
+      repository as unknown as UnitRepository,
     )
-    const allowed = { permissions: [permission('/unidades/nuevo')], condominiumId: 'condo-1' }
+    const allowed = {
+      permissions: [permission('/unidades/nuevo')],
+      condominiumId: 'condo-1',
+    }
     return { ...ctx, handler, repository, allowed }
   }
 
-  const input = { type: 'APARTMENT' as const, tower: ' Torre 1 ', number: '101', area: 60, coefficient: 2.5 }
+  const input = {
+    type: 'APARTMENT' as const,
+    tower: ' Torre 1 ',
+    number: '101',
+    area: 60,
+    coefficient: 2.5,
+  }
 
   it('creates the unit inside the active condominium', async () => {
     const { handler, run, repository, allowed } = setup()
 
-    const result = await run(allowed, () => handler.handle(new CreateUnitCommand(input)))
+    const result = await run(allowed, () =>
+      handler.handle(new CreateUnitCommand(input)),
+    )
 
-    expect(repository.findByNumber).toHaveBeenCalledWith('condo-1', 'Torre 1', '101')
+    expect(repository.findByNumber).toHaveBeenCalledWith(
+      'condo-1',
+      'Torre 1',
+      '101',
+    )
     const unit = (repository.insert.mock.calls[0] as Unit[])[0]
     expect(unit.condominiumId).toBe('condo-1')
     expect(unit.tower).toBe('Torre 1')
@@ -36,17 +53,21 @@ describe('CreateUnitHandler', () => {
   it('requires an active condominium', async () => {
     const { handler, run, allowed } = setup()
 
-    await expect(run({ ...allowed, condominiumId: null }, () =>
-      handler.handle(new CreateUnitCommand(input))))
-      .rejects.toMatchObject({ code: 'Condominium.NotSelected' })
+    await expect(
+      run({ ...allowed, condominiumId: null }, () =>
+        handler.handle(new CreateUnitCommand(input)),
+      ),
+    ).rejects.toMatchObject({ code: 'Condominium.NotSelected' })
   })
 
   it('requires the create permission', async () => {
     const { handler, run, repository } = setup()
 
-    await expect(run({ condominiumId: 'condo-1' }, () =>
-      handler.handle(new CreateUnitCommand(input))))
-      .rejects.toMatchObject({ code: 'Auth.NoAutorizado' })
+    await expect(
+      run({ condominiumId: 'condo-1' }, () =>
+        handler.handle(new CreateUnitCommand(input)),
+      ),
+    ).rejects.toMatchObject({ code: 'Auth.NoAutorizado' })
     expect(repository.insert).not.toHaveBeenCalled()
   })
 
@@ -54,16 +75,18 @@ describe('CreateUnitHandler', () => {
     const { handler, run, repository, allowed } = setup()
     repository.findByNumber.mockResolvedValue({ id: 'other' })
 
-    await expect(run(allowed, () => handler.handle(new CreateUnitCommand(input))))
-      .rejects.toMatchObject({ code: 'Unit.AlreadyExists' })
+    await expect(
+      run(allowed, () => handler.handle(new CreateUnitCommand(input))),
+    ).rejects.toMatchObject({ code: 'Unit.AlreadyExists' })
   })
 
   it('rejects a coefficient that would push the total over 100%', async () => {
     const { handler, run, repository, allowed } = setup()
     repository.sumCoefficients.mockResolvedValue(98.5)
 
-    await expect(run(allowed, () => handler.handle(new CreateUnitCommand(input))))
-      .rejects.toMatchObject({ code: 'Unit.CoefficientOverflow' })
+    await expect(
+      run(allowed, () => handler.handle(new CreateUnitCommand(input))),
+    ).rejects.toMatchObject({ code: 'Unit.CoefficientOverflow' })
     expect(repository.insert).not.toHaveBeenCalled()
   })
 
@@ -71,10 +94,17 @@ describe('CreateUnitHandler', () => {
     const { handler, run, repository, allowed } = setup()
     repository.sumCoefficients.mockResolvedValue(97.264151)
 
-    await run(allowed, () => handler.handle(new CreateUnitCommand({
-      ...input, coefficient: '2,735849' as unknown as number,
-    })))
+    await run(allowed, () =>
+      handler.handle(
+        new CreateUnitCommand({
+          ...input,
+          coefficient: '2,735849' as unknown as number,
+        }),
+      ),
+    )
 
-    expect((repository.insert.mock.calls[0] as Unit[])[0].coefficient).toBe(2.735849)
+    expect((repository.insert.mock.calls[0] as Unit[])[0].coefficient).toBe(
+      2.735849,
+    )
   })
 })

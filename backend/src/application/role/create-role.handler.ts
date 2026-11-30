@@ -11,9 +11,8 @@ import { type CreateRoleCommand } from './create-role.command'
 import { createRoleSchema } from './create-role.schema'
 
 @Injectable()
-export class CreateRoleHandler implements
-  RequestHandler<CreateRoleCommand, IdResult> {
-
+export class CreateRoleHandler
+  implements RequestHandler<CreateRoleCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly roleRepository: RoleRepository,

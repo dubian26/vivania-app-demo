@@ -11,12 +11,17 @@ import {
 import { AuthButton } from "@/components/common/auth-button"
 import { Input } from "@/components/ui/input"
 import { useDebouncedSearch } from "@/hooks/use-debounced-search"
-import { UNIT_TYPE_LABELS, UNIT_TYPES, type UnitType } from "@/models/unit-model"
+import {
+  UNIT_TYPE_LABELS,
+  UNIT_TYPES,
+  type UnitType,
+} from "@/models/unit-model"
 import { Plus, Search, Upload } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { UnitFormDialog } from "./unit-form-dialog"
 import { UnitsImportDialog } from "./units-import-dialog"
+import { cn } from "@/lib/utils"
 
 const ALL_TYPES = "ALL"
 
@@ -43,10 +48,20 @@ export function UnitsFilters({ search, type }: Props) {
 
   return (
     <>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div
+        className={cn(
+          "flex flex-col gap-3",
+          "lg:flex-row lg:items-center lg:justify-between"
+        )}
+      >
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative w-full sm:max-w-sm">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search
+              className={cn(
+                "absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                "text-muted-foreground"
+              )}
+            />
             <Input
               type="search"
               value={term}
@@ -57,13 +72,20 @@ export function UnitsFilters({ search, type }: Props) {
             />
           </div>
           <Select value={type ?? ALL_TYPES} onValueChange={handleTypeChange}>
-            <SelectTrigger className="w-full sm:w-48" aria-label="Filtrar por tipo de unidad">
-              <SelectValue>{type ? UNIT_TYPE_LABELS[type] : "Todos los tipos"}</SelectValue>
+            <SelectTrigger
+              className="w-full sm:w-48"
+              aria-label="Filtrar por tipo de unidad"
+            >
+              <SelectValue>
+                {type ? UNIT_TYPE_LABELS[type] : "Todos los tipos"}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL_TYPES}>Todos los tipos</SelectItem>
               {UNIT_TYPES.map((item) => (
-                <SelectItem key={item} value={item}>{UNIT_TYPE_LABELS[item]}</SelectItem>
+                <SelectItem key={item} value={item}>
+                  {UNIT_TYPE_LABELS[item]}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -90,8 +112,16 @@ export function UnitsFilters({ search, type }: Props) {
           </AuthButton>
         </div>
       </div>
-      <UnitFormDialog open={createOpen} onOpenChange={setCreateOpen} onSaved={() => router.refresh()} />
-      <UnitsImportDialog open={importOpen} onOpenChange={setImportOpen} onImported={() => router.refresh()} />
+      <UnitFormDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onSaved={() => router.refresh()}
+      />
+      <UnitsImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={() => router.refresh()}
+      />
     </>
   )
 }

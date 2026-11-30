@@ -1,19 +1,23 @@
-import { CreatePermissionCommand, type CreatePermissionDTO } from '@/application/permission/create-permission.command'
+import {
+  CreatePermissionCommand,
+  type CreatePermissionDTO,
+} from '@/application/permission/create-permission.command'
 import { DeletePermissionCommand } from '@/application/permission/delete-permission.command'
 import { GetPermissionsByRoleQuery } from '@/application/permission/get-permissions-by-role.query'
 import { ListMyPermissionsQuery } from '@/application/permission/list-my-permissions.query'
 import { ListPermissionsQuery } from '@/application/permission/list-permissions.query'
 import { SaveRolePermissionsCommand } from '@/application/permission/save-role-permissions.command'
-import { UpdatePermissionCommand, type UpdatePermissionDTO } from '@/application/permission/update-permission.command'
+import {
+  UpdatePermissionCommand,
+  type UpdatePermissionDTO,
+} from '@/application/permission/update-permission.command'
 import { Mediator } from '@/base/mediator'
 import { type IdResult } from '@/base/models/id-result'
 import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common'
 
 @Controller('permissions')
 export class PermissionController {
-  constructor(
-    private readonly mediator: Mediator,
-  ) { }
+  constructor(private readonly mediator: Mediator) { }
 
   @Get()
   list() {
@@ -36,10 +40,12 @@ export class PermissionController {
     @Param('roleId') roleId: string,
     @Body() req: { permissionIds: string[] },
   ): Promise<IdResult> {
-    return this.mediator.send(new SaveRolePermissionsCommand({
-      roleId,
-      permissionIds: req.permissionIds,
-    }))
+    return this.mediator.send(
+      new SaveRolePermissionsCommand({
+        roleId,
+        permissionIds: req.permissionIds,
+      }),
+    )
   }
 
   @Post()

@@ -10,15 +10,24 @@ describe('SwitchCondominiumHandler', () => {
   function setup() {
     const ctx = createTestContext()
     const condominium = Condominium.create({
-      id: CONDO_ID, name: 'Los Almendros', taxId: '900123456-1',
-      address: 'Calle 1', city: 'Bogotá', phone: null, email: null,
+      id: CONDO_ID,
+      name: 'Los Almendros',
+      taxId: '900123456-1',
+      address: 'Calle 1',
+      city: 'Bogotá',
+      phone: null,
+      email: null,
     })
     const accessService = {
       platformPermissions: jest.fn().mockResolvedValue([]),
-      resolveAccess: jest.fn().mockResolvedValue({ condominium, roleId: 'role' }),
+      resolveAccess: jest
+        .fn()
+        .mockResolvedValue({ condominium, roleId: 'role' }),
     }
     const handler = new SwitchCondominiumHandler(
-      ctx.validator, ctx.authService, accessService as unknown as CondominiumAccessService,
+      ctx.validator,
+      ctx.authService,
+      accessService as unknown as CondominiumAccessService,
     )
     return { ...ctx, handler, accessService }
   }
@@ -28,10 +37,14 @@ describe('SwitchCondominiumHandler', () => {
     const tokenUser = { ...userInfo, iat: 1, exp: 2 }
 
     const result = await run({ userInfo: tokenUser }, () =>
-      handler.handle(new SwitchCondominiumCommand({ condominiumId: CONDO_ID })))
+      handler.handle(new SwitchCondominiumCommand({ condominiumId: CONDO_ID })),
+    )
 
     expect(result).toEqual({
-      ...userInfo, roleName: undefined, condominiumId: CONDO_ID, condominiumName: 'Los Almendros',
+      ...userInfo,
+      roleName: undefined,
+      condominiumId: CONDO_ID,
+      condominiumName: 'Los Almendros',
     })
   })
 
@@ -39,16 +52,21 @@ describe('SwitchCondominiumHandler', () => {
     const { handler, run, accessService } = setup()
     accessService.resolveAccess.mockResolvedValue(null)
 
-    await expect(run({}, () =>
-      handler.handle(new SwitchCondominiumCommand({ condominiumId: CONDO_ID }))))
-      .rejects.toMatchObject({ code: 'Condominium.AccessDenied' })
+    await expect(
+      run({}, () =>
+        handler.handle(
+          new SwitchCondominiumCommand({ condominiumId: CONDO_ID }),
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'Condominium.AccessDenied' })
   })
 
   it('clears the selection with null', async () => {
     const { handler, run, accessService } = setup()
 
     const result = await run({}, () =>
-      handler.handle(new SwitchCondominiumCommand({ condominiumId: null })))
+      handler.handle(new SwitchCondominiumCommand({ condominiumId: null })),
+    )
 
     expect(result.condominiumId).toBeNull()
     expect(accessService.resolveAccess).not.toHaveBeenCalled()

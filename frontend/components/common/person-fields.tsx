@@ -1,6 +1,7 @@
 "use client"
 
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 import { CustomError } from "@/lib/custom-error"
 import { useEffect, useRef } from "react"
@@ -11,13 +12,19 @@ export interface PersonValue {
   lastName: string
 }
 
-export const EMPTY_PERSON: PersonValue = { email: "", firstName: "", lastName: "" }
+export const EMPTY_PERSON: PersonValue = {
+  email: "",
+  firstName: "",
+  lastName: "",
+}
 
 /** The backend asks for names when the email does not belong to a user yet. */
 export const isNamesRequiredError = (error: unknown) =>
-  error instanceof CustomError && error.errorModel.code === "User.NamesRequiredToInvite"
+  error instanceof CustomError &&
+  error.errorModel.code === "User.NamesRequiredToInvite"
 
-export const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+export const isValidEmail = (email: string) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 
 interface Props {
   idPrefix: string
@@ -29,14 +36,21 @@ interface Props {
 }
 
 // Email of the person to link plus the names needed to invite a new user.
-export function PersonFields({ idPrefix, value, onChange, askNames, disabled }: Props) {
+export function PersonFields({
+  idPrefix,
+  value,
+  onChange,
+  askNames,
+  disabled,
+}: Props) {
   const firstNameRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (askNames) firstNameRef.current?.focus()
   }, [askNames])
 
-  const set = (key: keyof PersonValue) => (text: string) => onChange({ ...value, [key]: text })
+  const set = (key: keyof PersonValue) => (text: string) =>
+    onChange({ ...value, [key]: text })
 
   return (
     <>
@@ -55,7 +69,14 @@ export function PersonFields({ idPrefix, value, onChange, askNames, disabled }: 
       </div>
       {askNames && (
         <>
-          <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm text-muted-foreground sm:col-span-2" role="status">
+          <p
+            className={cn(
+              "rounded-lg border border-primary/30 bg-primary/5 p-3",
+              "text-sm text-muted-foreground",
+              "sm:col-span-2"
+            )}
+            role="status"
+          >
             Este correo aún no está registrado. Completa nombre y apellido para
             crear la cuenta; recibirá un correo para activarla.
           </p>

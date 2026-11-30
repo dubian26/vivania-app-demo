@@ -65,4 +65,4 @@ import { Global, Module } from '@nestjs/common'
     TxManager,
   ],
 })
-export class RepoModule { }
+export class RepoModule {}

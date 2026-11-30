@@ -13,7 +13,8 @@ import { switchCondominiumSchema } from './switch-condominium.schema'
  * with the returned UserInfo, so every following request carries it.
  */
 @Injectable()
-export class SwitchCondominiumHandler implements RequestHandler<SwitchCondominiumCommand, UserInfo> {
+export class SwitchCondominiumHandler
+  implements RequestHandler<SwitchCondominiumCommand, UserInfo> {
   constructor(
     private readonly validator: Validator,
     private readonly authService: AuthService,
@@ -25,10 +26,18 @@ export class SwitchCondominiumHandler implements RequestHandler<SwitchCondominiu
     const user = this.authService.currentUser()
 
     if (input.condominiumId === null)
-      return { ...this.baseUser(user), condominiumId: null, condominiumName: null }
+      return {
+        ...this.baseUser(user),
+        condominiumId: null,
+        condominiumName: null,
+      }
 
     const platform = await this.accessService.platformPermissions(user.roleId)
-    const access = await this.accessService.resolveAccess(user.id, input.condominiumId, platform)
+    const access = await this.accessService.resolveAccess(
+      user.id,
+      input.condominiumId,
+      platform,
+    )
     if (!access) throw CondominiumError.AccessDenied()
 
     return {

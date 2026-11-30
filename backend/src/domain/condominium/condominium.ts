@@ -43,10 +43,18 @@ export const DEFAULT_RULES: CondominiumRules = {
 export class Condominium {
   private constructor(private props: CondominiumProps) { }
 
-  get id() { return this.props.id }
-  get name() { return this.props.name }
-  get taxId() { return this.props.taxId }
-  get active() { return this.props.active }
+  get id() {
+    return this.props.id
+  }
+  get name() {
+    return this.props.name
+  }
+  get taxId() {
+    return this.props.taxId
+  }
+  get active() {
+    return this.props.active
+  }
 
   static create(data: CondominiumCreate): Condominium {
     return new Condominium({
@@ -67,8 +75,14 @@ export class Condominium {
   }
 
   toResult() {
-    const { quorumPercent, qualifiedMajorityPercent, maxProxiesPerPerson,
-      votingBasis, delinquentCanVote, ...rest } = this.props
+    const {
+      quorumPercent,
+      qualifiedMajorityPercent,
+      maxProxiesPerPerson,
+      votingBasis,
+      delinquentCanVote,
+      ...rest
+    } = this.props
     return {
       ...rest,
       rules: {

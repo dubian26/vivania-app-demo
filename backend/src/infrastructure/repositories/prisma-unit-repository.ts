@@ -1,7 +1,11 @@
 import { Injectable } from '@/base/util/injectable'
 import { roundCoefficient, Unit } from '@/domain/unit/unit'
 import { UnitResident, UnitResidentDetail } from '@/domain/unit/unit-resident'
-import { UnitRepository, UnitSearchModel, UnitSummary } from '@/domain/unit/unit-repository'
+import {
+  UnitRepository,
+  UnitSearchModel,
+  UnitSummary,
+} from '@/domain/unit/unit-repository'
 import { PrismaDbContext } from '@/infrastructure/repositories/prisma-db-context'
 import type { Prisma, Units } from '@prisma/client'
 
@@ -12,7 +16,15 @@ const residentsInclude = {
   },
 } satisfies Prisma.UnitsInclude
 
-type UnitWithResidents = Prisma.UnitsGetPayload<{ include: typeof residentsInclude }>
+type UnitWithResidents = Prisma.UnitsGetPayload<{
+  include: typeof residentsInclude
+}>
+
+/** Prisma aggregates return Decimal | null; coefficients use 6 decimals. */
+const toCoefficient = (value: Prisma.Decimal | null) => {
+  const number = Number(value ?? 0)
+  return roundCoefficient(number)
+}
 
 const toProps = (record: Units) => ({
   id: record.id,
@@ -27,17 +39,18 @@ const toProps = (record: Units) => ({
   updatedAt: record.updatedAt,
 })
 
-const toDomain = (record: Units | UnitWithResidents) => Unit.fromDB(
-  toProps(record),
-  'residents' in record
-    ? record.residents.map((resident) => ({
-      id: resident.id,
-      userId: resident.userId,
-      fullName: `${resident.user.firstName} ${resident.user.lastName}`,
-      relation: resident.relation,
-    }))
-    : [],
-)
+const toDomain = (record: Units | UnitWithResidents) =>
+  Unit.fromDB(
+    toProps(record),
+    'residents' in record
+      ? record.residents.map((resident) => ({
+          id: resident.id,
+          userId: resident.userId,
+          fullName: `${resident.user.firstName} ${resident.user.lastName}`,
+          relation: resident.relation,
+        }))
+      : [],
+  )
 
 const toRecord = (unit: Unit) => {
   const props = unit.toDB()
@@ -60,7 +73,11 @@ export class PrismaUnitRepository implements UnitRepository {
     return record ? toDomain(record) : null
   }
 
-  async findByNumber(condominiumId: string, tower: string, number: string): Promise<Unit | null> {
+  async findByNumber(
+    condominiumId: string,
+    tower: string,
+    number: string,
+  ): Promise<Unit | null> {
     const record = await this.dbContext.client().units.findUnique({
       where: { condominiumId_tower_number: { condominiumId, tower, number } },
     })
@@ -68,7 +85,9 @@ export class PrismaUnitRepository implements UnitRepository {
   }
 
   async listAll(condominiumId: string): Promise<Unit[]> {
-    const records = await this.dbContext.client().units.findMany({ where: { condominiumId } })
+    const records = await this.dbContext
+      .client()
+      .units.findMany({ where: { condominiumId } })
     return records.map(toDomain)
   }
 
@@ -83,12 +102,20 @@ export class PrismaUnitRepository implements UnitRepository {
     return records.map(toDomain)
   }
 
-  async totalRows(params: Omit<UnitSearchModel, 'skip' | 'take'>): Promise<number> {
-    return this.dbContext.client().units.count({ where: this.searchFilter(params) })
+  async totalRows(
+    params: Omit<UnitSearchModel, 'skip' | 'take'>,
+  ): Promise<number> {
+    return this.dbContext
+      .client()
+      .units.count({ where: this.searchFilter(params) })
   }
 
-  private searchFilter(params: Omit<UnitSearchModel, 'skip' | 'take'>): Prisma.UnitsWhereInput {
-    const where: Prisma.UnitsWhereInput = { condominiumId: params.condominiumId }
+  private searchFilter(
+    params: Omit<UnitSearchModel, 'skip' | 'take'>,
+  ): Prisma.UnitsWhereInput {
+    const where: Prisma.UnitsWhereInput = {
+      condominiumId: params.condominiumId,
+    }
     if (params.type) where.type = params.type
 
     const search = params.search?.trim()
@@ -114,7 +141,10 @@ export class PrismaUnitRepository implements UnitRepository {
     return where
   }
 
-  async sumCoefficients(condominiumId: string, excludeUnitId?: string): Promise<number> {
+  async sumCoefficients(
+    condominiumId: string,
+    excludeUnitId?: string,
+  ): Promise<number> {
     const result = await this.dbContext.client().units.aggregate({
       where: {
         condominiumId,
@@ -123,7 +153,7 @@ export class PrismaUnitRepository implements UnitRepository {
       },
       _sum: { coefficient: true },
     })
-    return roundCoefficient(Number(result._sum.coefficient ?? 0))
+    return toCoefficient(result._sum.coefficient)
   }
 
   async summary(condominiumId: string): Promise<UnitSummary> {
@@ -147,12 +177,12 @@ export class PrismaUnitRepository implements UnitRepository {
     return {
       totalUnits,
       activeUnits: active._count._all,
-      totalCoefficient: roundCoefficient(Number(active._sum.coefficient ?? 0)),
+      totalCoefficient: toCoefficient(active._sum.coefficient),
       totalArea: Number(active._sum.area ?? 0),
       byType: byType.map((group) => ({
         type: group.type,
         count: group._count._all,
-        coefficient: roundCoefficient(Number(group._sum.coefficient ?? 0)),
+        coefficient: toCoefficient(group._sum.coefficient),
       })),
     }
   }
@@ -169,7 +199,16 @@ export class PrismaUnitRepository implements UnitRepository {
   async listResidents(unitId: string): Promise<UnitResidentDetail[]> {
     const records = await this.dbContext.client().unitResidents.findMany({
       where: { unitId },
-      include: { user: { select: { email: true, firstName: true, lastName: true, active: true } } },
+      include: {
+        user: {
+          select: {
+            email: true,
+            firstName: true,
+            lastName: true,
+            active: true,
+          },
+        },
+      },
       orderBy: { createdAt: 'asc' },
     })
     return records.map((record) => ({
@@ -186,14 +225,20 @@ export class PrismaUnitRepository implements UnitRepository {
     }))
   }
 
-  async findResident(unitId: string, residentId: string): Promise<UnitResident | null> {
+  async findResident(
+    unitId: string,
+    residentId: string,
+  ): Promise<UnitResident | null> {
     const record = await this.dbContext.client().unitResidents.findFirst({
       where: { id: residentId, unitId },
     })
     return record ? UnitResident.fromDB(record) : null
   }
 
-  async findResidentByUser(unitId: string, userId: string): Promise<UnitResident | null> {
+  async findResidentByUser(
+    unitId: string,
+    userId: string,
+  ): Promise<UnitResident | null> {
     const record = await this.dbContext.client().unitResidents.findUnique({
       where: { unitId_userId: { unitId, userId } },
     })
@@ -201,7 +246,9 @@ export class PrismaUnitRepository implements UnitRepository {
   }
 
   async insertResident(resident: UnitResident): Promise<void> {
-    await this.dbContext.client().unitResidents.create({ data: resident.toDB() })
+    await this.dbContext
+      .client()
+      .unitResidents.create({ data: resident.toDB() })
   }
 
   async deleteResident(id: string): Promise<void> {

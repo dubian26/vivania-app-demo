@@ -12,7 +12,8 @@ import { createUnitSchema } from './create-unit.schema'
 import { COEFFICIENT_TOLERANCE } from './unit.schema'
 
 @Injectable()
-export class CreateUnitHandler implements RequestHandler<CreateUnitCommand, IdResult> {
+export class CreateUnitHandler
+  implements RequestHandler<CreateUnitCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly authService: AuthService,
@@ -20,17 +21,25 @@ export class CreateUnitHandler implements RequestHandler<CreateUnitCommand, IdRe
   ) { }
 
   async handle(request: CreateUnitCommand): Promise<IdResult> {
-    // Tenant first: permissions depend on the role held in the active condominium.
+    // Tenant first: permissions depend on the role held in the active
+    // condominium.
     const condominiumId = this.authService.requireCondominiumId()
     this.authService.authorizedTo('/unidades/nuevo')
     const input = this.validator.parse(createUnitSchema, request.input)
 
-    const duplicate = await this.unitRepository.findByNumber(condominiumId, input.tower, input.number)
+    const duplicate = await this.unitRepository.findByNumber(
+      condominiumId,
+      input.tower,
+      input.number,
+    )
     if (duplicate) throw UnitError.AlreadyExists()
 
-    const total = roundCoefficient(
-      await this.unitRepository.sumCoefficients(condominiumId) + input.coefficient)
-    if (total > 100 + COEFFICIENT_TOLERANCE) throw UnitError.CoefficientOverflow(total)
+    const currentTotal =
+      await this.unitRepository.sumCoefficients(condominiumId)
+    const total = roundCoefficient(currentTotal + input.coefficient)
+    if (total > 100 + COEFFICIENT_TOLERANCE) {
+      throw UnitError.CoefficientOverflow(total)
+    }
 
     const unit = Unit.create({
       id: randomUUID(),

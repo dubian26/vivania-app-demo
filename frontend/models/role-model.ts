@@ -1,6 +1,8 @@
 // PLATFORM roles are assigned to users; CONDOMINIUM roles are granted
 // through memberships inside a condominium.
-export type RoleScope = "PLATFORM" | "CONDOMINIUM"
+export const ROLE_SCOPES = ["PLATFORM", "CONDOMINIUM"] as const
+
+export type RoleScope = (typeof ROLE_SCOPES)[number]
 
 export const ROLE_SCOPE_LABELS: Record<RoleScope, string> = {
   PLATFORM: "Plataforma",

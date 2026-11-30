@@ -32,6 +32,7 @@ import { useAppContext } from "@/contexts/app-context"
 import { useAsync } from "@/hooks/use-async"
 import {
   RESIDENT_RELATION_LABELS,
+  RESIDENT_RELATIONS,
   type ResidentRelation,
   type UnitModel,
   type UnitResidentModel,
@@ -39,8 +40,7 @@ import {
 import { createUnitRepo } from "@/repositories/unit-repository"
 import { Loader2, Trash2, UserPlus } from "lucide-react"
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-
-const RELATIONS = Object.keys(RESIDENT_RELATION_LABELS) as ResidentRelation[]
+import { cn } from "@/lib/utils"
 
 interface Props {
   open: boolean
@@ -50,10 +50,22 @@ interface Props {
   onChanged: () => void
 }
 
-export function ResidentsDialog({ open, unit, unitLabel, onOpenChange, onChanged }: Props) {
+export function ResidentsDialog({
+  open,
+  unit,
+  unitLabel,
+  onOpenChange,
+  onChanged,
+}: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {open && <ResidentsPanel unit={unit} unitLabel={unitLabel} onChanged={onChanged} />}
+      {open && (
+        <ResidentsPanel
+          unit={unit}
+          unitLabel={unitLabel}
+          onChanged={onChanged}
+        />
+      )}
     </Dialog>
   )
 }
@@ -85,7 +97,8 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
   useEffect(() => {
     let cancelled = false
     const loadResidents = async () => {
-      const result = await run(createUnitRepo().listResidents(unit.id))
+      const unitRepo = createUnitRepo()
+      const result = await run(unitRepo.listResidents(unit.id))
       if (!cancelled) setResidents(result ?? [])
     }
     void loadResidents()
@@ -96,14 +109,17 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
 
   const canAdd =
     isValidEmail(person.email) &&
-    (!askNames || (person.firstName.trim().length >= 2 && person.lastName.trim().length >= 2))
+    (!askNames ||
+      (person.firstName.trim().length >= 2 &&
+        person.lastName.trim().length >= 2))
 
   const handleAdd = async (event: FormEvent) => {
     event.preventDefault()
     if (!canAdd || adding) return
     setAdding(true)
     try {
-      const result = await createUnitRepo().addResident(unit.id, {
+      const unitRepo = createUnitRepo()
+      const result = await unitRepo.addResident(unit.id, {
         email: person.email.trim(),
         relation,
         startDate: startDate || null,
@@ -127,7 +143,8 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
 
   const handleRemove = async (resident: UnitResidentModel) => {
     setRemovingId(resident.id)
-    const result = await run(createUnitRepo().removeResident(unit.id, resident.id))
+    const unitRepo = createUnitRepo()
+    const result = await run(unitRepo.removeResident(unit.id, resident.id))
     setRemovingId(null)
     if (!result) return
     showMessage(result.message)
@@ -136,7 +153,12 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
   }
 
   return (
-    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+    <DialogContent
+      className={cn(
+        "max-h-[calc(100dvh-2rem)] overflow-y-auto",
+        "sm:max-w-2xl"
+      )}
+    >
       <DialogHeader>
         <DialogTitle>Personas de la unidad {unitLabel}</DialogTitle>
         <DialogDescription>
@@ -145,7 +167,13 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
         </DialogDescription>
       </DialogHeader>
 
-      <form onSubmit={handleAdd} className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
+      <form
+        onSubmit={handleAdd}
+        className={cn(
+          "grid gap-3 rounded-lg border border-border p-3",
+          "sm:grid-cols-2"
+        )}
+      >
         <PersonFields
           idPrefix="resident"
           value={person}
@@ -158,13 +186,24 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
         />
         <div className="flex flex-col gap-2">
           <Label htmlFor="resident-relation">Relación con la unidad</Label>
-          <Select value={relation} onValueChange={(value) => value && setRelation(value as ResidentRelation)}>
-            <SelectTrigger id="resident-relation" className="w-full" disabled={adding}>
+          <Select
+            value={relation}
+            onValueChange={(value) =>
+              value && setRelation(value as ResidentRelation)
+            }
+          >
+            <SelectTrigger
+              id="resident-relation"
+              className="w-full"
+              disabled={adding}
+            >
               <SelectValue>{RESIDENT_RELATION_LABELS[relation]}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {RELATIONS.map((item) => (
-                <SelectItem key={item} value={item}>{RESIDENT_RELATION_LABELS[item]}</SelectItem>
+              {RESIDENT_RELATIONS.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {RESIDENT_RELATION_LABELS[item]}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -180,8 +219,16 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
           />
         </div>
         <div className="sm:col-span-2">
-          <Button type="submit" className="w-full sm:w-auto" disabled={!canAdd || adding}>
-            {adding ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <UserPlus data-icon="inline-start" />}
+          <Button
+            type="submit"
+            className="w-full sm:w-auto"
+            disabled={!canAdd || adding}
+          >
+            {adding ? (
+              <Loader2 className="animate-spin" data-icon="inline-start" />
+            ) : (
+              <UserPlus data-icon="inline-start" />
+            )}
             {askNames ? "Invitar y vincular" : "Vincular persona"}
           </Button>
         </div>
@@ -189,47 +236,95 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
 
       <section aria-label="Personas vinculadas" className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">
-          Vinculadas {residents && <span className="font-normal text-muted-foreground">({residents.length})</span>}
+          Vinculadas{" "}
+          {residents && (
+            <span className="font-normal text-muted-foreground">
+              ({residents.length})
+            </span>
+          )}
         </h3>
         {residents === null ? (
           <div className="flex flex-col gap-2" aria-busy="true">
             <Skeleton className="h-14 w-full" />
           </div>
         ) : residents.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+          <p
+            className={cn(
+              "rounded-lg border border-dashed border-border p-4",
+              "text-center text-sm text-muted-foreground"
+            )}
+          >
             Aún no hay personas vinculadas a esta unidad.
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
             {residents.map((resident) => (
-              <li key={resident.id} className="flex items-center gap-2 rounded-lg border border-border/70 bg-content p-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
-                    <span className="truncate">{resident.firstName} {resident.lastName}</span>
-                    <Badge variant="secondary">{RESIDENT_RELATION_LABELS[resident.relation]}</Badge>
-                    {!resident.userActive && <Badge variant="outline">Invitación pendiente</Badge>}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {resident.email}
-                    {resident.startDate && ` · desde ${resident.startDate.slice(0, 10)}`}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-destructive hover:text-destructive"
-                  aria-label={`Desvincular a ${resident.firstName} ${resident.lastName}`}
-                  disabled={removingId === resident.id}
-                  onClick={() => handleRemove(resident)}
-                >
-                  {removingId === resident.id ? <Loader2 className="animate-spin" /> : <Trash2 aria-hidden="true" />}
-                </Button>
-              </li>
+              <ResidentItem
+                key={resident.id}
+                resident={resident}
+                removing={removingId === resident.id}
+                onRemove={handleRemove}
+              />
             ))}
           </ul>
         )}
       </section>
     </DialogContent>
+  )
+}
+
+interface ResidentItemProps {
+  resident: UnitResidentModel
+  removing: boolean
+  onRemove: (resident: UnitResidentModel) => void
+}
+
+function ResidentItem({ resident, removing, onRemove }: ResidentItemProps) {
+  const fullName = `${resident.firstName} ${resident.lastName}`
+  const since = resident.startDate?.slice(0, 10)
+
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-2 rounded-lg border",
+        "border-border/70 bg-content p-2.5"
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <p
+          className={cn(
+            "flex flex-wrap items-center gap-x-2 gap-y-1",
+            "text-sm font-medium"
+          )}
+        >
+          <span className="truncate">{fullName}</span>
+          <Badge variant="secondary">
+            {RESIDENT_RELATION_LABELS[resident.relation]}
+          </Badge>
+          {!resident.userActive && (
+            <Badge variant="outline">Invitación pendiente</Badge>
+          )}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">
+          {resident.email}
+          {since && ` · desde ${since}`}
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        className="text-destructive hover:text-destructive"
+        aria-label={`Desvincular a ${fullName}`}
+        disabled={removing}
+        onClick={() => onRemove(resident)}
+      >
+        {removing ? (
+          <Loader2 className="animate-spin" />
+        ) : (
+          <Trash2 aria-hidden="true" />
+        )}
+      </Button>
+    </li>
   )
 }

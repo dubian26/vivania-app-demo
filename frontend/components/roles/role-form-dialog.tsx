@@ -23,7 +23,12 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppContext } from "@/contexts/app-context"
 import { useAsync } from "@/hooks/use-async"
-import { ROLE_SCOPE_LABELS, type RoleModel, type RoleScope } from "@/models/role-model"
+import {
+  ROLE_SCOPE_LABELS,
+  ROLE_SCOPES,
+  type RoleModel,
+  type RoleScope,
+} from "@/models/role-model"
 import { createRoleRepo } from "@/repositories/role-repository"
 import { Loader2 } from "lucide-react"
 import { useState } from "react"
@@ -35,7 +40,8 @@ interface Props {
   onSaved: () => void
 }
 
-// Unified create/edit dialog. Passing a role switches to edit mode (PUT /roles);
+// Unified create/edit dialog. Passing a role switches to edit mode
+// (PUT /roles);
 // otherwise it creates a new one (POST /roles). The key resets the fields when
 // the dialog opens or the target role changes.
 export function RoleFormDialog({ open, role, onOpenChange, onSaved }: Props) {
@@ -126,13 +132,22 @@ function RoleForm({ role, onOpenChange, onSaved }: FormProps) {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="role-form-scope">Ámbito</Label>
-          <Select value={scope} onValueChange={(value) => value && setScope(value as RoleScope)}>
-            <SelectTrigger id="role-form-scope" className="w-full" disabled={loading}>
+          <Select
+            value={scope}
+            onValueChange={(value) => value && setScope(value as RoleScope)}
+          >
+            <SelectTrigger
+              id="role-form-scope"
+              className="w-full"
+              disabled={loading}
+            >
               <SelectValue>{ROLE_SCOPE_LABELS[scope]}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(ROLE_SCOPE_LABELS) as RoleScope[]).map((item) => (
-                <SelectItem key={item} value={item}>{ROLE_SCOPE_LABELS[item]}</SelectItem>
+              {ROLE_SCOPES.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {ROLE_SCOPE_LABELS[item]}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>

@@ -20,4 +20,4 @@ import { PermissionController } from './permission.controller'
     UpdatePermissionHandler,
   ],
 })
-export class PermissionModule { }
+export class PermissionModule {}

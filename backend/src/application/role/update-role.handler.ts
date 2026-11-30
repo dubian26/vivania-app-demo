@@ -8,7 +8,8 @@ import type { UpdateRoleCommand } from './update-role.command'
 import { updateRoleSchema } from './update-role.schema'
 
 @Injectable()
-export class UpdateRoleHandler implements RequestHandler<UpdateRoleCommand, IdResult> {
+export class UpdateRoleHandler
+  implements RequestHandler<UpdateRoleCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly roleRepository: RoleRepository,

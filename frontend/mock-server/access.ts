@@ -3,7 +3,13 @@ import type { PermissionModel } from "@/models/permission-model"
 import type { UserInfoModel } from "@/models/user-info-model"
 import { Errors } from "./errors"
 import { requireUser, type MockContext } from "./http"
-import { db, findCondominiumById, findMembership, findRoleById, permissionsOfRole } from "./store"
+import {
+  db,
+  findCondominiumById,
+  findMembership,
+  findRoleById,
+  permissionsOfRole,
+} from "./store"
 
 // Mirrors backend CondominiumAccessService + JwtAuthGuard: effective
 // permissions are the platform role permissions plus those of the role held
@@ -18,37 +24,65 @@ export interface RequestContext {
   condominiumId: string | null
 }
 
-const isPlatformAdmin = (permissions: PermissionModel[]) =>
-  permissions.some((p) => p.active && p.path === PLATFORM_ADMIN_PERMISSION)
+const hasPermission = (permissions: PermissionModel[], path: string) =>
+  permissions.some((p) => p.active && p.path === path)
 
-export function resolveAccess(userId: string, condominiumId: string, platform: PermissionModel[]) {
+const isPlatformAdmin = (permissions: PermissionModel[]) =>
+  hasPermission(permissions, PLATFORM_ADMIN_PERMISSION)
+
+export function resolveAccess(
+  userId: string,
+  condominiumId: string,
+  platform: PermissionModel[]
+) {
   const condominium = findCondominiumById(condominiumId)
   if (!condominium || !condominium.active) return null
 
   const membership = findMembership(userId, condominiumId)
-  if (membership?.active) return { condominium, roleId: membership.roleId as string | null }
+  if (membership?.active) {
+    const roleId: string | null = membership.roleId
+    return { condominium, roleId }
+  }
 
-  return isPlatformAdmin(platform) ? { condominium, roleId: null } : null
+  if (!isPlatformAdmin(platform)) return null
+  return { condominium, roleId: null }
 }
 
 export function resolveContext(user: UserInfoModel): RequestContext {
   const platform = permissionsOfRole(user.roleId)
-  const access = user.condominiumId ? resolveAccess(user.id, user.condominiumId, platform) : null
-  if (!access) return { user, permissions: platform, condominiumId: null }
+  const withoutCondominium = {
+    user,
+    permissions: platform,
+    condominiumId: null,
+  }
+  if (!user.condominiumId) return withoutCondominium
 
-  const merged = new Map(platform.map((p) => [p.id, p]))
-  if (access.roleId) for (const p of permissionsOfRole(access.roleId)) merged.set(p.id, p)
+  const access = resolveAccess(user.id, user.condominiumId, platform)
+  if (!access) return withoutCondominium
 
-  return { user, permissions: [...merged.values()], condominiumId: access.condominium.id }
+  const merged = new Map<string, PermissionModel>()
+  for (const permission of platform) merged.set(permission.id, permission)
+
+  if (access.roleId) {
+    const scoped = permissionsOfRole(access.roleId)
+    for (const permission of scoped) merged.set(permission.id, permission)
+  }
+
+  const permissions = [...merged.values()]
+  return { user, permissions, condominiumId: access.condominium.id }
 }
 
 /** Equivalent of the global guard for private endpoints. */
-export async function requireContext(ctx: MockContext): Promise<RequestContext> {
-  return resolveContext(await requireUser(ctx))
+export async function requireContext(
+  ctx: MockContext
+): Promise<RequestContext> {
+  const user = await requireUser(ctx)
+  return resolveContext(user)
 }
 
 export function authorize(context: RequestContext, path: string) {
-  if (!context.permissions.some((p) => p.active && p.path === path)) throw Errors.notAuthorized()
+  const allowed = hasPermission(context.permissions, path)
+  if (!allowed) throw Errors.notAuthorized()
 }
 
 export function requireCondominiumId(context: RequestContext): string {
@@ -56,23 +90,41 @@ export function requireCondominiumId(context: RequestContext): string {
   return context.condominiumId
 }
 
-export function listAccessible(user: UserInfoModel): AccessibleCondominiumModel[] {
-  const result: AccessibleCondominiumModel[] = db()
-    .memberships.filter((m) => m.userId === user.id && m.active)
-    .map((m) => ({ membership: m, condominium: findCondominiumById(m.condominiumId) }))
-    .filter(({ condominium }) => condominium?.active)
-    .map(({ membership, condominium }) => ({
-      id: condominium!.id,
-      name: condominium!.name,
-      city: condominium!.city,
-      roleId: membership.roleId,
-      roleName: findRoleById(membership.roleId)?.name ?? "",
-    }))
+/** Condominiums reachable through the user's active memberships. */
+function membershipCondominiums(userId: string) {
+  const result: AccessibleCondominiumModel[] = []
 
-  if (isPlatformAdmin(permissionsOfRole(user.roleId))) {
+  for (const membership of db().memberships) {
+    if (membership.userId !== userId || !membership.active) continue
+
+    const condominium = findCondominiumById(membership.condominiumId)
+    if (!condominium?.active) continue
+
+    const role = findRoleById(membership.roleId)
+    result.push({
+      id: condominium.id,
+      name: condominium.name,
+      city: condominium.city,
+      roleId: membership.roleId,
+      roleName: role?.name ?? "",
+    })
+  }
+
+  return result
+}
+
+export function listAccessible(
+  user: UserInfoModel
+): AccessibleCondominiumModel[] {
+  const result = membershipCondominiums(user.id)
+  const platform = permissionsOfRole(user.roleId)
+
+  if (isPlatformAdmin(platform)) {
     const known = new Set(result.map((item) => item.id))
+
     for (const condominium of db().condominiums) {
       if (!condominium.active || known.has(condominium.id)) continue
+
       result.push({
         id: condominium.id,
         name: condominium.name,
@@ -86,10 +138,18 @@ export function listAccessible(user: UserInfoModel): AccessibleCondominiumModel[
   return result.sort((a, b) => a.name.localeCompare(b.name, "es"))
 }
 
-/** After login: auto-select the condominium when the user belongs to exactly one. */
+/**
+ * After login: auto-select the condominium when the user belongs to
+ * exactly one.
+ */
 export function withDefaultCondominium(user: UserInfoModel): UserInfoModel {
   if (user.condominiumId) return user
-  const memberships = listAccessible(user).filter((item) => item.roleId !== null)
-  if (memberships.length !== 1) return { ...user, condominiumId: null, condominiumName: null }
-  return { ...user, condominiumId: memberships[0].id, condominiumName: memberships[0].name }
+
+  const memberships = membershipCondominiums(user.id)
+  if (memberships.length !== 1) {
+    return { ...user, condominiumId: null, condominiumName: null }
+  }
+
+  const [only] = memberships
+  return { ...user, condominiumId: only.id, condominiumName: only.name }
 }

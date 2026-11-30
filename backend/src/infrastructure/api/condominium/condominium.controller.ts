@@ -1,16 +1,43 @@
-import { CreateCondominiumCommand, type CreateCondominiumDTO } from '@/application/condominium/create-condominium.command'
+import {
+  CreateCondominiumCommand,
+  type CreateCondominiumDTO,
+} from '@/application/condominium/create-condominium.command'
 import { DeactivateCondominiumCommand } from '@/application/condominium/deactivate-condominium.command'
 import { GetRulesQuery } from '@/application/condominium/get-rules.query'
-import { SearchCondominiumsQuery, type SearchCondominiumsDTO } from '@/application/condominium/search-condominiums.query'
-import { UpdateCondominiumCommand, type UpdateCondominiumDTO } from '@/application/condominium/update-condominium.command'
-import { UpdateRulesCommand, type UpdateRulesDTO } from '@/application/condominium/update-rules.command'
-import { AddMemberCommand, type AddMemberDTO } from '@/application/membership/add-member.command'
+import {
+  SearchCondominiumsQuery,
+  type SearchCondominiumsDTO,
+} from '@/application/condominium/search-condominiums.query'
+import {
+  UpdateCondominiumCommand,
+  type UpdateCondominiumDTO,
+} from '@/application/condominium/update-condominium.command'
+import {
+  UpdateRulesCommand,
+  type UpdateRulesDTO,
+} from '@/application/condominium/update-rules.command'
+import {
+  AddMemberCommand,
+  type AddMemberDTO,
+} from '@/application/membership/add-member.command'
 import { ListMembersQuery } from '@/application/membership/list-members.query'
 import { RemoveMemberCommand } from '@/application/membership/remove-member.command'
-import { UpdateMemberCommand, type UpdateMemberDTO } from '@/application/membership/update-member.command'
+import {
+  UpdateMemberCommand,
+  type UpdateMemberDTO,
+} from '@/application/membership/update-member.command'
 import { Mediator } from '@/base/mediator'
 import { type IdResult } from '@/base/models/id-result'
-import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common'
 
 @Controller('condominiums')
 export class CondominiumController {
@@ -57,7 +84,9 @@ export class CondominiumController {
     @Param('id') id: string,
     @Body() req: Omit<AddMemberDTO, 'condominiumId'>,
   ): Promise<IdResult> {
-    return this.mediator.send(new AddMemberCommand({ ...req, condominiumId: id }))
+    return this.mediator.send(
+      new AddMemberCommand({ ...req, condominiumId: id }),
+    )
   }
 
   @Put(':id/members/:membershipId')
@@ -66,7 +95,9 @@ export class CondominiumController {
     @Param('membershipId') membershipId: string,
     @Body() req: Omit<UpdateMemberDTO, 'condominiumId' | 'membershipId'>,
   ): Promise<IdResult> {
-    return this.mediator.send(new UpdateMemberCommand({ ...req, condominiumId: id, membershipId }))
+    return this.mediator.send(
+      new UpdateMemberCommand({ ...req, condominiumId: id, membershipId }),
+    )
   }
 
   @Delete(':id/members/:membershipId')

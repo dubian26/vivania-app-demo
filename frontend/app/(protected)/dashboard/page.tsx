@@ -17,10 +17,16 @@ export default async function DashboardPage() {
 
   // Users with several condominiums choose one right after logging in.
   if (!active && condominiums.length > 0) {
+    const firstName = userInfo?.firstName ?? ""
+    const description =
+      `¡Hola, ${firstName}! Tienes acceso a varias copropiedades. ` +
+      "Elige con cuál quieres trabajar; podrás cambiarla luego " +
+      "desde el menú lateral."
+
     return (
       <SelectCondominiumCard
         condominiums={condominiums}
-        description={`¡Hola, ${userInfo?.firstName ?? ""}! Tienes acceso a varias copropiedades. Elige con cuál quieres trabajar; podrás cambiarla luego desde el menú lateral.`}
+        description={description}
       />
     )
   }
@@ -31,19 +37,28 @@ export default async function DashboardPage() {
       <Card className="flex flex-col gap-3 p-4 md:p-6">
         <p className="text-sm text-muted-foreground">
           Has iniciado sesión correctamente como{" "}
-          <span className="font-semibold text-foreground">{userInfo?.email}</span>.
+          <span className="font-semibold text-foreground">
+            {userInfo?.email}
+          </span>
+          .
         </p>
         {active && (
           <p className="flex items-center gap-2 text-sm">
             <Building2 className="size-4 text-primary" aria-hidden="true" />
             <span>
-              Copropiedad activa: <span className="font-semibold">{active.name}</span>
-              <span className="text-muted-foreground"> · {active.roleName}</span>
+              Copropiedad activa:{" "}
+              <span className="font-semibold">{active.name}</span>
+              <span className="text-muted-foreground">
+                {" "}
+                · {active.roleName}
+              </span>
             </span>
           </p>
         )}
         {userInfo?.roleName && (
-          <p className="text-xs text-muted-foreground">Rol en la plataforma: {userInfo.roleName}</p>
+          <p className="text-xs text-muted-foreground">
+            Rol en la plataforma: {userInfo.roleName}
+          </p>
         )}
       </Card>
     </div>

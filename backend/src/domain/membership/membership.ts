@@ -32,11 +32,21 @@ export interface MembershipDetail {
 export class Membership {
   private constructor(private props: MembershipProps) { }
 
-  get id() { return this.props.id }
-  get userId() { return this.props.userId }
-  get condominiumId() { return this.props.condominiumId }
-  get roleId() { return this.props.roleId }
-  get active() { return this.props.active }
+  get id() {
+    return this.props.id
+  }
+  get userId() {
+    return this.props.userId
+  }
+  get condominiumId() {
+    return this.props.condominiumId
+  }
+  get roleId() {
+    return this.props.roleId
+  }
+  get active() {
+    return this.props.active
+  }
 
   static create(data: MembershipCreate): Membership {
     return new Membership({

@@ -13,7 +13,8 @@ import type { DeactivateCondominiumCommand } from './deactivate-condominium.comm
  * select it until it is reactivated.
  */
 @Injectable()
-export class DeactivateCondominiumHandler implements RequestHandler<DeactivateCondominiumCommand, IdResult> {
+export class DeactivateCondominiumHandler
+  implements RequestHandler<DeactivateCondominiumCommand, IdResult> {
   constructor(
     private readonly validator: Validator,
     private readonly condominiumRepository: CondominiumRepository,

@@ -32,10 +32,18 @@ export interface UnitResidentDetail {
 export class UnitResident {
   private constructor(private props: UnitResidentProps) { }
 
-  get id() { return this.props.id }
-  get unitId() { return this.props.unitId }
-  get userId() { return this.props.userId }
-  get relation() { return this.props.relation }
+  get id() {
+    return this.props.id
+  }
+  get unitId() {
+    return this.props.unitId
+  }
+  get userId() {
+    return this.props.userId
+  }
+  get relation() {
+    return this.props.relation
+  }
 
   static create(data: UnitResidentCreate): UnitResident {
     return new UnitResident({

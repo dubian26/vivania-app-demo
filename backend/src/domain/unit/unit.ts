@@ -1,8 +1,14 @@
 export const UNIT_TYPES = [
-  'APARTMENT', 'HOUSE', 'COMMERCIAL', 'OFFICE', 'PARKING', 'STORAGE', 'OTHER',
+  'APARTMENT',
+  'HOUSE',
+  'COMMERCIAL',
+  'OFFICE',
+  'PARKING',
+  'STORAGE',
+  'OTHER',
 ] as const
 
-export type UnitType = typeof UNIT_TYPES[number]
+export type UnitType = (typeof UNIT_TYPES)[number]
 
 export interface UnitCreate {
   id: string
@@ -20,8 +26,12 @@ export interface UnitProps extends UnitCreate {
   updatedAt: Date
 }
 
-export type UnitUpdate = Partial<Pick<UnitProps,
-  'type' | 'tower' | 'number' | 'area' | 'coefficient' | 'active'>>
+export type UnitUpdate = Partial<
+  Pick<
+    UnitProps,
+    'type' | 'tower' | 'number' | 'area' | 'coefficient' | 'active'
+  >
+>
 
 /** Resident summary shown next to each unit in listings. */
 export interface UnitResidentSummary {
@@ -47,14 +57,30 @@ export class Unit {
 
   private constructor(private props: UnitProps) { }
 
-  get id() { return this.props.id }
-  get condominiumId() { return this.props.condominiumId }
-  get type() { return this.props.type }
-  get tower() { return this.props.tower }
-  get number() { return this.props.number }
-  get area() { return this.props.area }
-  get coefficient() { return this.props.coefficient }
-  get active() { return this.props.active }
+  get id() {
+    return this.props.id
+  }
+  get condominiumId() {
+    return this.props.condominiumId
+  }
+  get type() {
+    return this.props.type
+  }
+  get tower() {
+    return this.props.tower
+  }
+  get number() {
+    return this.props.number
+  }
+  get area() {
+    return this.props.area
+  }
+  get coefficient() {
+    return this.props.coefficient
+  }
+  get active() {
+    return this.props.active
+  }
 
   static create(data: UnitCreate): Unit {
     return new Unit({

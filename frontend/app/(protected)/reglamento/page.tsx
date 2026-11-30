@@ -10,19 +10,25 @@ import { randomUUID } from "node:crypto"
 
 // Rules (reglamento) of the active condominium.
 export default async function ReglamentoPage() {
-  const cookie = (await cookies()).toString()
+  const cookieStore = await cookies()
+  const cookie = cookieStore.toString()
   const userRepo = createUserRepo({ cookie })
 
   let rules: CondominiumRulesModel | undefined
   let failure: unknown
   try {
-    rules = await createCondominiumRepo({ cookie }).getRules()
+    const condominiumRepo = createCondominiumRepo({ cookie })
+    rules = await condominiumRepo.getRules()
   } catch (error) {
     failure = error
   }
 
   if (isCondominiumNotSelected(failure)) {
-    return <SelectCondominiumCard condominiums={await userRepo.listMyCondominiums()} />
+    return (
+      <SelectCondominiumCard
+        condominiums={await userRepo.listMyCondominiums()}
+      />
+    )
   }
   if (!rules) return <AccessDeniedCard message={errorMessage(failure)} />
 

@@ -9,13 +9,20 @@ import { UnitError } from '@/domain/unit/unit-error'
 import { UnitRepository } from '@/domain/unit/unit-repository'
 import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
-import type { ImportUnitsCommand, ImportUnitsResult } from './import-units.command'
+import type {
+  ImportUnitsCommand,
+  ImportUnitsResult,
+} from './import-units.command'
 import { importUnitRowSchema, importUnitsSchema } from './import-units.schema'
 import { COEFFICIENT_TOLERANCE } from './unit.schema'
 
 type ParsedRow = z.infer<typeof importUnitRowSchema>
 
-const keyOf = (tower: string, number: string) => `${tower.toLowerCase()}|${number.toLowerCase()}`
+const sumCoefficients = (items: { coefficient: number }[]) =>
+  items.reduce((sum, item) => sum + item.coefficient, 0)
+
+const keyOf = (tower: string, number: string) =>
+  `${tower.toLowerCase()}|${number.toLowerCase()}`
 
 /**
  * Bulk upsert of units keyed by (tower, number). All-or-nothing: every row
@@ -23,7 +30,8 @@ const keyOf = (tower: string, number: string) => `${tower.toLowerCase()}|${numbe
  * (1-based, as shown in a spreadsheet after the header) in the details.
  */
 @Injectable()
-export class ImportUnitsHandler implements RequestHandler<ImportUnitsCommand, ImportUnitsResult> {
+export class ImportUnitsHandler
+  implements RequestHandler<ImportUnitsCommand, ImportUnitsResult> {
   constructor(
     private readonly validator: Validator,
     private readonly authService: AuthService,
@@ -32,7 +40,8 @@ export class ImportUnitsHandler implements RequestHandler<ImportUnitsCommand, Im
   ) { }
 
   async handle(request: ImportUnitsCommand): Promise<ImportUnitsResult> {
-    // Tenant first: permissions depend on the role held in the active condominium.
+    // Tenant first: permissions depend on the role held in the active
+    // condominium.
     const condominiumId = this.authService.requireCondominiumId()
     this.authService.authorizedTo('/unidades/importar')
     const { rows } = this.validator.parse(importUnitsSchema, request.input)
@@ -40,18 +49,29 @@ export class ImportUnitsHandler implements RequestHandler<ImportUnitsCommand, Im
     const parsed = this.parseRows(rows)
 
     const existing = await this.unitRepository.listAll(condominiumId)
-    const byKey = new Map(existing.map((unit) => [keyOf(unit.tower, unit.number), unit]))
-    const importedKeys = new Set(parsed.map((row) => keyOf(row.tower, row.number)))
+    const byKey = new Map<string, Unit>()
+    for (const unit of existing) {
+      byKey.set(keyOf(unit.tower, unit.number), unit)
+    }
+
+    const importedKeys = new Set<string>()
+    for (const row of parsed) {
+      importedKeys.add(keyOf(row.tower, row.number))
+    }
 
     // Final sum = active units not present in the file + every imported row.
-    const untouched = existing
-      .filter((unit) => unit.active && !importedKeys.has(keyOf(unit.tower, unit.number)))
-      .reduce((sum, unit) => sum + unit.coefficient, 0)
-    const totalCoefficient = roundCoefficient(
-      untouched + parsed.reduce((sum, row) => sum + row.coefficient, 0))
+    const isUntouched = (unit: Unit) => {
+      const key = keyOf(unit.tower, unit.number)
+      return unit.active && !importedKeys.has(key)
+    }
+    const untouched = existing.filter(isUntouched)
+    const untouchedSum = sumCoefficients(untouched)
+    const importedSum = sumCoefficients(parsed)
+    const totalCoefficient = roundCoefficient(untouchedSum + importedSum)
 
-    if (totalCoefficient > 100 + COEFFICIENT_TOLERANCE)
+    if (totalCoefficient > 100 + COEFFICIENT_TOLERANCE) {
       throw UnitError.CoefficientOverflow(totalCoefficient)
+    }
 
     let created = 0
     let updated = 0
@@ -66,7 +86,9 @@ export class ImportUnitsHandler implements RequestHandler<ImportUnitsCommand, Im
           continue
         }
 
-        await this.unitRepository.insert(Unit.create({ id: randomUUID(), condominiumId, ...row }))
+        await this.unitRepository.insert(
+          Unit.create({ id: randomUUID(), condominiumId, ...row }),
+        )
         created++
       }
     })
@@ -75,7 +97,9 @@ export class ImportUnitsHandler implements RequestHandler<ImportUnitsCommand, Im
       created,
       updated,
       totalCoefficient,
-      message: `Importación completada: ${created} unidades creadas y ${updated} actualizadas.`,
+      message:
+        `Importación completada: ${created} unidades creadas y ` +
+        `${updated} actualizadas.`,
     }
   }
 
@@ -100,7 +124,8 @@ export class ImportUnitsHandler implements RequestHandler<ImportUnitsCommand, Im
       if (previous) {
         details.push({
           property: `fila ${line}`,
-          message: `La unidad está repetida (ya aparece en la fila ${previous}).`,
+          message:
+            'La unidad está repetida ' + `(ya aparece en la fila ${previous}).`,
         })
         return
       }

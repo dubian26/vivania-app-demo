@@ -1,12 +1,12 @@
 "use client"
 
 import {
-    Breadcrumb,
-    BreadcrumbItem,
-    BreadcrumbLink,
-    BreadcrumbList,
-    BreadcrumbPage,
-    BreadcrumbSeparator,
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 
 import type { PermissionModel } from "@/models/permission-model"
@@ -55,7 +55,9 @@ export function Breadcrumbs({ items }: Props) {
   }
 
   const crumbs: Crumb[] =
-    trail.length > 0 ? trail : [{ path: pathname, title: fallbackTitle(pathname) }]
+    trail.length > 0
+      ? trail
+      : [{ path: pathname, title: fallbackTitle(pathname) }]
 
   return (
     <Breadcrumb>
@@ -68,7 +70,9 @@ export function Breadcrumbs({ items }: Props) {
               {index > 0 && <BreadcrumbSeparator className="hidden md:block" />}
               <BreadcrumbItem
                 className={
-                  index === 0 && crumbs.length > 1 ? "hidden md:block" : undefined
+                  index === 0 && crumbs.length > 1
+                    ? "hidden md:block"
+                    : undefined
                 }
               >
                 {isLast ? (

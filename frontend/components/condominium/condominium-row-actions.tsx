@@ -35,7 +35,8 @@ export function CondominiumRowActions({ condominium }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const handleDeactivate = async () => {
-    const result = await run(createCondominiumRepo().deactivate(condominium.id))
+    const condominiumRepo = createCondominiumRepo()
+    const result = await run(condominiumRepo.deactivate(condominium.id))
     if (!result) return
     showMessage(result.message)
     setConfirmOpen(false)
@@ -82,7 +83,10 @@ export function CondominiumRowActions({ condominium }: Props) {
         </AuthButton>
       </div>
 
-      <AlertDialog open={confirmOpen} onOpenChange={(open) => !open && setConfirmOpen(false)}>
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(open) => !open && setConfirmOpen(false)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Inactivar copropiedad</AlertDialogTitle>
@@ -94,8 +98,14 @@ export function CondominiumRowActions({ condominium }: Props) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={loading}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={handleDeactivate} disabled={loading}>
-              {loading && <Loader2 className="animate-spin" data-icon="inline-start" />}
+            <AlertDialogAction
+              variant="destructive"
+              onClick={handleDeactivate}
+              disabled={loading}
+            >
+              {loading && (
+                <Loader2 className="animate-spin" data-icon="inline-start" />
+              )}
               Inactivar
             </AlertDialogAction>
           </AlertDialogFooter>

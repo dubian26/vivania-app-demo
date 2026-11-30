@@ -10,7 +10,9 @@ const detailInclude = {
   condominium: { select: { name: true, city: true, active: true } },
 } satisfies Prisma.MembershipsInclude
 
-type DetailRecord = Prisma.MembershipsGetPayload<{ include: typeof detailInclude }>
+type DetailRecord = Prisma.MembershipsGetPayload<{
+  include: typeof detailInclude
+}>
 
 const toDetail = (record: DetailRecord): MembershipDetail => ({
   id: record.id,
@@ -33,11 +35,16 @@ export class PrismaMembershipRepository implements MembershipRepository {
   constructor(private readonly dbContext: PrismaDbContext) { }
 
   async findById(id: string): Promise<Membership | null> {
-    const record = await this.dbContext.client().memberships.findUnique({ where: { id } })
+    const record = await this.dbContext
+      .client()
+      .memberships.findUnique({ where: { id } })
     return record ? Membership.fromDB(record) : null
   }
 
-  async findByUserAndCondominium(userId: string, condominiumId: string): Promise<Membership | null> {
+  async findByUserAndCondominium(
+    userId: string,
+    condominiumId: string,
+  ): Promise<Membership | null> {
     const record = await this.dbContext.client().memberships.findUnique({
       where: { userId_condominiumId: { userId, condominiumId } },
     })
@@ -63,7 +70,9 @@ export class PrismaMembershipRepository implements MembershipRepository {
   }
 
   async insert(membership: Membership): Promise<void> {
-    await this.dbContext.client().memberships.create({ data: membership.toDB() })
+    await this.dbContext
+      .client()
+      .memberships.create({ data: membership.toDB() })
   }
 
   async update(membership: Membership): Promise<void> {

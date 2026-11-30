@@ -8,7 +8,8 @@ import type { SearchUnitsQuery, UnitResult } from './search-units.query'
 import { searchUnitsSchema } from './search-units.schema'
 
 @Injectable()
-export class SearchUnitsHandler implements RequestHandler<SearchUnitsQuery, Result<UnitResult>> {
+export class SearchUnitsHandler
+  implements RequestHandler<SearchUnitsQuery, Result<UnitResult>> {
   constructor(
     private readonly validator: Validator,
     private readonly authService: AuthService,
@@ -16,14 +17,23 @@ export class SearchUnitsHandler implements RequestHandler<SearchUnitsQuery, Resu
   ) { }
 
   async handle(request: SearchUnitsQuery): Promise<Result<UnitResult>> {
-    // Tenant first: permissions depend on the role held in the active condominium.
+    // Tenant first: permissions depend on the role held in the active
+    // condominium.
     const condominiumId = this.authService.requireCondominiumId()
     this.authService.authorizedTo('/unidades/acceso')
     const input = this.validator.parse(searchUnitsSchema, request.input)
-    const filters = { condominiumId, search: input.search || undefined, type: input.type }
+    const filters = {
+      condominiumId,
+      search: input.search || undefined,
+      type: input.type,
+    }
 
     const [units, totalRows] = await Promise.all([
-      this.unitRepository.search({ ...filters, skip: input.skip, take: input.take }),
+      this.unitRepository.search({
+        ...filters,
+        skip: input.skip,
+        take: input.take,
+      }),
       this.unitRepository.totalRows(filters),
     ])
 

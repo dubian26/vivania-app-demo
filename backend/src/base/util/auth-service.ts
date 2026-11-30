@@ -6,21 +6,19 @@ import { ContextStorage } from './context-storage'
 
 @Injectable()
 export class AuthService {
-  constructor(
-    private readonly contextStorage: ContextStorage,
-  ) { }
+  constructor(private readonly contextStorage: ContextStorage) { }
 
   /**
-  * Evalúa si el usuario actual tiene permiso para uno o varios paths.
-  * Utiliza la abstracción IReqContext para obtener los permisos.
-  * Si no tiene permiso, arroja un error de tipo NoAutorizado.
-  */
+   * Evalúa si el usuario actual tiene permiso para uno o varios paths.
+   * Utiliza la abstracción IReqContext para obtener los permisos.
+   * Si no tiene permiso, arroja un error de tipo NoAutorizado.
+   */
   authorizedTo(paths: AppPermissionPath | AppPermissionPath[]) {
     const permissions = this.contextStorage.get()?.permissions || []
 
     const pathsToCheck = Array.isArray(paths) ? paths : [paths]
-    const hasPermission = permissions.some(p =>
-      p.active && pathsToCheck.includes(p.path)
+    const hasPermission = permissions.some(
+      (p) => p.active && pathsToCheck.includes(p.path),
     )
 
     if (!hasPermission) {

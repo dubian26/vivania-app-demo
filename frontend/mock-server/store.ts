@@ -52,7 +52,9 @@ const createDb = (): MockDb => {
   }
 }
 
-const globalForDb = globalThis as typeof globalThis & { __vivaniaMockDb?: MockDb }
+const globalForDb = globalThis as typeof globalThis & {
+  __vivaniaMockDb?: MockDb
+}
 
 export const db = (): MockDb => (globalForDb.__vivaniaMockDb ??= createDb())
 
@@ -65,14 +67,18 @@ export const findUserByEmail = (email: string) =>
 
 export const findRoleById = (id: string) => db().roles.find((r) => r.id === id)
 
-export const findRoleByName = (name: string) => db().roles.find((r) => r.name === name)
+export const findRoleByName = (name: string) =>
+  db().roles.find((r) => r.name === name)
 
 export const findUserById = (id: string) => db().users.find((u) => u.id === id)
 
-export const findCondominiumById = (id: string) => db().condominiums.find((c) => c.id === id)
+export const findCondominiumById = (id: string) =>
+  db().condominiums.find((c) => c.id === id)
 
 export const findMembership = (userId: string, condominiumId: string) =>
-  db().memberships.find((m) => m.userId === userId && m.condominiumId === condominiumId)
+  db().memberships.find(
+    (m) => m.userId === userId && m.condominiumId === condominiumId
+  )
 
 export const permissionsOfRole = (roleId: string): PermissionModel[] => {
   const assigned = db().rolePermissions.get(roleId) ?? new Set<string>()
