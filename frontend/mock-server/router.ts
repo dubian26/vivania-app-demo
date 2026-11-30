@@ -3,6 +3,7 @@ import * as condominiums from "./handlers/condominiums"
 import * as permissions from "./handlers/permissions"
 import * as roles from "./handlers/roles"
 import * as units from "./handlers/units"
+import * as users from "./handlers/users"
 import { Errors, MockError } from "./errors"
 import { parseCookies, type MockContext } from "./http"
 
@@ -38,8 +39,22 @@ define("PATCH", "/auth/profile", auth.updateProfile)
 define("GET", "/auth/condominiums", auth.listMyCondominiums)
 define("POST", "/auth/switch-condominium", auth.switchCondominium)
 define("GET", "/permissions/me", permissions.listMine)
+define("GET", "/permissions", permissions.listAll)
 define("GET", "/permissions/role/:roleId", permissions.listByRole)
+define("POST", "/permissions/role/:roleId", permissions.saveRolePermissions)
+define("POST", "/permissions", permissions.create)
+define("PUT", "/permissions/:id", permissions.update)
+define("DELETE", "/permissions/:id", permissions.remove)
+
 define("GET", "/roles", roles.list)
+define("GET", "/roles/search", roles.search)
+define("POST", "/roles", roles.create)
+define("PUT", "/roles", roles.update)
+define("DELETE", "/roles/:id", roles.remove)
+
+define("GET", "/users", users.search)
+define("POST", "/users", users.create)
+define("PATCH", "/users/:id", users.update)
 
 define("GET", "/condominiums/search", condominiums.search)
 define("GET", "/condominiums/current/rules", condominiums.getRules)

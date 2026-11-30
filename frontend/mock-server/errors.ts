@@ -204,6 +204,43 @@ export const Errors = {
       "validation",
       "Unit.ResidentNotExists"
     ),
+  userNotAuthorized: () =>
+    new MockError(
+      "No autorizado. Se requieren permisos de administrador.",
+      "validation",
+      "User.NotAuthorized"
+    ),
+  roleAlreadyExists: () =>
+    new MockError(
+      "El rol ya existe en la base de datos.",
+      "validation",
+      "Role.AlreadyExists"
+    ),
+  roleNotExists: () =>
+    new MockError(
+      "El rol no existe en la base de datos.",
+      "validation",
+      "Role.NotExists"
+    ),
+  roleInUse: () =>
+    new MockError(
+      "No se puede eliminar el rol, es posible que esté en uso.",
+      "validation",
+      "Role.InUse"
+    ),
+  permissionNotExists: () =>
+    new MockError(
+      "El permiso no existe.",
+      "validation",
+      "Permission.NotExists"
+    ),
+  permissionHasChildren: () =>
+    new MockError(
+      "No se puede realizar esta acción porque el permiso tiene " +
+        "hijos asociados.",
+      "validation",
+      "Permission.HasChildren"
+    ),
   notImplemented: (method: string, path: string) =>
     new MockError(
       `Endpoint ${method} ${path} no implementado en modo demo.`,
