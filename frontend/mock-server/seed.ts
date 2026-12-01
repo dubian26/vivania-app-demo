@@ -81,33 +81,76 @@ export const seedRoles = (): RoleModel[] => {
   ]
 }
 
+/**
+ * - active: can log in.
+ * - inactive: verified but deactivated by an administrator.
+ * - pending: created by an admin, waiting for activation (OTP 123456 in
+ *   /activar-cuenta).
+ */
+type SeedUserStatus = "active" | "inactive" | "pending"
+
 const user = (
   n: number,
   email: string,
   firstName: string,
   lastName: string,
-  roleId = ROLE_CLIENT_ID
+  roleId = ROLE_CLIENT_ID,
+  status: SeedUserStatus = "active"
 ): MockUser => {
   const ts = now()
+  const id = String(n).padStart(12, "0")
   return {
-    id: `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    id: `c0000000-0000-4000-8000-${id}`,
     email,
     password: SEED_PASSWORD,
     firstName,
     lastName,
     roleId,
-    active: true,
-    emailVerified: true,
+    active: status === "active",
+    emailVerified: status !== "pending",
     createdAt: ts,
     updatedAt: ts,
   }
 }
 
+// Users 0-3 mirror the backend migrations; 4+ exist only in demo mode so
+// the users table paginates and each role has someone to log in with.
+// Every seeded password is SEED_PASSWORD.
 export const seedUsers = (): MockUser[] => [
   user(0, "root@admin.com", "Root", "Admin", ROLE_ADMIN_ID),
   user(1, "jose.salazar1@hotmail.com", "José", "Salazar"),
   user(2, "adriana.romero2@outlook.com", "Adriana", "Romero"),
   user(3, "manuel.espinoza3@hotmail.com", "Manuel", "Espinoza"),
+  user(4, "laura.gomez4@gmail.com", "Laura", "Gómez", ROLE_ADMIN_ID),
+  user(5, "carlos.ramirez5@gmail.com", "Carlos", "Ramírez"),
+  user(6, "valentina.castro6@gmail.com", "Valentina", "Castro"),
+  user(7, "andres.morales7@outlook.com", "Andrés", "Morales"),
+  user(8, "camila.herrera8@gmail.com", "Camila", "Herrera"),
+  user(9, "santiago.vargas9@hotmail.com", "Santiago", "Vargas"),
+  user(10, "daniela.rojas10@gmail.com", "Daniela", "Rojas"),
+  user(11, "felipe.mendoza11@outlook.com", "Felipe", "Mendoza"),
+  user(12, "natalia.ortiz12@gmail.com", "Natalia", "Ortiz"),
+  user(13, "juan.pineda13@hotmail.com", "Juan", "Pineda"),
+  user(14, "sofia.restrepo14@gmail.com", "Sofía", "Restrepo"),
+  user(15, "mateo.cardenas15@outlook.com", "Mateo", "Cárdenas"),
+  user(16, "isabella.torres16@gmail.com", "Isabella", "Torres"),
+  user(17, "diego.quintero17@hotmail.com", "Diego", "Quintero"),
+  user(
+    18,
+    "paula.jimenez18@gmail.com",
+    "Paula",
+    "Jiménez",
+    ROLE_CLIENT_ID,
+    "inactive"
+  ),
+  user(
+    19,
+    "ricardo.lopez19@gmail.com",
+    "Ricardo",
+    "López",
+    ROLE_CLIENT_ID,
+    "pending"
+  ),
 ]
 
 const P = "b1c1dbd9-a0eb-4e8f-8d6a-9f4b7c1a"
@@ -465,6 +508,23 @@ export const seedMemberships = (): MockMembership[] => {
     membership(1, CONDO_TORRE_ID, ROLE_OWNER_ID),
     membership(2, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
     membership(3, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
+    // Demo-only members (see seedUsers).
+    // Carlos administers Torre Central only (auto-selected on login).
+    membership(5, CONDO_TORRE_ID, ROLE_CONDO_ADMIN_ID),
+    membership(6, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
+    membership(7, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
+    membership(8, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
+    membership(9, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
+    membership(10, CONDO_ALMENDROS_ID, ROLE_RESIDENT_ID),
+    membership(11, CONDO_ALMENDROS_ID, ROLE_RESIDENT_ID),
+    membership(12, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
+    membership(13, CONDO_TORRE_ID, ROLE_OWNER_ID),
+    membership(14, CONDO_TORRE_ID, ROLE_OWNER_ID),
+    membership(15, CONDO_TORRE_ID, ROLE_RESIDENT_ID),
+    // Isabella owns in both condominiums (switcher as an owner).
+    membership(16, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
+    membership(16, CONDO_TORRE_ID, ROLE_OWNER_ID),
+    membership(17, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
   ]
 }
 
@@ -477,11 +537,15 @@ export const seedUnitResidents = (units: MockUnit[]): MockUnitResident[] => {
         u.tower === tower &&
         u.number === number
     )!
-  const resident = (n: number, target: MockUnit): MockUnitResident => ({
+  const resident = (
+    n: number,
+    target: MockUnit,
+    relation: ResidentRelation = "OWNER"
+  ): MockUnitResident => ({
     id: crypto.randomUUID(),
     unitId: target.id,
     userId: userId(n),
-    relation: "OWNER",
+    relation,
     startDate: null,
     endDate: null,
     createdAt: ts,
@@ -491,5 +555,19 @@ export const seedUnitResidents = (units: MockUnit[]): MockUnitResident[] => {
     resident(2, find(CONDO_ALMENDROS_ID, "Torre 1", "101")),
     resident(3, find(CONDO_ALMENDROS_ID, "Torre 1", "102")),
     resident(1, find(CONDO_TORRE_ID, "", "201")),
+    // Demo-only residents (see seedUsers).
+    resident(6, find(CONDO_ALMENDROS_ID, "Torre 1", "103")),
+    resident(11, find(CONDO_ALMENDROS_ID, "Torre 1", "103"), "RESIDENT"),
+    resident(7, find(CONDO_ALMENDROS_ID, "Torre 1", "104")),
+    resident(8, find(CONDO_ALMENDROS_ID, "Torre 1", "201")),
+    resident(17, find(CONDO_ALMENDROS_ID, "Torre 1", "502")),
+    resident(9, find(CONDO_ALMENDROS_ID, "Torre 2", "101")),
+    resident(10, find(CONDO_ALMENDROS_ID, "Torre 2", "102"), "TENANT"),
+    resident(16, find(CONDO_ALMENDROS_ID, "Torre 2", "201")),
+    resident(12, find(CONDO_ALMENDROS_ID, "Torre 2", "304")),
+    resident(13, find(CONDO_TORRE_ID, "", "101")),
+    resident(14, find(CONDO_TORRE_ID, "", "202")),
+    resident(15, find(CONDO_TORRE_ID, "", "203"), "TENANT"),
+    resident(16, find(CONDO_TORRE_ID, "", "301")),
   ]
 }
