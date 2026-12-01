@@ -18,12 +18,13 @@ import {
 } from "./seed"
 
 /**
- * In-memory data store for demo mode. It lives on globalThis so it survives
- * hot reloads in dev, but it resets whenever a serverless instance starts
- * (e.g. Vercel cold starts). Swapping this for Turso/SQLite later only
- * requires replacing this module.
+ * Data store for demo mode. Handlers read and mutate it synchronously in
+ * memory (on globalThis, so it survives hot reloads in dev). When Upstash
+ * Redis is configured, persistence.ts loads it from Redis before each
+ * request and saves it after each write, so every Vercel instance shares
+ * the same data. Without Redis it lives only in memory.
  */
-interface MockDb {
+export interface MockDb {
   users: MockUser[]
   roles: RoleModel[]
   permissions: PermissionModel[]
@@ -60,6 +61,32 @@ export const db = (): MockDb => (globalForDb.__vivaniaMockDb ??= createDb())
 
 export const resetDb = () => {
   globalForDb.__vivaniaMockDb = createDb()
+}
+
+/** JSON-safe copy of the store (Maps and Sets become plain objects). */
+export type MockDbSnapshot = Omit<MockDb, "rolePermissions" | "otpSentAt"> & {
+  rolePermissions: Record<string, string[]>
+  otpSentAt: Record<string, number>
+}
+
+export function exportDb(): MockDbSnapshot {
+  const current = db()
+  const rolePermissions: Record<string, string[]> = {}
+  for (const [roleId, ids] of current.rolePermissions)
+    rolePermissions[roleId] = [...ids]
+
+  const otpSentAt = Object.fromEntries(current.otpSentAt)
+  return { ...current, rolePermissions, otpSentAt }
+}
+
+export function importDb(snapshot: MockDbSnapshot) {
+  const rolePermissions = new Map<string, Set<string>>()
+  for (const [roleId, ids] of Object.entries(snapshot.rolePermissions))
+    rolePermissions.set(roleId, new Set(ids))
+
+  const otpEntries = Object.entries(snapshot.otpSentAt)
+  const otpSentAt = new Map(otpEntries)
+  globalForDb.__vivaniaMockDb = { ...snapshot, rolePermissions, otpSentAt }
 }
 
 export const findUserByEmail = (email: string) =>

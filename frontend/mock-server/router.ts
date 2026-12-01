@@ -6,6 +6,12 @@ import * as units from "./handlers/units"
 import * as users from "./handlers/users"
 import { Errors, MockError } from "./errors"
 import { parseCookies, type MockContext } from "./http"
+import {
+  discardLocalChanges,
+  runExclusive,
+  saveToRedis,
+  syncFromRedis,
+} from "./persistence"
 
 type Handler = (ctx: MockContext) => unknown
 
@@ -104,6 +110,49 @@ export async function handleMockRequest(
 
   if (LATENCY_MS > 0) await new Promise((r) => setTimeout(r, LATENCY_MS))
 
+  const work = () => handleSynced(request, url, path, method)
+  return runExclusive(work)
+}
+
+const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"]
+
+/** Loads the shared store, runs the route and saves it after a write. */
+async function handleSynced(
+  request: Request,
+  url: URL,
+  path: string,
+  method: string
+): Promise<Response> {
+  try {
+    await syncFromRedis()
+    const response = await handleRoute(request, url, path, method)
+
+    const succeeded = response.status < 400
+    if (!succeeded) {
+      discardLocalChanges()
+      return response
+    }
+
+    const isWrite = WRITE_METHODS.includes(method)
+    if (isWrite) await saveToRedis()
+    return response
+  } catch (error) {
+    console.error("[mock-api] persistence", error)
+    discardLocalChanges()
+    return new MockError(
+      "No se pudo acceder al almacenamiento del modo demo.",
+      "uncontrolled",
+      "Mock.StorageUnavailable"
+    ).toResponse()
+  }
+}
+
+async function handleRoute(
+  request: Request,
+  url: URL,
+  path: string,
+  method: string
+): Promise<Response> {
   const setCookies: string[] = []
 
   try {
