@@ -135,17 +135,19 @@ export class HttpClient {
   }
 
   /**
-   * Demo mode on the server: call the backend emulator in-process instead of
-   * an HTTP round-trip to our own deployment (no absolute URL needed and it
-   * is not blocked by Vercel deployment protection).
+   * Demo mode on the server: send the call to our own /mock-api route, the
+   * same one the browser writes to, so pages read the store that received
+   * the writes (see lib/mock-dispatch.ts).
    */
-  private static async dispatch(url: string, init: RequestInit): Promise<Response> {
+  private static async dispatch(
+    url: string,
+    init: RequestInit
+  ): Promise<Response> {
     // `typeof window` is replaced at build time, so this branch (and the
     // emulator import) is dropped from the browser bundle.
     if (typeof window === "undefined" && IS_MOCK_MODE) {
-      const { handleMockRequest } = await import("@/mock-server/router")
-      const { method, headers, body } = init
-      return handleMockRequest(new Request(url, { method, headers, body }))
+      const { dispatchMock } = await import("@/lib/mock-dispatch")
+      return dispatchMock(url, init)
     }
 
     return fetch(url, init)
