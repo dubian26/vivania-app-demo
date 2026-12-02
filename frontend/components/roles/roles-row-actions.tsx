@@ -18,7 +18,7 @@ import { useAsync } from "@/hooks/use-async"
 import type { RoleModel } from "@/models/role-model"
 import { createRoleRepo } from "@/repositories/role-repository"
 import { Loader2, Lock, Pencil, Trash2 } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouteTransition } from "@/contexts/route-transition"
 import { useState } from "react"
 import { RoleFormDialog } from "./role-form-dialog"
 
@@ -27,7 +27,7 @@ interface Props {
 }
 
 export function RolesRowActions({ role }: Props) {
-  const router = useRouter()
+  const { refresh } = useRouteTransition()
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
   const [permissionsOpen, setPermissionsOpen] = useState(false)
@@ -40,7 +40,7 @@ export function RolesRowActions({ role }: Props) {
 
     showMessage(result.message)
     setConfirmOpen(false)
-    router.refresh()
+    refresh()
   }
 
   return (
@@ -116,13 +116,13 @@ export function RolesRowActions({ role }: Props) {
         open={editOpen}
         role={role}
         onOpenChange={setEditOpen}
-        onSaved={() => router.refresh()}
+        onSaved={() => refresh()}
       />
       <PermissionFormDialog
         open={permissionsOpen}
         role={role}
         onOpenChange={setPermissionsOpen}
-        onSaved={() => router.refresh()}
+        onSaved={() => refresh()}
       />
     </>
   )

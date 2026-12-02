@@ -1,3 +1,4 @@
+import { PendingRegion } from "@/components/common/pending-region"
 import { AccessDeniedCard } from "@/components/common/access-denied-card"
 import { SelectCondominiumCard } from "@/components/condominium/select-condominium-card"
 import { UnitsFilters } from "@/components/units/units-filters"
@@ -47,13 +48,15 @@ export default async function UnidadesPage({ searchParams }: Props) {
     <div className="flex w-full flex-col gap-3">
       {data.summary && <UnitsSummary summary={data.summary} />}
       <UnitsFilters search={search ?? ""} type={type} />
-      <UnitsTable
-        key={randomUUID()}
-        initialUnits={data.result.data}
-        initialTotalRows={data.result.totalRows}
-        search={search}
-        type={type}
-      />
+      <PendingRegion>
+        <UnitsTable
+          key={randomUUID()}
+          initialUnits={data.result.data}
+          initialTotalRows={data.result.totalRows}
+          search={search}
+          type={type}
+        />
+      </PendingRegion>
     </div>
   )
 }

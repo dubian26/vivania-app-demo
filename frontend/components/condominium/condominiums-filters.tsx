@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { useDebouncedSearch } from "@/hooks/use-debounced-search"
 import { Plus, Search } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouteTransition } from "@/contexts/route-transition"
 import { useState } from "react"
 import { CondominiumFormDialog } from "./condominium-form-dialog"
 
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function CondominiumsFilters({ search }: Props) {
-  const router = useRouter()
+  const { refresh } = useRouteTransition()
   const [term, setTerm] = useDebouncedSearch(search)
   const [createOpen, setCreateOpen] = useState(false)
 
@@ -55,7 +55,7 @@ export function CondominiumsFilters({ search }: Props) {
       <CondominiumFormDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        onSaved={() => router.refresh()}
+        onSaved={() => refresh()}
       />
     </>
   )

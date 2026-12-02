@@ -1,3 +1,4 @@
+import { PendingRegion } from "@/components/common/pending-region"
 import { AccessDeniedCard } from "@/components/common/access-denied-card"
 import { RolesFilters } from "@/components/roles/roles-filters"
 import { RolesTable } from "@/components/roles/roles-table"
@@ -35,12 +36,14 @@ export default async function RolesPage({ searchParams }: Props) {
   return (
     <div className="flex w-full flex-col gap-3">
       <RolesFilters search={search ?? ""} />
-      <RolesTable
-        key={randomUUID()}
-        initialRoles={result.data}
-        initialTotalRows={result.totalRows}
-        search={search}
-      />
+      <PendingRegion>
+        <RolesTable
+          key={randomUUID()}
+          initialRoles={result.data}
+          initialTotalRows={result.totalRows}
+          search={search}
+        />
+      </PendingRegion>
     </div>
   )
 }

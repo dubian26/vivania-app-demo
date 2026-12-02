@@ -17,7 +17,7 @@ import { useAsync } from "@/hooks/use-async"
 import type { CondominiumModel } from "@/models/condominium-model"
 import { createCondominiumRepo } from "@/repositories/condominium-repository"
 import { Ban, Loader2, Pencil, UsersRound } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouteTransition } from "@/contexts/route-transition"
 import { useState } from "react"
 import { CondominiumFormDialog } from "./condominium-form-dialog"
 import { MembersDialog } from "./members-dialog"
@@ -27,7 +27,7 @@ interface Props {
 }
 
 export function CondominiumRowActions({ condominium }: Props) {
-  const router = useRouter()
+  const { refresh } = useRouteTransition()
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
   const [membersOpen, setMembersOpen] = useState(false)
@@ -40,7 +40,7 @@ export function CondominiumRowActions({ condominium }: Props) {
     if (!result) return
     showMessage(result.message)
     setConfirmOpen(false)
-    router.refresh()
+    refresh()
   }
 
   return (
@@ -116,7 +116,7 @@ export function CondominiumRowActions({ condominium }: Props) {
         open={editOpen}
         condominium={condominium}
         onOpenChange={setEditOpen}
-        onSaved={() => router.refresh()}
+        onSaved={() => refresh()}
       />
       <MembersDialog
         open={membersOpen}

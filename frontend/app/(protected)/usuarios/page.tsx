@@ -1,3 +1,4 @@
+import { PendingRegion } from "@/components/common/pending-region"
 import { AccessDeniedCard } from "@/components/common/access-denied-card"
 import { UserFilters } from "@/components/usuarios/user-filters"
 import { UserTable } from "@/components/usuarios/user-table"
@@ -35,12 +36,14 @@ export default async function UsuariosPage({ searchParams }: Props) {
   return (
     <div className="flex w-full flex-col gap-3">
       <UserFilters search={search ?? ""} />
-      <UserTable
-        key={randomUUID()}
-        initialUsers={result.data}
-        initialTotalRows={result.totalRows}
-        search={search}
-      />
+      <PendingRegion>
+        <UserTable
+          key={randomUUID()}
+          initialUsers={result.data}
+          initialTotalRows={result.totalRows}
+          search={search}
+        />
+      </PendingRegion>
     </div>
   )
 }

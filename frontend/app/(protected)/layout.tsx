@@ -6,6 +6,7 @@ import {
 
 import { AuthPermissionsSync } from "@/components/common/auth-permissions-sync"
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { RouteTransitionProvider } from "@/contexts/route-transition"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { Separator } from "@/components/ui/separator"
 import { buildPermissionTree } from "@/lib/permission-tree"
@@ -54,34 +55,36 @@ export default async function ProtectedLayout({ children }: Props) {
   )
 
   return (
-    <SidebarProvider>
-      <AuthPermissionsSync permissions={permissions} />
-      <AppSidebar
-        userInfo={userInfo}
-        menuItems={menuItems}
-        condominiums={condominiums}
-        activeCondominiumId={activeCondominiumId}
-      />
-      <SidebarInset className="overflow-hidden">
-        <header
-          className={cn(
-            "flex h-14 shrink-0 items-center gap-2 border-b",
-            "border-dashed border-border/70 bg-background"
-          )}
-        >
-          <div className="flex items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator
-              orientation="vertical"
-              className="mr-2 data-vertical:h-4 data-vertical:self-auto"
-            />
-            <Breadcrumbs items={permissions} />
-          </div>
-        </header>
-        <main className="flex flex-1 flex-col gap-4 bg-content p-3 md:p-5">
-          {children}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+    <RouteTransitionProvider>
+      <SidebarProvider>
+        <AuthPermissionsSync permissions={permissions} />
+        <AppSidebar
+          userInfo={userInfo}
+          menuItems={menuItems}
+          condominiums={condominiums}
+          activeCondominiumId={activeCondominiumId}
+        />
+        <SidebarInset className="overflow-hidden">
+          <header
+            className={cn(
+              "flex h-14 shrink-0 items-center gap-2 border-b",
+              "border-dashed border-border/70 bg-background"
+            )}
+          >
+            <div className="flex items-center gap-2 px-4">
+              <SidebarTrigger className="-ml-1" />
+              <Separator
+                orientation="vertical"
+                className="mr-2 data-vertical:h-4 data-vertical:self-auto"
+              />
+              <Breadcrumbs items={permissions} />
+            </div>
+          </header>
+          <main className="flex flex-1 flex-col gap-4 bg-content p-3 md:p-5">
+            {children}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </RouteTransitionProvider>
   )
 }

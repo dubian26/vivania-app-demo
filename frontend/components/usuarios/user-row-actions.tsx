@@ -24,7 +24,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { UserModel } from "@/models/user-model"
 import { createUserRepo } from "@/repositories/user-repository"
 import { Loader2, Pencil, Trash2 } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouteTransition } from "@/contexts/route-transition"
 import { useState } from "react"
 import { UserFormDialog } from "./user-form-dialog"
 
@@ -33,7 +33,7 @@ interface Props {
 }
 
 export function UserRowActions({ user }: Props) {
-  const router = useRouter()
+  const { refresh } = useRouteTransition()
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
   const { authorizedTo } = useAuth()
@@ -50,7 +50,7 @@ export function UserRowActions({ user }: Props) {
 
     showMessage(result.message)
     setConfirmOpen(false)
-    router.refresh()
+    refresh()
   }
 
   return (
@@ -129,7 +129,7 @@ export function UserRowActions({ user }: Props) {
         open={editOpen}
         user={user}
         onOpenChange={setEditOpen}
-        onSaved={() => router.refresh()}
+        onSaved={() => refresh()}
       />
     </>
   )
