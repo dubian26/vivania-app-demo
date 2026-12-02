@@ -28,7 +28,7 @@ import type { UserInfoModel } from "@/models/user-info-model"
 import type { UserUpdateProfileRequest } from "@/models/user-model"
 import { createUserRepo } from "@/repositories/user-repository"
 import { Loader2 } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouteTransition } from "@/contexts/route-transition"
 import { useRef, useState, type RefObject, type SubmitEvent } from "react"
 
 interface Props {
@@ -72,7 +72,7 @@ function ProfileForm({
   const [submitted, setSubmitted] = useState(false)
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
-  const router = useRouter()
+  const { refresh } = useRouteTransition()
 
   const passwordsMismatch = values.password !== values.confirmPassword
   const request: UserUpdateProfileRequest = {}
@@ -99,7 +99,7 @@ function ProfileForm({
       if (!result) return
       showMessage(result.message)
       onOpenChange(false)
-      router.refresh()
+      refresh()
     } finally {
       submittingRef.current = false
     }

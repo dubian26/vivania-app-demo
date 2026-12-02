@@ -18,7 +18,7 @@ import {
 } from "@/models/condominium-model"
 import { createCondominiumRepo } from "@/repositories/condominium-repository"
 import { AlertTriangle, Info, Loader2, Save } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouteTransition } from "@/contexts/route-transition"
 import { useState, type FormEvent } from "react"
 
 interface Props {
@@ -45,7 +45,7 @@ const twoDecimals = (value: number) =>
 // quorum of more than half the coefficients (art. 45) and a qualified
 // majority of 70% for the decisions listed in art. 46.
 export function RulesForm({ rules, condominiumName }: Props) {
-  const router = useRouter()
+  const { refresh } = useRouteTransition()
   const { authorizedTo } = useAuth()
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
@@ -115,7 +115,7 @@ export function RulesForm({ rules, condominiumName }: Props) {
     const result = await run(condominiumRepo.updateRules(payload))
     if (!result) return
     showMessage(result.message)
-    router.refresh()
+    refresh()
   }
 
   const disabled = loading || !canEdit

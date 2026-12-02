@@ -1,33 +1,42 @@
 import { useAsync } from "@/hooks/use-async"
 import { createUserRepo } from "@/repositories/user-repository"
 import { useRouter } from "next/navigation"
-import { useCallback, useState } from "react"
+import { useCallback, useState, useTransition } from "react"
 
 /**
  * Changes the active condominium. The backend re-issues the auth cookies,
  * then the router refresh re-renders the server components (menu,
- * permissions and condominium-scoped data) with the new tenant.
+ * permissions and condominium-scoped data) with the new tenant. The
+ * refresh runs in a transition, so `switchingTo` stays set (spinner) until
+ * the new data is on screen, not only until the switch request ends.
  */
 export function useSwitchCondominium() {
   const router = useRouter()
   const { run } = useAsync()
-  const [switchingTo, setSwitchingTo] = useState<string | null>(null)
+  const [requestedId, setRequestedId] = useState<string | null>(null)
+  const [refreshingId, setRefreshingId] = useState<string | null>(null)
+  const [isRefreshing, startTransition] = useTransition()
 
   const switchTo = useCallback(
     async (condominiumId: string) => {
-      setSwitchingTo(condominiumId)
+      setRequestedId(condominiumId)
       try {
-        const userInfo = await run(
-          createUserRepo().switchCondominium(condominiumId)
-        )
-        if (userInfo) router.refresh()
+        const userRepo = createUserRepo()
+        const request = userRepo.switchCondominium(condominiumId)
+        const userInfo = await run(request)
+        if (userInfo) {
+          setRefreshingId(condominiumId)
+          startTransition(() => router.refresh())
+        }
         return Boolean(userInfo)
       } finally {
-        setSwitchingTo(null)
+        setRequestedId(null)
       }
     },
     [router, run]
   )
 
+  const pendingRefreshId = isRefreshing ? refreshingId : null
+  const switchingTo = requestedId ?? pendingRefreshId
   return { switchTo, switchingTo, switching: switchingTo !== null }
 }

@@ -1,3 +1,4 @@
+import { PendingRegion } from "@/components/common/pending-region"
 import { AccessDeniedCard } from "@/components/common/access-denied-card"
 import { CondominiumsFilters } from "@/components/condominium/condominiums-filters"
 import { CondominiumsTable } from "@/components/condominium/condominiums-table"
@@ -35,12 +36,14 @@ export default async function CopropiedadesPage({ searchParams }: Props) {
   return (
     <div className="flex w-full flex-col gap-3">
       <CondominiumsFilters search={search ?? ""} />
-      <CondominiumsTable
-        key={randomUUID()}
-        initialCondominiums={result.data}
-        initialTotalRows={result.totalRows}
-        search={search}
-      />
+      <PendingRegion>
+        <CondominiumsTable
+          key={randomUUID()}
+          initialCondominiums={result.data}
+          initialTotalRows={result.totalRows}
+          search={search}
+        />
+      </PendingRegion>
     </div>
   )
 }

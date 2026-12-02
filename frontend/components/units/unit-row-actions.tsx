@@ -17,7 +17,7 @@ import { useAsync } from "@/hooks/use-async"
 import type { UnitModel } from "@/models/unit-model"
 import { createUnitRepo } from "@/repositories/unit-repository"
 import { Ban, Loader2, Pencil, UsersRound } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouteTransition } from "@/contexts/route-transition"
 import { useState } from "react"
 import { ResidentsDialog } from "./residents-dialog"
 import { UnitFormDialog } from "./unit-form-dialog"
@@ -28,7 +28,7 @@ interface Props {
 }
 
 export function UnitRowActions({ unit, label }: Props) {
-  const router = useRouter()
+  const { refresh } = useRouteTransition()
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
   const [residentsOpen, setResidentsOpen] = useState(false)
@@ -41,7 +41,7 @@ export function UnitRowActions({ unit, label }: Props) {
     if (!result) return
     showMessage(result.message)
     setConfirmOpen(false)
-    router.refresh()
+    refresh()
   }
 
   return (
@@ -116,14 +116,14 @@ export function UnitRowActions({ unit, label }: Props) {
         open={editOpen}
         unit={unit}
         onOpenChange={setEditOpen}
-        onSaved={() => router.refresh()}
+        onSaved={() => refresh()}
       />
       <ResidentsDialog
         open={residentsOpen}
         unit={unit}
         unitLabel={label}
         onOpenChange={setResidentsOpen}
-        onChanged={() => router.refresh()}
+        onChanged={() => refresh()}
       />
     </>
   )

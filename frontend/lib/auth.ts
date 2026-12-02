@@ -29,6 +29,20 @@ export type PermissionPath =
   | "/reglamento/editar"
   | (string & {})
 
+/**
+ * Evalúa si una lista de permisos concede uno o varios paths.
+ */
+export function hasPermission(
+  permisos: PermissionModel[],
+  paths: PermissionPath | PermissionPath[]
+): boolean {
+  if (permisos.length === 0) return false
+  const pathsToCheck = Array.isArray(paths) ? paths : [paths]
+  return permisos.some(
+    (p) => p.active && pathsToCheck.includes(p.path as PermissionPath)
+  )
+}
+
 class Auth {
   private permisosCache: PermissionModel[] = []
   private listeners: (() => void)[] = []
@@ -53,11 +67,7 @@ class Auth {
    * síncrona.
    */
   authorizedTo(paths: PermissionPath | PermissionPath[]): boolean {
-    if (this.permisosCache.length === 0) return false
-    const pathsToCheck = Array.isArray(paths) ? paths : [paths]
-    return this.permisosCache.some(
-      (p) => p.active && pathsToCheck.includes(p.path as PermissionPath)
-    )
+    return hasPermission(this.permisosCache, paths)
   }
 
   /**

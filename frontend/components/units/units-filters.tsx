@@ -17,7 +17,8 @@ import {
   type UnitType,
 } from "@/models/unit-model"
 import { Plus, Search, Upload } from "lucide-react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useRouteTransition } from "@/contexts/route-transition"
+import { usePathname, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { UnitFormDialog } from "./unit-form-dialog"
 import { UnitsImportDialog } from "./units-import-dialog"
@@ -31,7 +32,7 @@ interface Props {
 }
 
 export function UnitsFilters({ search, type }: Props) {
-  const router = useRouter()
+  const { replace, refresh } = useRouteTransition()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [term, setTerm] = useDebouncedSearch(search)
@@ -43,7 +44,7 @@ export function UnitsFilters({ search, type }: Props) {
     if (!value || value === ALL_TYPES) params.delete("type")
     else params.set("type", value)
     const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    replace(query ? `${pathname}?${query}` : pathname)
   }
 
   return (
@@ -115,12 +116,12 @@ export function UnitsFilters({ search, type }: Props) {
       <UnitFormDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        onSaved={() => router.refresh()}
+        onSaved={() => refresh()}
       />
       <UnitsImportDialog
         open={importOpen}
         onOpenChange={setImportOpen}
-        onImported={() => router.refresh()}
+        onImported={() => refresh()}
       />
     </>
   )
