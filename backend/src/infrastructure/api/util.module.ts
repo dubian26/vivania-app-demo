@@ -1,4 +1,5 @@
 import { CondominiumAccessService } from '@/application/membership/condominium-access.service'
+import { SessionUserService } from '@/application/user/session-user.service'
 import { UserInvitationService } from '@/application/user/user-invitation.service'
 import { EmailService } from '@/base/contracts/email-service'
 import { OauthTokenVerifier } from '@/base/contracts/oauth-token-verifier'
@@ -41,6 +42,7 @@ import { Global, Module } from '@nestjs/common'
     ContextStorage,
     AuthService,
     CondominiumAccessService,
+    SessionUserService,
     UserInvitationService,
     LoggingBehavior,
   ],
@@ -52,6 +54,7 @@ import { Global, Module } from '@nestjs/common'
     ContextStorage,
     AuthService,
     CondominiumAccessService,
+    SessionUserService,
     UserInvitationService,
     Mediator,
   ],

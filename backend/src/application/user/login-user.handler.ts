@@ -30,6 +30,9 @@ export class LoginUserHandler implements RequestHandler<LoginUserQuery, UserInfo
     if (!user.emailVerified)
       throw UserError.EmailNotVerified()
 
+    if (!user.active)
+      throw UserError.Inactive()
+
     return user.toUserInfo()
   }
 }

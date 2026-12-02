@@ -1,5 +1,6 @@
 import type { UserInfoModel } from "@/models/user-info-model"
 import { Errors } from "./errors"
+import { findUserById } from "./store"
 import { signToken, verifyToken } from "./token"
 
 export interface MockContext {
@@ -73,5 +74,9 @@ export async function requireUser(ctx: MockContext): Promise<UserInfoModel> {
 
   const user = await verifyToken(token, "access")
   if (!user) throw Errors.invalidToken()
+
+  // Like JwtAuthGuard: a user deactivated after login loses access at once.
+  const stored = findUserById(user.id)
+  if (!stored?.active) throw Errors.invalidToken()
   return user
 }

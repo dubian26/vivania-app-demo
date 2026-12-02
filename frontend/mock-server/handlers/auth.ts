@@ -27,6 +27,7 @@ import {
   db,
   findRoleByName,
   findUserByEmail,
+  findUserById,
   permissionsOfRole,
   toUserInfo,
 } from "../store"
@@ -56,6 +57,7 @@ export async function login(ctx: MockContext): Promise<UserInfoModel> {
   if (!user || user.password !== input.password)
     throw Errors.invalidCredentials()
   if (!user.emailVerified) throw Errors.emailNotVerified()
+  if (!user.active) throw Errors.userInactive()
 
   const userInfo = withDefaultCondominium(toUserInfo(user))
   await setAuthCookies(ctx, userInfo)
@@ -87,6 +89,10 @@ export async function googleLogin(ctx: MockContext): Promise<UserInfoModel> {
     db().users.push(user)
   }
 
+  // Same rules as the password login.
+  if (!user.emailVerified) throw Errors.emailNotVerified()
+  if (!user.active) throw Errors.userInactive()
+
   const userInfo = withDefaultCondominium(toUserInfo(user))
   await setAuthCookies(ctx, userInfo)
   return userInfo
@@ -98,13 +104,17 @@ export function logout(ctx: MockContext): null {
   return null
 }
 
-// GET /auth/refresh-token — stateless, like the backend: trusts the token.
+// GET /auth/refresh-token — like the backend: trusts the token's data but
+// rejects users that were deactivated after login.
 export async function refreshToken(ctx: MockContext): Promise<UserInfoModel> {
   const token = ctx.cookies.get("refreshToken")
   if (!token) throw Errors.missingRefreshToken()
 
   const userInfo = await verifyToken(token, "refresh")
   if (!userInfo) throw Errors.invalidToken()
+
+  const stored = findUserById(userInfo.id)
+  if (!stored?.active) throw Errors.userInactive()
 
   await setAccessTokenCookie(ctx, userInfo)
   return userInfo
@@ -169,6 +179,8 @@ export async function verifyEmail(ctx: MockContext): Promise<UserVerifyResult> {
   if (!user) throw Errors.userNotExists()
   if (purpose !== "RECUPERACION" && user.emailVerified)
     throw Errors.emailAlreadyVerified()
+  // Recovery ends in an implicit login: not for deactivated accounts.
+  if (user.emailVerified && !user.active) throw Errors.userInactive()
   if (input.code !== MOCK_OTP_CODE) throw Errors.invalidCode()
 
   if (purpose === "ALTA_ADMIN" && input.password) user.password = input.password
@@ -205,6 +217,7 @@ export async function resendOtp(
   if (!user) throw Errors.userNotExists()
   if (purpose !== "RECUPERACION" && user.emailVerified)
     throw Errors.emailAlreadyVerified()
+  if (user.emailVerified && !user.active) throw Errors.userInactive()
 
   const lastSent = db().otpSentAt.get(`${input.email.toLowerCase()}|${purpose}`)
   if (lastSent) {

@@ -33,6 +33,14 @@ export class UserError {
     )
   }
 
+  static Inactive() {
+    return new CustomError(
+      'Tu cuenta está inactiva. Contacta al administrador.',
+      'validation',
+      'User.Inactive',
+    )
+  }
+
   static EmailAlreadyVerified() {
     return new CustomError(
       'El correo electrónico ya ha sido verificado.',

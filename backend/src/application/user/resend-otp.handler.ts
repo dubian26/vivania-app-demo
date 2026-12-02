@@ -40,6 +40,9 @@ export class ResendOtpHandler implements
       throw UserError.EmailAlreadyVerified()
     }
 
+    if (user.emailVerified && !user.active)
+      throw UserError.Inactive()
+
     await this.validateResendInterval(user.id, input.purpose)
 
     const otp = randomInt(100000, 1000000).toString()

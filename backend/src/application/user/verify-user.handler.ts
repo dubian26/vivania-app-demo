@@ -29,6 +29,11 @@ export class VerifyUserHandler implements RequestHandler<VerifyUserCommand, Veri
     if (input.purpose !== 'RECUPERACION' && user.emailVerified)
       throw UserError.EmailAlreadyVerified()
 
+    // A deactivated account cannot recover its password: that flow ends
+    // in an implicit login.
+    if (user.emailVerified && !user.active)
+      throw UserError.Inactive()
+
     const verifyCode = await this.verifyCodeRepo.findByCode(input.code, input.purpose)
     if (!verifyCode || verifyCode.used) throw VerifyCodeError.InvalidCode()
 

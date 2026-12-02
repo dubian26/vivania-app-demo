@@ -42,6 +42,7 @@
 - Registration depends on the seeded `Cliente` role existing; `RegisterUserCommand` looks it up by name.
 - Auth is global by default through `APP_GUARD`; routes are private unless marked with `@Public()`.
 - Current public endpoints are `POST /auth/login` and `POST /auth/register`.
+- Inactive users cannot open or keep a session: login, Google login, password recovery (`RECUPERACION`) and `GET /auth/refresh-token` reject them with `User.Inactive`, and `JwtAuthGuard` checks `SessionUserService.ensureActive` on every request (401), so deactivating a user ends their open sessions. Pending accounts (email not verified) still get `User.EmailNotVerified`. The mock mirrors this in `handlers/auth.ts` and `requireUser`.
 - JWT auth accepts either `Authorization: Bearer ...` or the `accessToken` cookie.
 - Global errors are shaped by `GlobalExceptionFilter`; preserve that response contract when adding failures.
 - Hiding a menu entry is not access control: every private handler that reads or changes admin data must call `authService.authorizedTo('<path>/acceso')` (or the matching action path) itself. Server pages catch that rejection and render `AccessDeniedCard`.

@@ -1,4 +1,5 @@
 import type { CondominiumAccessService } from '@/application/membership/condominium-access.service'
+import type { SessionUserService } from '@/application/user/session-user.service'
 import { AuthController } from '@/infrastructure/api/user/auth.controller'
 import { setAuthCookies } from '@/shared/util/cookie-helper'
 import type { FastifyReply, FastifyRequest } from 'fastify'
@@ -25,6 +26,7 @@ describe('AuthController profile', () => {
     const controller = new AuthController(
       { send },
       {} as CondominiumAccessService,
+      {} as SessionUserService,
     )
     const reply = {} as FastifyReply
     const request = { user: requestUser } as unknown as FastifyRequest & {

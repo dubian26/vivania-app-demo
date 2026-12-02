@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken'
 
 import { BaseError } from '@/base/errors/base-error'
 import { CondominiumAccessService } from '@/application/membership/condominium-access.service'
+import { SessionUserService } from '@/application/user/session-user.service'
 import { UserInfo } from '@/base/models/user-info'
 import { ContextStorage } from '@/base/util/context-storage'
 import { Injectable } from '@/base/util/injectable'
@@ -21,6 +22,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly contextStorage: ContextStorage,
     private readonly accessService: CondominiumAccessService,
+    private readonly sessionUser: SessionUserService,
   ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -43,6 +45,10 @@ export class JwtAuthGuard implements CanActivate {
     try {
       const jwtSecret = process.env.JWT_SECRET || ''
       request.user = jwt.verify(accessToken, jwtSecret) as UserInfo
+
+      // A user deactivated after login loses access right away (401: the
+      // client then tries a refresh, which is rejected too).
+      await this.sessionUser.ensureActive(request.user.id)
 
       // Platform role + role in the active condominium (validated against
       // the current membership, not just trusted from the token).

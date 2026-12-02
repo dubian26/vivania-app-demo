@@ -1,4 +1,5 @@
 import { CondominiumAccessService } from '@/application/membership/condominium-access.service'
+import { SessionUserService } from '@/application/user/session-user.service'
 import { ListMyCondominiumsQuery } from '@/application/membership/list-my-condominiums.query'
 import {
   SwitchCondominiumCommand,
@@ -64,6 +65,7 @@ export class AuthController {
   constructor(
     private readonly mediator: Mediator,
     private readonly accessService: CondominiumAccessService,
+    private readonly sessionUser: SessionUserService,
   ) { }
 
   @Public()
@@ -122,6 +124,9 @@ export class AuthController {
       const decode = jwt.verify(refreshToken, jwtSecret, {
         issuer: jwtEmisor,
       }) as jwt.JwtPayload & UserInfo
+
+      // Deactivated users cannot renew their session.
+      await this.sessionUser.ensureActive(decode.id)
 
       const userInfo: UserInfo = {
         id: decode.id,

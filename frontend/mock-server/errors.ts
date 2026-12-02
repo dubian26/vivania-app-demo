@@ -92,6 +92,12 @@ export const Errors = {
       "validation",
       "User.EmailNotVerified"
     ),
+  userInactive: () =>
+    new MockError(
+      "Tu cuenta está inactiva. Contacta al administrador.",
+      "validation",
+      "User.Inactive"
+    ),
   emailAlreadyVerified: () =>
     new MockError(
       "El correo electrónico ya ha sido verificado.",

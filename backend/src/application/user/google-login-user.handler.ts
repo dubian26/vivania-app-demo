@@ -9,6 +9,7 @@ import { Role } from '@/domain/role/role'
 import { RoleError } from '@/domain/role/role-error'
 import { RoleRepository } from '@/domain/role/role-repository'
 import { User } from '@/domain/user/user'
+import { UserError } from '@/domain/user/user-error'
 import { UserRepository } from '@/domain/user/user-repository'
 import { randomUUID } from 'node:crypto'
 import type { GoogleLoginUserCommand } from './google-login-user.command'
@@ -53,6 +54,11 @@ export class GoogleLoginUserHandler implements RequestHandler<GoogleLoginUserCom
       }
 
       if (!user) throw BaseError.GoogleAuthError('No se pudo autenticar al usuario.')
+
+      // Same rules as the password login: pending or deactivated accounts
+      // cannot open a session.
+      if (!user.emailVerified) throw UserError.EmailNotVerified()
+      if (!user.active) throw UserError.Inactive()
 
       return user.toUserInfo()
     } catch (error) {
