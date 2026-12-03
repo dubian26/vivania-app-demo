@@ -23,11 +23,16 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useAppContext } from "@/contexts/app-context"
 import { useAsync } from "@/hooks/use-async"
+import { suggestCoefficient } from "@/lib/coefficients"
 import {
+  COEFFICIENT_TOLERANCE,
   countDecimals,
+  formatArea,
+  formatCoefficient,
   parseDecimal,
   toDecimalInput,
 } from "@/lib/number-format"
+import { cn } from "@/lib/utils"
 import {
   UNIT_TYPE_LABELS,
   UNIT_TYPES,
@@ -35,8 +40,36 @@ import {
   type UnitType,
 } from "@/models/unit-model"
 import { createUnitRepo } from "@/repositories/unit-repository"
-import { Loader2 } from "lucide-react"
+import { Loader2, Sparkles } from "lucide-react"
 import { useState, type FormEvent } from "react"
+
+const COEFFICIENT_HINT = "Hasta 6 decimales. Puedes usar coma decimal."
+const SUGGEST_TITLE = "Calcular el coeficiente según el área privada"
+const SUGGEST_NEEDS_AREA =
+  "Ingresa el área privada para sugerir el coeficiente."
+const RECALCULATE_TIP =
+  "Para repartir el 100 % entre todas las unidades usa «Recalcular por " +
+  "área» en el resumen."
+
+interface Suggestion {
+  totalArea: number
+  available: number
+  value: number
+}
+
+// Text under the coefficient input after a suggestion was applied.
+function suggestionHint(suggestion: Suggestion, area: number) {
+  const areaLabel = formatArea(area)
+  const totalLabel = formatArea(suggestion.totalArea)
+  const base = `Sugerido por área: ${areaLabel} de ${totalLabel} activos.`
+  const exceeds =
+    suggestion.value > suggestion.available + COEFFICIENT_TOLERANCE
+  if (!exceeds) return { text: base, warning: false }
+
+  const available = formatCoefficient(suggestion.available)
+  const text = `${base} Supera el ${available} disponible. ${RECALCULATE_TIP}`
+  return { text, warning: true }
+}
 
 interface Props {
   open: boolean
@@ -69,7 +102,9 @@ interface FormProps {
 function UnitForm({ unit, onOpenChange, onSaved }: FormProps) {
   const isEdit = unit !== null
   const { run, loading } = useAsync()
+  const { run: runSuggest, loading: suggesting } = useAsync()
   const { showMessage } = useAppContext()
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null)
 
   const [type, setType] = useState<UnitType>(unit?.type ?? "APARTMENT")
   const [tower, setTower] = useState(unit?.tower ?? "")
@@ -109,6 +144,45 @@ function UnitForm({ unit, onOpenChange, onSaved }: FormProps) {
       coefficientValue !== unit.coefficient ||
       active !== unit.active
     : true
+
+  const canSuggest = areaValue !== null && areaValue > 0 && !areaError
+
+  // Coefficient proportional to the area: this unit's area over the active
+  // area of the condominium (counting this unit once).
+  const handleSuggest = async () => {
+    if (!canSuggest || areaValue === null) return
+    const repo = createUnitRepo()
+    const summary = await runSuggest(repo.summary())
+    if (!summary) return
+
+    const countsNow = isEdit && unit.active
+    const ownArea = countsNow ? (unit.area ?? 0) : 0
+    const ownCoefficient = countsNow ? unit.coefficient : 0
+    const othersArea = summary.totalArea - ownArea
+    const othersCoefficient = summary.totalCoefficient - ownCoefficient
+    const value = suggestCoefficient(areaValue, othersArea)
+    if (value === null) return
+
+    const totalArea = othersArea + areaValue
+    const available = Math.max(0, 100 - othersCoefficient)
+    setCoefficient(toDecimalInput(value))
+    setSuggestion({ totalArea, available, value })
+  }
+
+  const handleAreaChange = (value: string) => {
+    setArea(value)
+    setSuggestion(null)
+  }
+
+  const handleCoefficientChange = (value: string) => {
+    setCoefficient(value)
+    setSuggestion(null)
+  }
+
+  const hint =
+    suggestion && areaValue !== null
+      ? suggestionHint(suggestion, areaValue)
+      : { text: COEFFICIENT_HINT, warning: false }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -198,7 +272,7 @@ function UnitForm({ unit, onOpenChange, onSaved }: FormProps) {
             <Input
               id="unit-area"
               value={area}
-              onChange={(e) => setArea(e.target.value)}
+              onChange={(e) => handleAreaChange(e.target.value)}
               placeholder="Opcional"
               inputMode="decimal"
               autoComplete="off"
@@ -213,11 +287,33 @@ function UnitForm({ unit, onOpenChange, onSaved }: FormProps) {
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="unit-coefficient">Coeficiente (%)</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="unit-coefficient">Coeficiente (%)</Label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleSuggest}
+                disabled={loading || suggesting || !canSuggest}
+                title={canSuggest ? SUGGEST_TITLE : SUGGEST_NEEDS_AREA}
+                aria-label="Sugerir coeficiente por área"
+              >
+                {suggesting ? (
+                  <Loader2
+                    className="animate-spin"
+                    data-icon="inline-start"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Sparkles data-icon="inline-start" aria-hidden="true" />
+                )}
+                Sugerir
+              </Button>
+            </div>
             <Input
               id="unit-coefficient"
               value={coefficient}
-              onChange={(e) => setCoefficient(e.target.value)}
+              onChange={(e) => handleCoefficientChange(e.target.value)}
               placeholder="2,735849"
               inputMode="decimal"
               autoComplete="off"
@@ -228,14 +324,14 @@ function UnitForm({ unit, onOpenChange, onSaved }: FormProps) {
             />
             <p
               id="unit-coefficient-hint"
-              className={
-                coefficientError
-                  ? "text-xs text-destructive"
-                  : "text-xs text-muted-foreground"
-              }
+              aria-live="polite"
+              className={cn(
+                "text-xs text-muted-foreground",
+                hint.warning && "text-amber-700 dark:text-amber-400",
+                coefficientError && "text-destructive"
+              )}
             >
-              {coefficientError ??
-                "Hasta 6 decimales. Puedes usar coma decimal."}
+              {coefficientError ?? hint.text}
             </p>
           </div>
           {isEdit && (

@@ -5,6 +5,7 @@ import {
   formatArea,
   formatCoefficient,
 } from "@/lib/number-format"
+import { CoefficientsRecalcButton } from "./coefficients-recalc-dialog"
 import { UNIT_TYPE_LABELS, type UnitSummaryModel } from "@/models/unit-model"
 import {
   AlertTriangle,
@@ -91,7 +92,10 @@ export function UnitsSummary({ summary }: Props) {
             style={{ width: `${progress}%` }}
           />
         </div>
-        <p className="text-xs text-muted-foreground">{message}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">{message}</p>
+          <CoefficientsRecalcButton />
+        </div>
       </Card>
 
       <Card className="flex min-w-0 flex-col gap-2 p-3 sm:p-4">

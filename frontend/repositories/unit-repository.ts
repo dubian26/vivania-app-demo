@@ -1,4 +1,6 @@
 import type {
+  CoefficientProposal,
+  RecalculateCoefficientsResult,
   UnitCreateModel,
   UnitImportResult,
   UnitImportRow,
@@ -59,6 +61,22 @@ class UnitRepository extends HttpClient {
       body: { rows },
     })
     return this.getData<UnitImportResult>(response)
+  }
+
+  // Preview: current vs area-based coefficient of every active unit.
+  async coefficientProposal(): Promise<CoefficientProposal | undefined> {
+    const url = "/units/coefficients/proposal"
+    const response = await this.http("GET", url, { cache: "no-store" })
+    return this.getData<CoefficientProposal>(response)
+  }
+
+  // The backend computes the values again; nothing is sent.
+  async recalculateCoefficients(): Promise<
+    RecalculateCoefficientsResult | undefined
+  > {
+    const url = "/units/coefficients/recalculate"
+    const response = await this.http("POST", url)
+    return this.getData<RecalculateCoefficientsResult>(response)
   }
 
   async listResidents(unitId: string): Promise<UnitResidentModel[]> {

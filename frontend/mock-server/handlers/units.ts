@@ -1,8 +1,11 @@
+import { proportionalCoefficients } from "@/lib/coefficients"
 import type { ErrorDetail } from "@/models/error-model"
 import type { IdResult } from "@/models/id-result"
 import type { Result } from "@/models/result"
 import {
   UNIT_TYPES,
+  type CoefficientProposal,
+  type RecalculateCoefficientsResult,
   type ResidentRelation,
   type UnitImportResult,
   type UnitModel,
@@ -299,6 +302,74 @@ export async function summary(ctx: MockContext): Promise<UnitSummaryModel> {
     totalCoefficient: sumCoefficients(active),
     totalArea,
     byType: groups,
+  }
+}
+
+// Same rules as backend application/unit/coefficient-proposal.ts.
+function buildProposal(condominiumId: string): CoefficientProposal {
+  const active = unitsOf(condominiumId).filter((unit) => unit.active)
+  const models = active.map(toUnitModel)
+  const sorted = models.sort(compareUnits)
+  const withoutArea = sorted.filter((unit) => !unit.area)
+  const missingArea = withoutArea.length
+
+  const items = sorted.map((unit) => ({ id: unit.id, area: unit.area ?? 0 }))
+  const canPropose = missingArea === 0
+  const suggested = canPropose
+    ? proportionalCoefficients(items)
+    : new Map<string, number>()
+
+  const rows = sorted.map((unit) => ({
+    id: unit.id,
+    type: unit.type,
+    tower: unit.tower,
+    number: unit.number,
+    area: unit.area,
+    currentCoefficient: unit.coefficient,
+    suggestedCoefficient: suggested.get(unit.id) ?? null,
+  }))
+
+  const area = sorted.reduce((sum, unit) => sum + (unit.area ?? 0), 0)
+  const totalArea = Math.round(area * 100) / 100
+  const currentTotal = sumCoefficients(active)
+
+  return { rows, totalArea, currentTotal, missingArea }
+}
+
+// GET /units/coefficients/proposal
+export async function coefficientProposal(
+  ctx: MockContext
+): Promise<CoefficientProposal> {
+  const condominiumId = await scopedRequest(ctx, "/unidades/editar")
+  return buildProposal(condominiumId)
+}
+
+// POST /units/coefficients/recalculate
+export async function recalculateCoefficients(
+  ctx: MockContext
+): Promise<RecalculateCoefficientsResult> {
+  const condominiumId = await scopedRequest(ctx, "/unidades/editar")
+  const proposal = buildProposal(condominiumId)
+  if (proposal.rows.length === 0) throw Errors.noActiveUnits()
+  if (proposal.missingArea > 0) throw Errors.missingArea(proposal.missingArea)
+
+  const changes = proposal.rows.filter(
+    (row) => row.suggestedCoefficient !== row.currentCoefficient
+  )
+  const updatedAt = new Date().toISOString()
+  for (const row of changes) {
+    const unit = findUnit(condominiumId, row.id)
+    if (row.suggestedCoefficient === null) continue
+    unit.coefficient = row.suggestedCoefficient
+    unit.updatedAt = updatedAt
+  }
+
+  const updated = changes.length
+  const label = updated === 1 ? "unidad actualizada" : "unidades actualizadas"
+  return {
+    updated,
+    totalCoefficient: 100,
+    message: `Coeficientes recalculados por área: ${updated} ${label}.`,
   }
 }
 

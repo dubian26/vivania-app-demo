@@ -7,12 +7,14 @@ import {
   type CreateUnitDTO,
 } from '@/application/unit/create-unit.command'
 import { DeactivateUnitCommand } from '@/application/unit/deactivate-unit.command'
+import { GetCoefficientProposalQuery } from '@/application/unit/get-coefficient-proposal.query'
 import { GetUnitsSummaryQuery } from '@/application/unit/get-units-summary.query'
 import {
   ImportUnitsCommand,
   type ImportUnitsDTO,
 } from '@/application/unit/import-units.command'
 import { ListResidentsQuery } from '@/application/unit/list-residents.query'
+import { RecalculateCoefficientsCommand } from '@/application/unit/recalculate-coefficients.command'
 import { RemoveResidentCommand } from '@/application/unit/remove-resident.command'
 import {
   SearchUnitsQuery,
@@ -49,6 +51,17 @@ export class UnitController {
   @Get('summary')
   summary() {
     return this.mediator.send(new GetUnitsSummaryQuery())
+  }
+
+  @Get('coefficients/proposal')
+  coefficientProposal() {
+    return this.mediator.send(new GetCoefficientProposalQuery())
+  }
+
+  @Post('coefficients/recalculate')
+  @HttpCode(200)
+  recalculateCoefficients() {
+    return this.mediator.send(new RecalculateCoefficientsCommand())
   }
 
   @Post('import')
