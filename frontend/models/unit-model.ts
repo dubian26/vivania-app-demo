@@ -88,6 +88,31 @@ export interface UnitImportRow {
   coefficient: number | string
 }
 
+export interface CoefficientProposalRow {
+  id: string
+  type: UnitType
+  tower: string
+  number: string
+  area: number | null
+  currentCoefficient: number
+  // Null when some active unit has no area.
+  suggestedCoefficient: number | null
+}
+
+export interface CoefficientProposal {
+  rows: CoefficientProposalRow[]
+  totalArea: number
+  currentTotal: number
+  // Active units without area: they block the recalculation.
+  missingArea: number
+}
+
+export interface RecalculateCoefficientsResult {
+  updated: number
+  totalCoefficient: number
+  message: string
+}
+
 export interface UnitImportResult {
   created: number
   updated: number

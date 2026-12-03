@@ -21,6 +21,7 @@
 - In tenant-scoped handlers call `authService.requireCondominiumId()` before `authorizedTo(...)` (permissions depend on the membership role); it throws `Condominium.NotSelected`.
 - Endpoints: `GET /auth/condominiums`, `POST /auth/switch-condominium` (re-issues cookies), `GET /permissions/me` (drives the menu), `/condominiums/*` (CRUD, `:id/members`, `current/rules`), `/units/*` (search, summary, import, residents). Login auto-selects the condominium when the user has exactly one membership.
 - Legal frame: Colombia, Ley 675 de 2001. Unit coefficients are percentages (`Decimal(9,6)`); active units of a condominium must not exceed 100% (create/update/import reject overflow).
+- Coefficients by area (art. 27): `GET /units/coefficients/proposal` (preview) and `POST /units/coefficients/recalculate` (applies; recomputed server-side, needs `/unidades/editar` and an area on every active unit). Largest-remainder rounding in `domain/unit/coefficient-calculator.ts` (mirrored in `frontend/lib/coefficients.ts`) makes the sum exactly 100%. The unit form's "Sugerir" button suggests one unit's coefficient from the summary's active area.
 
 ## Backend Commands
 - Install: `pnpm install` in `backend/`

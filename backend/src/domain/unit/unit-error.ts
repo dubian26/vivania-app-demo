@@ -27,6 +27,24 @@ export class UnitError {
     )
   }
 
+  static NoActiveUnits() {
+    return new CustomError(
+      'No hay unidades activas para recalcular.',
+      'validation',
+      'Unit.NoActiveUnits',
+    )
+  }
+
+  static MissingArea(count: number) {
+    const units = count === 1 ? '1 unidad activa' : `${count} unidades activas`
+    return new CustomError(
+      `Hay ${units} sin área privada. Registra el área para poder ` +
+        'calcular los coeficientes por área.',
+      'validation',
+      'Unit.MissingArea',
+    )
+  }
+
   static InvalidImport(details: ErrorDetail[]) {
     return new CustomError(
       'El archivo tiene errores. Corrígelos e inténtalo de nuevo.',

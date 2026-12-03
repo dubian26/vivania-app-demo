@@ -185,6 +185,21 @@ export const Errors = {
       "validation",
       "Unit.CoefficientOverflow"
     ),
+  noActiveUnits: () =>
+    new MockError(
+      "No hay unidades activas para recalcular.",
+      "validation",
+      "Unit.NoActiveUnits"
+    ),
+  missingArea: (count: number) => {
+    const units = count === 1 ? "1 unidad activa" : `${count} unidades activas`
+    return new MockError(
+      `Hay ${units} sin área privada. Registra el área para poder ` +
+        "calcular los coeficientes por área.",
+      "validation",
+      "Unit.MissingArea"
+    )
+  },
   invalidImport: (details: ErrorDetail[]) =>
     new MockError(
       "El archivo tiene errores. Corrígelos e inténtalo de nuevo.",
