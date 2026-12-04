@@ -43,13 +43,15 @@ import { createUnitRepo } from "@/repositories/unit-repository"
 import { Loader2, Sparkles } from "lucide-react"
 import { useState, type FormEvent } from "react"
 
-const COEFFICIENT_HINT = "Hasta 6 decimales. Puedes usar coma decimal."
+const COEFFICIENT_HINT =
+  "Hasta 6 decimales. Si aún no lo conoces, deja 0 y al terminar de " +
+  "registrar las unidades usa «Recalcular por área» en el resumen."
 const SUGGEST_TITLE = "Calcular el coeficiente según el área privada"
 const SUGGEST_NEEDS_AREA =
   "Ingresa el área privada para sugerir el coeficiente."
 const RECALCULATE_TIP =
-  "Para repartir el 100 % entre todas las unidades usa «Recalcular por " +
-  "área» en el resumen."
+  "Déjala en 0 % por ahora y, cuando registres todas las unidades, usa " +
+  "«Recalcular por área» en el resumen para repartir el 100 %."
 
 interface Suggestion {
   totalArea: number
@@ -125,7 +127,7 @@ function UnitForm({ unit, onOpenChange, onSaved }: FormProps) {
   const coefficientError =
     coefficient.trim() !== "" &&
     (coefficientValue === null ||
-      coefficientValue <= 0 ||
+      coefficientValue < 0 ||
       coefficientValue > 100 ||
       countDecimals(coefficientValue) > 6)
       ? "Ingresa un porcentaje entre 0 y 100 con máximo 6 decimales."
@@ -176,6 +178,13 @@ function UnitForm({ unit, onOpenChange, onSaved }: FormProps) {
 
   const handleCoefficientChange = (value: string) => {
     setCoefficient(value)
+    setSuggestion(null)
+  }
+
+  // The suggestion does not fit: register the unit without coefficient and
+  // normalize every unit later with the recalculation by area.
+  const handleLeaveAtZero = () => {
+    setCoefficient("0")
     setSuggestion(null)
   }
 
@@ -333,6 +342,18 @@ function UnitForm({ unit, onOpenChange, onSaved }: FormProps) {
             >
               {coefficientError ?? hint.text}
             </p>
+            {hint.warning && !coefficientError && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                className="self-start"
+                onClick={handleLeaveAtZero}
+                disabled={loading}
+              >
+                Dejar en 0 %
+              </Button>
+            )}
           </div>
           {isEdit && (
             <div className="flex items-start gap-3 sm:col-span-2">

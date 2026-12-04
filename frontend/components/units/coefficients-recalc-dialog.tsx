@@ -67,8 +67,13 @@ const isChanged = (row: CoefficientProposalRow) =>
   row.suggestedCoefficient !== null &&
   row.suggestedCoefficient !== row.currentCoefficient
 
+interface ButtonProps {
+  // Filled (primary) when the coefficients need to be normalized.
+  highlight?: boolean
+}
+
 // Button for the coefficient card of the units summary.
-export function CoefficientsRecalcButton() {
+export function CoefficientsRecalcButton({ highlight = false }: ButtonProps) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -76,7 +81,7 @@ export function CoefficientsRecalcButton() {
       <AuthButton
         permissionPath="/unidades/editar"
         type="button"
-        variant="outline"
+        variant={highlight ? "default" : "outline"}
         size="sm"
         onClick={() => setOpen(true)}
       >

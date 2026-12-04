@@ -30,6 +30,8 @@ const PAGE_SIZE = 20
 const EMPTY_MESSAGE =
   "Aún no hay unidades. Créalas una a una o impórtalas desde un " +
   "archivo CSV."
+const PENDING_TITLE =
+  "Coeficiente en 0 %: usa «Recalcular por área» en el resumen."
 const EMPTY_FILTERED_MESSAGE = "No hay unidades que coincidan con los filtros."
 
 export const unitLabel = (unit: Pick<UnitModel, "tower" | "number">) =>
@@ -203,6 +205,18 @@ export function UnitsTable({
                         </span>
                         {!unit.active && (
                           <Badge variant="destructive">Inactiva</Badge>
+                        )}
+                        {unit.active && unit.coefficient === 0 && (
+                          <Badge
+                            variant="outline"
+                            title={PENDING_TITLE}
+                            className={cn(
+                              "border-amber-500/40 bg-amber-500/10",
+                              "text-amber-700 dark:text-amber-400"
+                            )}
+                          >
+                            Sin coeficiente
+                          </Badge>
                         )}
                       </span>
                       <span

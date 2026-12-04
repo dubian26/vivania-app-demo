@@ -15,6 +15,20 @@ import {
   Ruler,
 } from "lucide-react"
 
+const RECALC_TIP = "Usa «Recalcular por área» para repartirlo."
+
+// Units saved with coefficient 0 while the registry is being built.
+const pendingMessage = (count: number) => {
+  const units =
+    count === 1
+      ? "1 unidad activa sin coeficiente (0 %)"
+      : `${count} unidades activas sin coeficiente (0 %)`
+  return (
+    `Hay ${units}. Cuando termines de registrar las unidades, usa ` +
+    "«Recalcular por área» para repartir el 100 %."
+  )
+}
+
 interface Props {
   summary: UnitSummaryModel
 }
@@ -24,20 +38,27 @@ interface Props {
 export function UnitsSummary({ summary }: Props) {
   const total = summary.totalCoefficient
   const diff = Math.round((100 - total) * 1_000_000) / 1_000_000
-  const complete = Math.abs(diff) <= COEFFICIENT_TOLERANCE
+  const sumComplete = Math.abs(diff) <= COEFFICIENT_TOLERANCE
   const over = diff < -COEFFICIENT_TOLERANCE
+  const pending = summary.pendingUnits > 0
+  const complete = sumComplete && !pending
   const progress = Math.min(total, 100)
   const missing = formatCoefficient(diff)
   const surplus = formatCoefficient(Math.abs(diff))
 
   let barColor = "bg-amber-500"
-  let message = `Falta asignar ${missing} para completar el 100%.`
-  if (complete) {
+  let status = "Incompleta"
+  let message = `Falta asignar ${missing} para completar el 100%. ${RECALC_TIP}`
+  if (over) {
+    barColor = "bg-destructive"
+    status = "Supera el 100%"
+    message = `Sobra ${surplus}. Revisa los coeficientes.`
+  } else if (pending) {
+    status = "Pendiente"
+    message = pendingMessage(summary.pendingUnits)
+  } else if (complete) {
     barColor = "bg-primary"
     message = "Las unidades activas suman el 100% de la copropiedad."
-  } else if (over) {
-    barColor = "bg-destructive"
-    message = `Sobra ${surplus}. Revisa los coeficientes.`
   }
 
   return (
@@ -68,7 +89,7 @@ export function UnitsSummary({ summary }: Props) {
               )}
             >
               <AlertTriangle className="size-3.5" aria-hidden="true" />
-              {over ? "Supera el 100%" : "Incompleta"}
+              {status}
             </span>
           )}
         </div>
@@ -93,8 +114,17 @@ export function UnitsSummary({ summary }: Props) {
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">{message}</p>
-          <CoefficientsRecalcButton />
+          <p
+            role={complete ? undefined : "status"}
+            className={cn(
+              "text-xs text-muted-foreground",
+              !complete && "text-amber-700 dark:text-amber-400",
+              over && "text-destructive dark:text-destructive"
+            )}
+          >
+            {message}
+          </p>
+          <CoefficientsRecalcButton highlight={!complete} />
         </div>
       </Card>
 

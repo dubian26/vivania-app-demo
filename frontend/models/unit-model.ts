@@ -57,6 +57,8 @@ export interface UnitSummaryModel {
   activeUnits: number
   totalCoefficient: number
   totalArea: number
+  // Active units with coefficient 0 (pending the recalculation).
+  pendingUnits: number
   byType: { type: UnitType; count: number; coefficient: number }[]
 }
 
