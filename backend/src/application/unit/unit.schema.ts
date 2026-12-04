@@ -51,7 +51,9 @@ export const unitFields = {
       .nullable(),
   ),
   coefficient: decimal('El coeficiente debe ser un número')
-    .refine((value) => value > 0, 'El coeficiente debe ser mayor a 0')
+    // 0 = still unknown: the unit is registered and the coefficients are
+    // normalized later with the recalculation by area.
+    .refine((value) => value >= 0, 'El coeficiente no puede ser negativo')
     .refine((value) => value <= 100, 'El coeficiente no puede superar el 100%')
     .refine(
       (value) => maxDecimals(value, 6),

@@ -91,7 +91,7 @@ function checkArea(area: number): string | null {
 
 function checkCoefficient(coefficient: number): string | null {
   if (!Number.isFinite(coefficient)) return "El coeficiente debe ser un número"
-  if (coefficient <= 0) return "El coeficiente debe ser mayor a 0"
+  if (coefficient < 0) return "El coeficiente no puede ser negativo"
   if (coefficient > 100) return "El coeficiente no puede superar el 100%"
   if (!hasMaxDecimals(coefficient, 6)) {
     return "El coeficiente admite máximo 6 decimales"
@@ -296,11 +296,14 @@ export async function summary(ctx: MockContext): Promise<UnitSummaryModel> {
   const area = active.reduce((sum, unit) => sum + (unit.area ?? 0), 0)
   const totalArea = Math.round(area * 100) / 100
 
+  const pending = active.filter((unit) => unit.coefficient === 0)
+
   return {
     totalUnits: all.length,
     activeUnits: active.length,
     totalCoefficient: sumCoefficients(active),
     totalArea,
+    pendingUnits: pending.length,
     byType: groups,
   }
 }

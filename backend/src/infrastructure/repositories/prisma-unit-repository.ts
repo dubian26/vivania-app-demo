@@ -158,13 +158,15 @@ export class PrismaUnitRepository implements UnitRepository {
 
   async summary(condominiumId: string): Promise<UnitSummary> {
     const client = this.dbContext.client()
-    const [totalUnits, active, byType] = await Promise.all([
+    const pendingWhere = { condominiumId, active: true, coefficient: 0 }
+    const [totalUnits, active, pendingUnits, byType] = await Promise.all([
       client.units.count({ where: { condominiumId } }),
       client.units.aggregate({
         where: { condominiumId, active: true },
         _count: { _all: true },
         _sum: { coefficient: true, area: true },
       }),
+      client.units.count({ where: pendingWhere }),
       client.units.groupBy({
         by: ['type'],
         where: { condominiumId, active: true },
@@ -179,6 +181,7 @@ export class PrismaUnitRepository implements UnitRepository {
       activeUnits: active._count._all,
       totalCoefficient: toCoefficient(active._sum.coefficient),
       totalArea: Number(active._sum.area ?? 0),
+      pendingUnits,
       byType: byType.map((group) => ({
         type: group.type,
         count: group._count._all,

@@ -107,4 +107,26 @@ describe('CreateUnitHandler', () => {
       2.735849,
     )
   })
+
+  it('accepts coefficient 0 even when the total is already 100%', async () => {
+    const { handler, run, repository, allowed } = setup()
+    repository.sumCoefficients.mockResolvedValue(100)
+
+    await run(allowed, () =>
+      handler.handle(new CreateUnitCommand({ ...input, coefficient: 0 })),
+    )
+
+    expect((repository.insert.mock.calls[0] as Unit[])[0].coefficient).toBe(0)
+  })
+
+  it('rejects a negative coefficient', async () => {
+    const { handler, run, repository, allowed } = setup()
+
+    await expect(
+      run(allowed, () =>
+        handler.handle(new CreateUnitCommand({ ...input, coefficient: -1 })),
+      ),
+    ).rejects.toBeDefined()
+    expect(repository.insert).not.toHaveBeenCalled()
+  })
 })
