@@ -1,0 +1,90 @@
+# Plan de requerimientos — Vivania
+
+Plan maestro del producto: una plataforma multitenant para administrar
+copropiedades (propiedad horizontal en Colombia, Ley 675 de 2001). El primer
+módulo de negocio es el de **asambleas presenciales** con quórum por
+coeficiente, control de presencia y votación desde el celular.
+
+Este documento es la fuente de verdad de la planeación. Cada fase tiene su
+propio archivo con los requisitos numerados; aquí se lleva el tablero de
+avance.
+
+- Última actualización: 2026-12-05
+- Rama principal: `main`
+
+## Cómo usar este plan
+
+1. Cada requisito tiene un identificador `F<fase>-<número>` (por ejemplo
+   `F2-04`). Úsalo en commits, PRs y conversaciones.
+2. Al terminar trabajo que avance un requisito:
+   - cambia su estado en el archivo de la fase y añade la evidencia (PR o
+     commit);
+   - actualiza el conteo de la fase en el tablero de abajo;
+   - añade una línea a la [bitácora](#bitácora).
+3. Una decisión nueva de alcance o de negocio va primero a
+   [decisiones.md](decisiones.md) con su número `D-xxx`, y el requisito
+   afectado la referencia.
+4. Los requisitos no se borran: si se descartan o se aplazan quedan con el
+   estado correspondiente y el motivo.
+5. Cuando una fase empiece a construirse, su diseño detallado puede vivir en
+   `openspec/changes/` (flujo spec-driven que ya existe en el repo); el
+   archivo de la fase enlaza el cambio.
+
+### Estados
+
+| Estado | Significado |
+|---|---|
+| ✅ Hecho | Implementado en backend, frontend y modo demo, y probado |
+| 🟡 Parcial | Implementado en parte; la nota dice qué falta |
+| 🔄 En curso | Se está construyendo |
+| ⬜ Pendiente | Aún no empieza |
+| ⏸️ Aplazado | Fuera del alcance actual por una decisión explícita |
+| ❌ Descartado | No se hará; queda el motivo |
+
+## Tablero de fases
+
+| Fase | Objetivo | Estado | Requisitos |
+|---|---|---|---|
+| [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | 🟡 Casi completa | 12 ✅ · 1 🟡 · 1 ⬜ |
+| [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | 🟡 Casi completa | 12 ✅ · 2 🟡 · 2 ⬜ · 1 ⏸️ |
+| [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | ⬜ Siguiente | 12 ⬜ |
+| [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ⬜ Pendiente | 14 ⬜ |
+| [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
+| [5 — Ampliaciones](fase-5-ampliaciones.md) | Funcionalidades posteriores al MVP | ⬜ Pendiente | 10 ⬜ |
+
+Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
+
+## Marco del producto
+
+| Tema | Definición | Decisión |
+|---|---|---|
+| Marco legal | Colombia, Ley 675 de 2001 | [D-001](decisiones.md#d-001) |
+| Quórum y votos | Por coeficiente de copropiedad (configurable por copropiedad) | [D-001](decisiones.md#d-001) |
+| Plataforma | Multitenant: muchas copropiedades en una instalación | [D-002](decisiones.md#d-002) |
+| MVP de asambleas | Solo presencial; virtual o mixta después | [D-003](decisiones.md#d-003) |
+| Control de presencia | Mesa de registro con QR personal + QR dinámico en la sala | [D-004](decisiones.md#d-004) |
+| Voto asistido | Fuera del alcance | [D-006](decisiones.md#d-006) |
+| Aplicación móvil | Web responsive primero (PWA en la Fase 2); sin app nativa por ahora | [D-008](decisiones.md#d-008) |
+| Acceso de residentes | Solo por membresía otorgada por la administración | [D-011](decisiones.md#d-011) |
+
+## Próximos pasos
+
+1. Cerrar los pendientes de las Fases 0 y 1 (ver cada archivo).
+2. Diseñar la Fase 2 en detalle: modelo de asamblea, orden del día, poderes
+   y padrón. Abrir el cambio en `openspec/changes/`.
+
+## Bitácora
+
+| Fecha | Avance | Referencia |
+|---|---|---|
+| 2026-11-28 | Lluvia de ideas del módulo de asambleas y plan por fases; decisiones D-001 a D-009 | Conversación de planeación |
+| 2026-11-29 | Fases 0 y 1: copropiedades multitenant, membresías, unidades, residentes, importación CSV y reglamento | PR #1 |
+| 2026-11-30 | Estilo: 80 columnas y una operación por línea; regla `max-len` | `7fb13be` |
+| 2026-11-30 | Modo demo: endpoints de usuarios, roles y permisos; gesto táctil para cargar más | PR #2 |
+| 2026-11-30 | Permisos exigidos en consultas de usuarios y roles | PR #3 |
+| 2026-12-01 | Modo demo: lecturas unificadas, seed ampliado y persistencia en Upstash Redis (D-010) | PR #4, PR #5 |
+| 2026-12-02 | Indicadores de carga al filtrar, guardar y navegar | PR #6 |
+| 2026-12-03 | Coeficientes sugeridos por área (art. 27) | PR #7 |
+| 2026-12-04 | Coeficiente 0 como unidad pendiente (D-012) | PR #8 |
+| 2026-12-04 | Acceso de residentes por membresía, sin rol por defecto; bloqueo de usuarios inactivos (D-011) | PR #9 |
+| 2026-12-05 | Plan registrado en `docs/plan/` | Este documento |

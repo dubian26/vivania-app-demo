@@ -1,0 +1,190 @@
+# Registro de decisiones
+
+Decisiones de alcance, negocio y arquitectura que guían el plan. Cada una
+tiene un número fijo; si una decisión cambia, no se borra: se marca como
+reemplazada y se añade la nueva.
+
+Volver al [plan](README.md).
+
+## D-001
+
+**Marco legal: Colombia, Ley 675 de 2001** · 2026-11-28 · Vigente
+
+- Quórum general: más de la mitad de los coeficientes (art. 45),
+  configurable por copropiedad.
+- Mayoría calificada del 70 % para las decisiones del art. 46.
+- Votos ponderados por coeficiente de copropiedad; la base de votación
+  (coeficiente o una unidad un voto) es configurable porque la sentencia
+  C-522 de 2002 afecta a las copropiedades residenciales.
+- Continuidad del quórum (art. 42) y segunda convocatoria (art. 41) se
+  contemplan en las Fases 3 y 4.
+
+Requisitos: F1-11, F3-04, F3-09, F4-05.
+
+## D-002
+
+**Plataforma multitenant** · 2026-11-28 · Vigente
+
+- Una sola base de datos con columna `condominiumId` en las tablas del
+  negocio; los repositorios filtran siempre por la copropiedad activa.
+- La copropiedad activa viaja en el token y el backend la revalida en cada
+  petición contra la membresía vigente.
+- Dos alcances de rol: de plataforma (equipo de Vivania) y de copropiedad
+  (otorgados por membresía).
+
+Requisitos: toda la Fase 0.
+
+## D-003
+
+**MVP de asambleas solo presencial** · 2026-11-28 · Vigente
+
+La modalidad mixta o virtual se evalúa después del MVP.
+
+Requisitos: F5-08.
+
+## D-004
+
+**Control de presencia combinado** · 2026-11-28 · Vigente
+
+- Entrada: un operador de mesa escanea el QR personal del asistente (no un
+  QR fijo en la puerta, que se puede fotografiar y reenviar).
+- Durante la reunión: QR dinámico proyectado en la sala que el asistente
+  escanea desde su celular para reconfirmar presencia.
+- Salida: registro de retiro (escaneo o botón "Me retiro").
+
+Requisitos: F2-10, F3-01 a F3-03, F3-05, F3-06.
+
+## D-005
+
+**Parámetros de la verificación de presencia** · 2026-11-28 · Vigente
+
+Adoptados con las recomendaciones de la planeación:
+
+- La verificación se lanza automáticamente al abrir cada votación.
+- El QR rota cada ~20 segundos; cada verificación queda abierta 2 minutos.
+- Quien no confirma pasa a "Ausente": sale del quórum y no vota hasta la
+  siguiente verificación.
+- Una confirmación por persona y verificación, solo desde el dispositivo con
+  el que hizo check-in.
+- Puede haber varios operadores de mesa a la vez.
+
+Requisitos: F3-06, F3-07.
+
+## D-006
+
+**Voto asistido fuera del alcance** · 2026-11-28 · Vigente
+
+Cada asistente vota desde su propio celular con la app y su sesión. No hay
+operador que vote en nombre de otro.
+
+## D-007
+
+**Check-in manual solo como respaldo** · 2026-11-28 · Vigente
+
+La búsqueda por cédula o unidad en la mesa existe para quien tiene la app
+pero no le carga el QR personal. Queda registrado quién lo hizo.
+
+Requisitos: F3-02.
+
+## D-008
+
+**Web responsive, sin app nativa por ahora** · 2026-11-28 · Vigente
+
+Toda la interfaz debe funcionar en celular. La instalación como PWA (cámara
+para leer QR, notificaciones) se aborda en la Fase 2; no se publicará en
+tiendas en el MVP.
+
+Requisitos: F2-12, T-03.
+
+## D-009
+
+**Fase 0 antes de la Fase 1** · 2026-11-28 · Vigente
+
+Unidades y reglamento dependen de la copropiedad activa; se construyó
+primero la base multitenant para no rehacer la seguridad después.
+
+## D-010
+
+**Persistencia del modo demo** · 2026-11-28, actualizada 2026-12-01 ·
+Vigente (reemplaza la versión inicial)
+
+- 2026-11-28: estado en memoria, aceptando reinicios en Vercel.
+- 2026-12-01: en Vercel hay varias instancias simultáneas y la memoria no
+  puede ser consistente; el estado del modo demo se guarda en Upstash Redis.
+  En local, sin variables de Redis, sigue en memoria.
+
+Requisitos: T-02.
+
+## D-011
+
+**Acceso de residentes solo por membresía** · 2026-12-04 · Vigente
+
+- No existe rol de plataforma por defecto (se eliminó "Cliente"); solo el
+  equipo de Vivania tiene rol de plataforma.
+- Propietarios y residentes obtienen acceso únicamente con una membresía
+  otorgada por la administración (miembros o personas de la unidad).
+- El registro libre está permitido, pero la cuenta queda pendiente hasta
+  que la administración vincule el correo.
+- Un usuario inactivo no puede iniciar sesión ni conservar una sesión.
+- Una futura solicitud de ingreso por código debe terminar en una membresía
+  aprobada por un administrador (no se construye por ahora).
+
+Requisitos: F0-12, F0-13, F1-07.
+
+## D-012
+
+**Coeficientes: sugerencia por área y valor 0 pendiente** · 2026-12-03 ·
+Vigente
+
+- El coeficiente puede sugerirse según el área privada (art. 27), por
+  unidad o recalculando toda la copropiedad; el redondeo por mayor residuo
+  deja la suma en 100 % exacto.
+- Una unidad activa puede quedar en 0 % mientras se registran las demás; el
+  resumen la marca como pendiente.
+
+Requisitos: F1-02, F1-03.
+
+## D-013
+
+**Bajas lógicas** · 2026-11-28 · Vigente
+
+Copropiedades y unidades se inactivan en lugar de borrarse, para conservar
+historial y evidencia. Se reactivan desde la edición.
+
+## D-014
+
+**Importación de unidades por CSV** · 2026-11-28 · Vigente
+
+Se acepta CSV guardado desde Excel (punto y coma y coma decimal). La lectura
+directa de `.xlsx` queda aplazada para no añadir dependencias.
+
+Requisitos: F1-04, F1-05.
+
+## D-015
+
+**Valores por defecto del reglamento** · 2026-11-28 · Vigente
+
+Quórum 50 % (se exige superarlo), mayoría calificada 70 %, poderes sin
+límite y morosos con derecho a voto. Restringir el voto a morosos muestra
+una advertencia jurídica.
+
+Requisitos: F1-11.
+
+## D-016
+
+**Validación "tenant first"** · 2026-11-28 · Vigente
+
+En los casos de uso de una copropiedad, primero se exige la copropiedad
+activa y después el permiso, porque los permisos dependen del rol de la
+membresía.
+
+Requisitos: T-01.
+
+## D-017
+
+**Convenciones de código** · 2026-11-30 · Vigente
+
+Líneas de máximo 80 columnas, una operación por línea y clases de Tailwind
+largas divididas con `cn()`. Detalle en `AGENTS.md`.
+
+Requisitos: T-06.
