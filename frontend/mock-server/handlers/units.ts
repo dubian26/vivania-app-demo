@@ -5,6 +5,8 @@ import type { Result } from "@/models/result"
 import {
   UNIT_TYPES,
   type CoefficientProposal,
+  type MyUnitModel,
+  type MyUnitsModel,
   type RecalculateCoefficientsResult,
   type ResidentRelation,
   type UnitImportResult,
@@ -29,7 +31,7 @@ import {
   type MockUnit,
   type MockUnitResident,
 } from "../seed"
-import { db, findMembership, findUserById } from "../store"
+import { db, findCondominiumById, findMembership, findUserById } from "../store"
 import {
   containsTerm,
   hasMaxDecimals,
@@ -231,7 +233,9 @@ function unitMatches(unit: UnitModel, term: string | undefined) {
   return unit.residents.some((resident) => residentMatches(resident, term))
 }
 
-function compareUnits(a: UnitModel, b: UnitModel) {
+type Sortable = Pick<UnitModel, "tower" | "number">
+
+function compareUnits(a: Sortable, b: Sortable) {
   const byTower = a.tower.localeCompare(b.tower, "es")
   if (byTower !== 0) return byTower
   return a.number.localeCompare(b.number, "es", { numeric: true })
@@ -273,6 +277,76 @@ export async function search(ctx: MockContext): Promise<Result<UnitModel>> {
   const sorted = matching.sort(compareUnits)
 
   return paginate(sorted, page)
+}
+
+// A link counts while it has no end date or the end date has not passed.
+function isCurrent(resident: MockUnitResident, today: string) {
+  if (!resident.endDate) return true
+  const endDay = resident.endDate.slice(0, 10)
+  return endDay >= today
+}
+
+function toMyUnit(
+  unit: MockUnit,
+  userId: string,
+  today: string
+): MyUnitModel | null {
+  const residents = residentsOf(unit.id)
+  const current = residents.filter((r) => isCurrent(r, today))
+  const mine = current.find((r) => r.userId === userId)
+  if (!mine) return null
+
+  const others = current.filter((r) => r.userId !== userId)
+  const summaries = others.map(toResidentSummary)
+  return {
+    id: unit.id,
+    type: unit.type,
+    tower: unit.tower,
+    number: unit.number,
+    area: unit.area,
+    coefficient: unit.coefficient,
+    relation: mine.relation,
+    startDate: mine.startDate,
+    others: summaries.map((other) => ({
+      fullName: other.fullName,
+      relation: other.relation,
+    })),
+  }
+}
+
+// GET /units/mine (F1-14): units linked to the current user, whatever the
+// membership role.
+export async function mine(ctx: MockContext): Promise<MyUnitsModel> {
+  const context = await requireContext(ctx)
+  const condominiumId = scoped(context, "/mis-unidades/acceso")
+  const condominium = findCondominiumById(condominiumId)
+  if (!condominium) throw Errors.condominiumNotExists()
+
+  const now = new Date()
+  const today = now.toISOString().slice(0, 10)
+  const units = unitsOf(condominiumId)
+  const active = units.filter((unit) => unit.active)
+  const sorted = active.sort(compareUnits)
+  const userId = context.user.id
+  const mapped = sorted.map((unit) => toMyUnit(unit, userId, today))
+  const linked = mapped.filter((unit): unit is MyUnitModel => unit !== null)
+
+  const owned = linked.filter((unit) => unit.relation === "OWNER")
+  const { rules, ...info } = condominium
+  return {
+    condominium: {
+      id: info.id,
+      name: info.name,
+      taxId: info.taxId,
+      address: info.address,
+      city: info.city,
+      phone: info.phone,
+      email: info.email,
+    },
+    rules,
+    units: linked,
+    ownedCoefficient: sumCoefficients(owned),
+  }
 }
 
 // GET /units/summary

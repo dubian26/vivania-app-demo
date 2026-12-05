@@ -11,12 +11,15 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 2
+export const MOCK_SEED_VERSION = 3
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
 export const ROLE_OWNER_ID = "a0000000-0000-4000-8000-000000000004"
 export const ROLE_RESIDENT_ID = "a0000000-0000-4000-8000-000000000005"
+// F1-13: assembly roles (migration 20261205200000_assembly_roles_my_units).
+export const ROLE_DESK_OPERATOR_ID = "a0000000-0000-4000-8000-000000000006"
+export const ROLE_MODERATOR_ID = "a0000000-0000-4000-8000-000000000007"
 
 export const CONDO_ALMENDROS_ID = "d0000000-0000-4000-8000-000000000001"
 export const CONDO_TORRE_ID = "d0000000-0000-4000-8000-000000000002"
@@ -70,6 +73,23 @@ export const seedRoles = (): RoleModel[] => {
       id: ROLE_RESIDENT_ID,
       name: "Residente",
       description: "Arrendatario o residente de una unidad privada",
+      scope: "CONDOMINIUM",
+      createdAt: ts,
+      updatedAt: ts,
+    },
+    {
+      id: ROLE_DESK_OPERATOR_ID,
+      name: "Operador de mesa",
+      description:
+        "Registra la asistencia en la mesa de la asamblea (QR personal)",
+      scope: "CONDOMINIUM",
+      createdAt: ts,
+      updatedAt: ts,
+    },
+    {
+      id: ROLE_MODERATOR_ID,
+      name: "Moderador",
+      description: "Conduce la asamblea: orden del día, votaciones y quórum",
       scope: "CONDOMINIUM",
       createdAt: ts,
       updatedAt: ts,
@@ -290,15 +310,21 @@ export const seedPermissions = (): PermissionModel[] => [
     15,
     "0007"
   ),
+  perm("0009", "/mis-unidades", "Mis unidades", "MENU", "House", 0, "0006"),
+  perm("0901", "/mis-unidades/acceso", "Acceso", "ACTION", "LogIn", 1, "0009"),
   perm("0801", "/reglamento/acceso", "Acceso", "ACTION", "LogIn", 1, "0008"),
   perm("0802", "/reglamento/editar", "Editar", "ACTION", "Edit", 5, "0008"),
 ]
 
-const DASHBOARD = [P + "0002", P + "0201"]
+const ids = (suffixes: string[]) => suffixes.map((suffix) => P + suffix)
+
+const DASHBOARD = ids(["0002", "0201"])
+// F1-14: every condominium role sees "Mis unidades" (Copropiedad menu).
+const MY_UNITS = ids(["0006", "0009", "0901"])
+const MEMBER = [...DASHBOARD, ...MY_UNITS]
 const CONDO_ADMIN = [
-  ...DASHBOARD,
-  ...[
-    "0006",
+  ...MEMBER,
+  ...ids([
     "0007",
     "0008",
     "0701",
@@ -309,17 +335,23 @@ const CONDO_ADMIN = [
     "0706",
     "0801",
     "0802",
-  ].map((suffix) => P + suffix),
+  ]),
 ]
+// F1-13: read-only units for the registration desk; the moderator also
+// reads the rules. Assembly permissions arrive with Phases 2/3.
+const DESK_OPERATOR = [...MEMBER, ...ids(["0007", "0701"])]
+const MODERATOR = [...DESK_OPERATOR, ...ids(["0008", "0801"])]
 
 // roleId -> permission ids. Admin gets everything; Propietario and Residente
-// only Dashboard; the condominium admin gets the Copropiedad menu.
+// Dashboard and Mis unidades; the condominium admin the Copropiedad menu.
 export const seedRolePermissions = (permissions: PermissionModel[]) =>
   new Map<string, Set<string>>([
     [ROLE_ADMIN_ID, new Set(permissions.map((p) => p.id))],
     [ROLE_CONDO_ADMIN_ID, new Set(CONDO_ADMIN)],
-    [ROLE_OWNER_ID, new Set(DASHBOARD)],
-    [ROLE_RESIDENT_ID, new Set(DASHBOARD)],
+    [ROLE_OWNER_ID, new Set(MEMBER)],
+    [ROLE_RESIDENT_ID, new Set(MEMBER)],
+    [ROLE_DESK_OPERATOR_ID, new Set(DESK_OPERATOR)],
+    [ROLE_MODERATOR_ID, new Set(MODERATOR)],
   ])
 
 // ---------------------------------------------------------------------------
@@ -498,14 +530,16 @@ export const seedMemberships = (): MockMembership[] => {
     membership(9, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
     membership(10, CONDO_ALMENDROS_ID, ROLE_RESIDENT_ID),
     membership(11, CONDO_ALMENDROS_ID, ROLE_RESIDENT_ID),
-    membership(12, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
+    // Natalia owns 2-304 and moderates the assemblies (F1-13).
+    membership(12, CONDO_ALMENDROS_ID, ROLE_MODERATOR_ID),
     membership(13, CONDO_TORRE_ID, ROLE_OWNER_ID),
     membership(14, CONDO_TORRE_ID, ROLE_OWNER_ID),
     membership(15, CONDO_TORRE_ID, ROLE_RESIDENT_ID),
     // Isabella owns in both condominiums (switcher as an owner).
     membership(16, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
     membership(16, CONDO_TORRE_ID, ROLE_OWNER_ID),
-    membership(17, CONDO_ALMENDROS_ID, ROLE_OWNER_ID),
+    // Diego owns 1-502 and runs the registration desk (F1-13).
+    membership(17, CONDO_ALMENDROS_ID, ROLE_DESK_OPERATOR_ID),
   ]
 }
 

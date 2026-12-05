@@ -1,5 +1,5 @@
 import { SearchModel } from '@/base/models/search-model'
-import { Unit, UnitType } from './unit'
+import { ResidentRelation, Unit, UnitType } from './unit'
 import { UnitResident, UnitResidentDetail } from './unit-resident'
 
 export interface UnitSearchModel extends SearchModel {
@@ -15,6 +15,26 @@ export interface UnitSummary {
   /** Active units with coefficient 0 (pending the recalculation). */
   pendingUnits: number
   byType: { type: UnitType; count: number; coefficient: number }[]
+}
+
+/** Person who shares a unit with the current user (names only). */
+export interface UnitNeighbor {
+  fullName: string
+  relation: ResidentRelation
+}
+
+/** Unit linked to the current user, with the relation they hold in it. */
+export interface MyUnit {
+  id: string
+  type: UnitType
+  tower: string
+  number: string
+  area: number | null
+  coefficient: number
+  relation: ResidentRelation
+  startDate: Date | null
+  /** Other people linked to the unit (current links only). */
+  others: UnitNeighbor[]
 }
 
 /** Every method is scoped by condominiumId (tenant isolation). */
@@ -38,6 +58,12 @@ export abstract class UnitRepository {
   abstract summary(condominiumId: string): Promise<UnitSummary>
   abstract insert(unit: Unit): Promise<void>
   abstract update(unit: Unit): Promise<void>
+
+  /**
+   * Active units of the condominium where the user has a current link
+   * (no end date, or an end date that has not passed).
+   */
+  abstract listByUser(condominiumId: string, userId: string): Promise<MyUnit[]>
 
   abstract listResidents(unitId: string): Promise<UnitResidentDetail[]>
   abstract findResident(

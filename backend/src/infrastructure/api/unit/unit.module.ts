@@ -1,6 +1,7 @@
 import { AddResidentHandler } from '@/application/unit/add-resident.handler'
 import { CreateUnitHandler } from '@/application/unit/create-unit.handler'
 import { DeactivateUnitHandler } from '@/application/unit/deactivate-unit.handler'
+import { GetMyUnitsHandler } from '@/application/unit/get-my-units.handler'
 import { GetCoefficientProposalHandler } from '@/application/unit/get-coefficient-proposal.handler'
 import { GetUnitsSummaryHandler } from '@/application/unit/get-units-summary.handler'
 import { ImportUnitsHandler } from '@/application/unit/import-units.handler'
@@ -17,6 +18,7 @@ import { UnitController } from './unit.controller'
   providers: [
     SearchUnitsHandler,
     GetUnitsSummaryHandler,
+    GetMyUnitsHandler,
     CreateUnitHandler,
     UpdateUnitHandler,
     DeactivateUnitHandler,

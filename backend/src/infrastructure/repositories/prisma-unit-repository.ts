@@ -2,6 +2,7 @@ import { Injectable } from '@/base/util/injectable'
 import { roundCoefficient, Unit } from '@/domain/unit/unit'
 import { UnitResident, UnitResidentDetail } from '@/domain/unit/unit-resident'
 import {
+  MyUnit,
   UnitRepository,
   UnitSearchModel,
   UnitSummary,
@@ -51,6 +52,13 @@ const toDomain = (record: Units | UnitWithResidents) =>
         }))
       : [],
   )
+
+/** Midnight (UTC) of today: end dates are stored as @db.Date. */
+const startOfToday = () => {
+  const now = new Date()
+  const day = now.toISOString().slice(0, 10)
+  return new Date(day)
+}
 
 const toRecord = (unit: Unit) => {
   const props = unit.toDB()
@@ -197,6 +205,48 @@ export class PrismaUnitRepository implements UnitRepository {
   async update(unit: Unit): Promise<void> {
     const { id, ...data } = toRecord(unit)
     await this.dbContext.client().units.update({ where: { id }, data })
+  }
+
+  async listByUser(condominiumId: string, userId: string): Promise<MyUnit[]> {
+    const today = startOfToday()
+    const current: Prisma.UnitResidentsWhereInput = {
+      OR: [{ endDate: null }, { endDate: { gte: today } }],
+    }
+    const records = await this.dbContext.client().units.findMany({
+      where: {
+        condominiumId,
+        active: true,
+        residents: { some: { userId, ...current } },
+      },
+      include: {
+        residents: {
+          where: current,
+          include: { user: { select: { firstName: true, lastName: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+      orderBy: [{ tower: 'asc' }, { number: 'asc' }, { id: 'asc' }],
+    })
+
+    return records.map((record) => {
+      const mine = record.residents.find((r) => r.userId === userId)
+      const others = record.residents.filter((r) => r.userId !== userId)
+      const props = toProps(record)
+      return {
+        id: props.id,
+        type: props.type,
+        tower: props.tower,
+        number: props.number,
+        area: props.area,
+        coefficient: props.coefficient,
+        relation: mine!.relation,
+        startDate: mine!.startDate,
+        others: others.map((other) => ({
+          fullName: `${other.user.firstName} ${other.user.lastName}`,
+          relation: other.relation,
+        })),
+      }
+    })
   }
 
   async listResidents(unitId: string): Promise<UnitResidentDetail[]> {

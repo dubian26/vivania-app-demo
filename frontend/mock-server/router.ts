@@ -83,6 +83,7 @@ define(
 
 define("GET", "/units/search", units.search)
 define("GET", "/units/summary", units.summary)
+define("GET", "/units/mine", units.mine)
 define("GET", "/units/coefficients/proposal", units.coefficientProposal)
 define("POST", "/units/coefficients/recalculate", units.recalculateCoefficients)
 define("POST", "/units/import", units.importUnits)
