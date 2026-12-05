@@ -6,7 +6,10 @@ export const updateUserSchema = z.object({
   firstName: firstNameCheck().optional(),
   lastName: lastNameCheck().optional(),
   active: z.boolean({ message: 'El campo active debe ser un booleano.' }).optional(),
-  roleId: z.uuid({ message: 'El roleId debe ser un UUID válido.' }).optional(),
+  roleId: z
+    .uuid({ message: 'El roleId debe ser un UUID válido.' })
+    .nullable()
+    .optional(),
 }).refine(
   data => data.firstName !== undefined ||
     data.lastName !== undefined ||

@@ -6,7 +6,8 @@ export interface UserModel {
   email: string
   firstName: string
   lastName: string
-  roleId: string
+  // Platform role; null for residents/owners (access via memberships).
+  roleId: string | null
   active: boolean
   emailVerified: boolean
   createdAt: string
@@ -25,7 +26,7 @@ export interface UserCreateRequest {
   email: string
   firstName: string
   lastName: string
-  roleId?: string
+  roleId?: string | null
 }
 
 export interface UserUpdateProfileRequest {
@@ -39,7 +40,8 @@ export interface UserUpdateRequest {
   firstName?: string
   lastName?: string
   active?: boolean
-  roleId?: string
+  // null removes the platform role.
+  roleId?: string | null
 }
 
 export type VerifyPurpose = "REGISTRO" | "RECUPERACION" | "ALTA_ADMIN"

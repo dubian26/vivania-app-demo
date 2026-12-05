@@ -1,6 +1,7 @@
 import { AddResidentCommand } from '@/application/unit/add-resident.command'
 import { AddResidentHandler } from '@/application/unit/add-resident.handler'
 import type { UserInvitationService } from '@/application/user/user-invitation.service'
+import type { CondominiumRepository } from '@/domain/condominium/condominium-repository'
 import { Membership } from '@/domain/membership/membership'
 import type { MembershipRepository } from '@/domain/membership/membership-repository'
 import { Role } from '@/domain/role/role'
@@ -51,6 +52,10 @@ describe('AddResidentHandler', () => {
         invited: true,
         emailSent: true,
       }),
+      notifyAdded: jest.fn().mockResolvedValue(true),
+    }
+    const condominiumRepo = {
+      findById: jest.fn().mockResolvedValue({ name: 'Los Almendros' }),
     }
     const handler = new AddResidentHandler(
       ctx.validator,
@@ -59,6 +64,7 @@ describe('AddResidentHandler', () => {
       membershipRepo as unknown as MembershipRepository,
       roleRepo as unknown as RoleRepository,
       invitation as unknown as UserInvitationService,
+      condominiumRepo as unknown as CondominiumRepository,
     )
     const allowed = {
       permissions: [permission('/unidades/residentes')],
@@ -107,6 +113,44 @@ describe('AddResidentHandler', () => {
 
     expect(membershipRepo.insert).not.toHaveBeenCalled()
     expect(membership.active).toBe(true)
+  })
+
+  it('notifies an existing account that enters the condominium', async () => {
+    const { handler, run, invitation, allowed } = setup()
+    const existing = { id: 'user-2', email: 'ya@example.com' }
+    invitation.findOrInvite.mockResolvedValue({
+      user: existing,
+      invited: false,
+      emailSent: false,
+    })
+
+    await run(allowed, () => handler.handle(new AddResidentCommand(input)))
+
+    expect(invitation.notifyAdded).toHaveBeenCalledWith(
+      existing,
+      'Los Almendros',
+    )
+  })
+
+  it('does not notify when the person already had access', async () => {
+    const { handler, run, invitation, membershipRepo, allowed } = setup()
+    invitation.findOrInvite.mockResolvedValue({
+      user: { id: 'user-2' },
+      invited: false,
+      emailSent: false,
+    })
+    membershipRepo.findByUserAndCondominium.mockResolvedValue(
+      Membership.create({
+        id: 'm-1',
+        userId: 'user-2',
+        condominiumId: 'condo-1',
+        roleId: 'role-x',
+      }),
+    )
+
+    await run(allowed, () => handler.handle(new AddResidentCommand(input)))
+
+    expect(invitation.notifyAdded).not.toHaveBeenCalled()
   })
 
   it('does not reach units of another condominium', async () => {

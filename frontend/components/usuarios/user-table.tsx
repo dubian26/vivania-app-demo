@@ -144,9 +144,9 @@ export function UserTable({ initialUsers, initialTotalRows, search }: Props) {
                       <Badge
                         variant="outline"
                         className="h-5 max-w-28 px-1.5 text-xs font-medium text-muted-foreground"
-                        title={user.roleName}
+                        title={roleLabel(user)}
                       >
-                        <span className="truncate">{user.roleName}</span>
+                        <span className="truncate">{roleLabel(user)}</span>
                       </Badge>
                       <UserStatus active={user.active} />
                       <span className="text-xs leading-4 text-muted-foreground">
@@ -162,9 +162,9 @@ export function UserTable({ initialUsers, initialTotalRows, search }: Props) {
                   <TableCell className="hidden min-w-0 lg:table-cell">
                     <span
                       className="block truncate text-sm"
-                      title={user.roleName}
+                      title={roleLabel(user)}
                     >
-                      {user.roleName}
+                      {roleLabel(user)}
                     </span>
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
@@ -212,4 +212,9 @@ function UserStatus({ active }: { active: boolean }) {
       {active ? "Activo" : "Inactivo"}
     </Badge>
   )
+}
+
+// Residents and owners have no platform role (access via memberships).
+function roleLabel(user: UserModel) {
+  return user.roleName ?? "Sin rol"
 }

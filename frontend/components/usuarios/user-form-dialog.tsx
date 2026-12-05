@@ -34,6 +34,15 @@ const CREATE_DESCRIPTION =
   "Define un nuevo usuario. Quedará inactivo hasta que confirme su " +
   "correo y elija una contraseña."
 
+// Select value for "no platform role" (residents and owners get access
+// through condominium memberships, not through a platform role).
+const NO_ROLE = "__none__"
+const NO_ROLE_LABEL = "Sin rol de plataforma"
+
+const ROLE_HINT =
+  "Solo para el equipo de la plataforma. Propietarios y residentes no " +
+  "necesitan rol: su acceso lo da la membresía en la copropiedad."
+
 interface Props {
   open: boolean
   user?: UserModel | null
@@ -70,7 +79,7 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
   const [roles, setRoles] = useState<RoleModel[]>([])
   const [loadingRoles, setLoadingRoles] = useState(false)
   const [email, setEmail] = useState(user?.email ?? "")
-  const [roleId, setRoleId] = useState(user?.roleId ?? "")
+  const [roleId, setRoleId] = useState(user?.roleId ?? NO_ROLE)
   const [firstName, setFirstName] = useState(user?.firstName ?? "")
   const [lastName, setLastName] = useState(user?.lastName ?? "")
   const [active, setActive] = useState(user?.active ?? false)
@@ -84,9 +93,6 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
         const result = await run(createRoleRepo().listAll("PLATFORM"))
         if (!cancelled && result) {
           setRoles(result)
-          if (!isEdit && result.length > 0) {
-            setRoleId((currentRoleId) => currentRoleId || result[0].id)
-          }
         }
       } finally {
         if (!cancelled) setLoadingRoles(false)
@@ -98,19 +104,22 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
     return () => {
       cancelled = true
     }
-  }, [run, isEdit])
+  }, [run])
 
   const trimmedFirstName = firstName.trim()
   const trimmedLastName = lastName.trim()
   const trimmedEmail = email.trim()
 
-  const roleLabel =
-    roles.find((role) => role.id === roleId)?.name ??
-    (user ? (user.roleName ?? roleId) : roleId || "Selecciona un rol")
+  const hasRole = roleId !== NO_ROLE
+  const selectedRoleId = hasRole ? roleId : null
+  const listedRole = roles.find((role) => role.id === roleId)
+  const currentRoleName = user?.roleName ?? "Rol actual"
+  const fallbackLabel = hasRole ? currentRoleName : NO_ROLE_LABEL
+  const roleLabel = listedRole?.name ?? fallbackLabel
 
-  const isCurrentRoleListed = roles.some((role) => role.id === roleId)
+  const isCurrentRoleListed = listedRole !== undefined
   const isDirty = user
-    ? roleId !== user.roleId ||
+    ? selectedRoleId !== user.roleId ||
       active !== user.active ||
       trimmedFirstName !== user.firstName ||
       trimmedLastName !== user.lastName
@@ -127,14 +136,14 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
           id: user.id,
           firstName: trimmedFirstName,
           lastName: trimmedLastName,
-          roleId,
+          roleId: selectedRoleId,
           active,
         })
       : repo.create({
           email: trimmedEmail,
           firstName: trimmedFirstName,
           lastName: trimmedLastName,
-          roleId: roleId || undefined,
+          roleId: selectedRoleId,
         })
 
     const result = await run(request)
@@ -195,7 +204,7 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="user-form-role">Rol</Label>
+          <Label htmlFor="user-form-role">Rol de plataforma</Label>
           <Select
             value={roleId}
             onValueChange={(value) => {
@@ -213,10 +222,9 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {isEdit && !isCurrentRoleListed && roleId !== "" && (
-                <SelectItem value={roleId}>
-                  {user?.roleName ?? "Rol actual"}
-                </SelectItem>
+              <SelectItem value={NO_ROLE}>{NO_ROLE_LABEL}</SelectItem>
+              {isEdit && !isCurrentRoleListed && hasRole && (
+                <SelectItem value={roleId}>{currentRoleName}</SelectItem>
               )}
               {roles.map((role) => (
                 <SelectItem key={role.id} value={role.id}>
@@ -230,6 +238,7 @@ function UserForm({ user, onOpenChange, onSaved }: FormProps) {
               Cargando roles…
             </p>
           )}
+          <p className="text-sm text-muted-foreground">{ROLE_HINT}</p>
         </div>
 
         {isEdit && (

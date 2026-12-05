@@ -23,9 +23,12 @@ export class PrismaUserRepository implements UserRepository {
     return result
   }
 
+  // Case-insensitive: invitations store emails in lower case, while older
+  // accounts may keep the casing the person typed.
   async findByEmail(email: string): Promise<User | null> {
-    const record = await this.dbContext.client().users.findUnique({
-      where: { email },
+    const normalized = email.trim()
+    const record = await this.dbContext.client().users.findFirst({
+      where: { email: { equals: normalized, mode: 'insensitive' } },
       include: { role: { select: { name: true } } },
     })
 

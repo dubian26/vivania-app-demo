@@ -7,7 +7,8 @@ export interface UpdateUserDTO {
   firstName?: string
   lastName?: string
   active?: boolean
-  roleId?: string
+  // Platform role; null/absent for people without one.
+  roleId?: string | null
 }
 
 export class UpdateUserCommand extends Command<IdResult> {

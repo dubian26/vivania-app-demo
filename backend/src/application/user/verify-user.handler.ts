@@ -29,6 +29,13 @@ export class VerifyUserHandler implements RequestHandler<VerifyUserCommand, Veri
     if (input.purpose !== 'RECUPERACION' && user.emailVerified)
       throw UserError.EmailAlreadyVerified()
 
+    // Password recovery signs the user in: never for an account that an
+    // administrator deactivated (verified but inactive). A pending account
+    // is still activated by proving its email.
+    const deactivated = user.emailVerified && !user.active
+    if (input.purpose === 'RECUPERACION' && deactivated)
+      throw UserError.Inactive()
+
     const verifyCode = await this.verifyCodeRepo.findByCode(input.code, input.purpose)
     if (!verifyCode || verifyCode.used) throw VerifyCodeError.InvalidCode()
 
@@ -38,8 +45,12 @@ export class VerifyUserHandler implements RequestHandler<VerifyUserCommand, Veri
     if (new Date() > verifyCode.expiration)
       throw VerifyCodeError.CodeExpired()
 
-    const hashedPassword = input.purpose === 'ALTA_ADMIN' && input.password !== undefined
-      ? await this.passwordHasher.hash(input.password)
+    // Activation and registration set the password together with the code:
+    // a pending account is claimed only by whoever controls the mailbox.
+    const setsPassword =
+      input.purpose !== 'RECUPERACION' && input.password !== undefined
+    const hashedPassword = setsPassword
+      ? await this.passwordHasher.hash(input.password!)
       : undefined
 
     await this.txManager.run(async () => {

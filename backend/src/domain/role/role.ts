@@ -42,7 +42,6 @@ export class Role {
 
   // Constantes y Evaluadores
   public static readonly ADMIN = 'Administrador'
-  public static readonly CLIENTE = 'Cliente'
   public static readonly ADMIN_COPROPIEDAD = 'Administrador de copropiedad'
   public static readonly PROPIETARIO = 'Propietario'
   public static readonly RESIDENTE = 'Residente'

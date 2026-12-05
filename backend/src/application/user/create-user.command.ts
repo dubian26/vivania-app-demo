@@ -7,7 +7,8 @@ export interface CreateUserDTO {
   email: string
   firstName: string
   lastName: string
-  roleId?: string
+  // Platform role; null/absent for people without one.
+  roleId?: string | null
 }
 
 export class CreateUserCommand extends Command<IdResult> {

@@ -30,6 +30,10 @@ export class LoginUserHandler implements RequestHandler<LoginUserQuery, UserInfo
     if (!user.emailVerified)
       throw UserError.EmailNotVerified()
 
+    // Deactivated by an administrator: no new session.
+    if (!user.active)
+      throw UserError.Inactive()
+
     return user.toUserInfo()
   }
 }

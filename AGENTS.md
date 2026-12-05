@@ -17,6 +17,14 @@
 ## Multitenancy (condominiums)
 - The platform is multitenant: every business table hangs from `Condominiums` (copropiedad). Use a shared DB with a `condominiumId` column; repositories for tenant data take `condominiumId` explicitly.
 - Two role scopes (`Roles.scope`): `PLATFORM` roles live on `Users.roleId` (e.g. `Administrador` = platform admin); `CONDOMINIUM` roles (`Administrador de copropiedad`, `Propietario`, `Residente`) are granted per condominium through `Memberships`.
+- `Users.roleId` is optional (nullable): only platform staff have a platform role. Residents and owners have `roleId = null` and get every permission from the membership of the active condominium. There is no default/"Cliente" role (removed in migration `20261205120000_optional_platform_role`). User create/update accept `roleId: null` and reject non-`PLATFORM` roles (`Role.NotPlatform`).
+- Access is granted only by the administration (members dialog or unit residents → `UserInvitationService.findOrInvite`); nobody picks a condominium by themselves. Flows:
+  - Invited first: the account is created pending (unverified, inactive) with an `ALTA_ADMIN` code; `/activar-cuenta` sets the password.
+  - Invited, then signs up from `/signup`: `RegisterUserHandler` does not touch the pending account, only sends a `REGISTRO` code; `verify-email` applies the password sent with the code (`REGISTRO` and `ALTA_ADMIN`), so only the mailbox owner can claim it. Memberships are kept. Verified accounts → `User.AlreadyExists`.
+  - Signs up without invitation: account without memberships; the dashboard shows `PendingMembershipCard`. When the administration later adds the email, `notifyAdded` emails them (add member / add resident, existing accounts only).
+  - Google sign-in activates a pending account (Google proved the email).
+- Inactive users cannot sign in: login/Google → `User.Inactive`; password recovery (resend + verify `RECUPERACION`) is refused for verified-but-inactive accounts (pending ones are still activated by proving the email). `JwtAuthGuard` and `/auth/refresh-token` re-read the user (`CondominiumAccessService.currentUser`): deactivated/deleted → 401 `Auth.UserInactive`, so open sessions end immediately; `request.user` carries the current platform role, not the one in the token.
+- `UserRepository.findByEmail` is case-insensitive; new accounts store the email in lower case.
 - The active condominium travels in the JWT (`UserInfo.condominiumId/condominiumName`). `JwtAuthGuard` re-validates it on every request via `CondominiumAccessService` (membership active + condominium active, or platform admin with `/copropiedades/acceso`) and stores effective permissions (platform role + membership role) and `condominiumId` in `ContextStorage`.
 - In tenant-scoped handlers call `authService.requireCondominiumId()` before `authorizedTo(...)` (permissions depend on the membership role); it throws `Condominium.NotSelected`.
 - Endpoints: `GET /auth/condominiums`, `POST /auth/switch-condominium` (re-issues cookies), `GET /permissions/me` (drives the menu), `/condominiums/*` (CRUD, `:id/members`, `current/rules`), `/units/*` (search, summary, import, residents). Login auto-selects the condominium when the user has exactly one membership.
@@ -37,10 +45,9 @@
 - `backend/docker-compose.local.yml` starts only Postgres. `backend/docker-compose.yml` starts Postgres plus the app container.
 - Production container runs `npx prisma migrate deploy && npm start`, so migrations are part of container startup.
 - Prisma migrations seed required data:
-  - roles: `Administrador`, `Cliente`
+  - roles: `Administrador` (the old `Cliente` role is removed by a later migration)
   - admin user: `root@admin.com`
   - condominium roles with fixed ids (`a0000000-...0003/04/05`) and demo condominiums `Los Almendros` (40 units) and `Torre Central` (16 units); `jose.salazar1@hotmail.com` administers Los Almendros and owns an office in Torre Central (shows the switcher).
-- Registration depends on the seeded `Cliente` role existing; `RegisterUserCommand` looks it up by name.
 - Auth is global by default through `APP_GUARD`; routes are private unless marked with `@Public()`.
 - Current public endpoints are `POST /auth/login` and `POST /auth/register`.
 - JWT auth accepts either `Authorization: Bearer ...` or the `accessToken` cookie.
@@ -83,7 +90,7 @@
   - The Redis keys include `MOCK_SEED_VERSION` (`mock-server/seed.ts`): bump it whenever the seed changes, or deployments keep serving the old snapshot. Store shape changes also need a bump.
   - `frontend/mock-server/`: `router.ts` (route table, same paths as NestJS), `handlers/*`, `store.ts` (in-memory working copy; `exportDb`/`importDb` for snapshots), `seed.ts`, `token.ts` (stateless HMAC tokens in the same `accessToken`/`refreshToken` cookies), `errors.ts` (same `ErrorModel` codes/statuses as `GlobalExceptionFilter`).
   - Implemented so far: all `/auth/*` endpoints (incl. condominiums/switch), `/permissions/*` (catalog, me, role get/save, CRUD), `/roles/*` (list, search, CRUD), `/users` (search, create, `PATCH /users/:id`), `/condominiums/*` and `/units/*`. Tenant/permission checks live in `mock-server/access.ts`. Any other endpoint returns 404 `Mock.NotImplemented`, which makes a Server Component page crash with "This page couldn't load": add the mock handler together with any new page/repository method.
-  - Seed logins (password `Admin*123`, OTP always `123456`): `root@admin.com` (Administrador) and `jose.salazar1@hotmail.com` (Cliente). Demo-only users 4-19 in `mock-server/seed.ts` (not in the backend migrations): `laura.gomez4@gmail.com` (second platform admin), `carlos.ramirez5@gmail.com` (admin of Torre Central only), owners/residents/tenants linked to units, `isabella.torres16@gmail.com` (owner in both condominiums), `paula.jimenez18@gmail.com` (inactive) and `ricardo.lopez19@gmail.com` (pending activation).
+  - Seed logins (password `Admin*123`, OTP always `123456`): `root@admin.com` (Administrador) and `jose.salazar1@hotmail.com` (no platform role). Demo-only users 4-19 in `mock-server/seed.ts` (not in the backend migrations): `laura.gomez4@gmail.com` (second platform admin), `carlos.ramirez5@gmail.com` (admin of Torre Central only), owners/residents/tenants linked to units, `isabella.torres16@gmail.com` (owner in both condominiums), `paula.jimenez18@gmail.com` (inactive) and `ricardo.lopez19@gmail.com` (pending activation).
   - When a backend endpoint changes or a repository gains a method, update the matching mock handler so the contract stays in sync.
 - Commands in `frontend/`:
   - install: `pnpm install`

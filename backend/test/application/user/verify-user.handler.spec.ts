@@ -84,4 +84,53 @@ describe('VerifyUserHandler activation', () => {
     expect(passwordHasher.hash).not.toHaveBeenCalled()
     expect(user.password).toBe('temporary-hash')
   })
+
+  it('applies the signup password with a REGISTRO code', async () => {
+    const { request, user } = setup()
+    const registro = VerifyCode.create({
+      id: 'code-2', userId: user.id, code: '654321', purpose: 'REGISTRO',
+      expiration: new Date(Date.now() + 60_000),
+    })
+
+    const registroHandler = handlerWith(user, registro)
+    await registroHandler.handle(new VerifyUserCommand({
+      ...request.input, code: registro.code, purpose: 'REGISTRO',
+    }))
+
+    expect(user.password).toBe('owner-password-hash')
+    expect(user.active).toBe(true)
+  })
+
+  it('rejects recovery of an account deactivated by an administrator', async () => {
+    const { handler, request, user, codeRepo } = setup()
+    user.verifyEmail()
+    user.setActive(false)
+
+    await expect(handler.handle(new VerifyUserCommand({
+      ...request.input, purpose: 'RECUPERACION', password: undefined,
+    }))).rejects.toMatchObject({ code: 'User.Inactive' })
+    expect(codeRepo.update).not.toHaveBeenCalled()
+  })
 })
+
+function handlerWith(user: User, code: VerifyCode) {
+  const parse = (schema: { parse: (v: unknown) => unknown }, v: unknown) =>
+    schema.parse(v)
+  return new VerifyUserHandler(
+    { parse } as unknown as Validator,
+    {
+      findByEmail: jest.fn().mockResolvedValue(user),
+      update: jest.fn().mockResolvedValue(undefined),
+    } as unknown as UserRepository,
+    {
+      findByCode: jest.fn().mockResolvedValue(code),
+      update: jest.fn().mockResolvedValue(undefined),
+    } as unknown as VerifyCodeRepository,
+    {
+      run: jest.fn(async (work: () => Promise<unknown>) => work()),
+    } as unknown as TxManager,
+    {
+      hash: jest.fn().mockResolvedValue('owner-password-hash'),
+    } as unknown as PasswordHasher,
+  )
+}

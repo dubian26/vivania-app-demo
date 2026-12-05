@@ -3,9 +3,6 @@ import { PasswordHasher } from '@/base/contracts/password-hasher'
 import { TxManager } from '@/base/contracts/tx-manager'
 import { escapeHtml } from '@/base/util/helper'
 import { Injectable } from '@/base/util/injectable'
-import { Role } from '@/domain/role/role'
-import { RoleError } from '@/domain/role/role-error'
-import { RoleRepository } from '@/domain/role/role-repository'
 import { User } from '@/domain/user/user'
 import { UserError } from '@/domain/user/user-error'
 import { UserRepository } from '@/domain/user/user-repository'
@@ -29,10 +26,10 @@ export interface InviteResult {
 }
 
 /**
- * Finds a user by email or, when missing, creates an inactive account with
- * the platform "Cliente" role and emails an activation code (same ALTA_ADMIN
- * flow used by the users admin). Used when linking people to condominiums
- * and units.
+ * Finds a user by email or, when missing, creates an inactive account
+ * without platform role (access comes from the membership being granted)
+ * and emails an activation code (same ALTA_ADMIN flow used by the users
+ * admin). Used when linking people to condominiums and units.
  */
 @Injectable()
 export class UserInvitationService {
@@ -40,7 +37,6 @@ export class UserInvitationService {
 
   constructor(
     private readonly userRepo: UserRepository,
-    private readonly roleRepo: RoleRepository,
     private readonly verifyCodeRepo: VerifyCodeRepository,
     private readonly passwordHasher: PasswordHasher,
     private readonly txManager: TxManager,
@@ -56,9 +52,6 @@ export class UserInvitationService {
     const lastName = person.lastName?.trim()
     if (!firstName || !lastName) throw UserError.NamesRequiredToInvite()
 
-    const role = await this.roleRepo.findByName(Role.CLIENTE)
-    if (!role) throw RoleError.NotExists()
-
     // Never shared: the owner replaces it during activation.
     const hashedPassword = await this.passwordHasher.hash(
       randomBytes(32).toString('hex'),
@@ -69,7 +62,6 @@ export class UserInvitationService {
       password: hashedPassword,
       firstName,
       lastName,
-      roleId: role.id,
     })
 
     const otp = randomInt(100000, 1000000).toString()
@@ -88,6 +80,32 @@ export class UserInvitationService {
 
     const emailSent = await this.sendInvitation(user.email, otp)
     return { user, invited: true, emailSent }
+  }
+
+  /**
+   * Tells a person who already had an account that they can now enter a
+   * condominium (e.g. registered from the login page before being linked).
+   * Best effort: a mail failure does not undo the membership.
+   */
+  async notifyAdded(user: User, condominiumName: string): Promise<boolean> {
+    try {
+      const loginUrl = new URL('/login', process.env.FRONTEND_URL)
+      const href = escapeHtml(loginUrl.toString())
+      const name = escapeHtml(condominiumName)
+
+      const html =
+        `<h1>Ya tienes acceso a ${name}</h1>` +
+        '<p>La administración de la copropiedad te vinculó en Vivania. ' +
+        'Inicia sesión con tu cuenta para ingresar:</p>' +
+        `<p><a href="${href}">Iniciar sesión</a></p>`
+
+      const subject = `Te agregaron a ${condominiumName} en Vivania`
+      await this.emailService.send(user.email, subject, html)
+      return true
+    } catch {
+      this.logger.error('No se pudo enviar el aviso de vinculación.')
+      return false
+    }
   }
 
   private async sendInvitation(email: string, otp: string): Promise<boolean> {

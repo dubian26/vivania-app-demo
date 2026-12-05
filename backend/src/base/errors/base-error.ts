@@ -18,6 +18,16 @@ export class BaseError {
     )
   }
 
+  // The token is valid but the account was deactivated or deleted: the
+  // session ends (401) and the refresh is rejected too.
+  static UserInactive() {
+    return new CustomError(
+      'Tu cuenta está inactiva. Comunícate con la administración.',
+      'token_expired',
+      'Auth.UserInactive',
+    )
+  }
+
   static MissingRefreshToken() {
     return new CustomError(
       'Token de refresco no encontrado.',

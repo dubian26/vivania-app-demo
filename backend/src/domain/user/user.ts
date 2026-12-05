@@ -6,7 +6,8 @@ export interface UserCreate {
   password: string
   firstName: string
   lastName: string
-  roleId: string
+  // Platform role; null for residents/owners (access via memberships).
+  roleId?: string | null
 }
 
 export interface UserProps {
@@ -15,7 +16,7 @@ export interface UserProps {
   password: string
   firstName: string
   lastName: string
-  roleId: string
+  roleId: string | null
   active: boolean
   emailVerified: boolean
   createdAt: Date
@@ -28,7 +29,7 @@ export interface UserResult {
   email: string
   firstName: string
   lastName: string
-  roleId: string
+  roleId: string | null
   active: boolean
   emailVerified: boolean
   createdAt: Date
@@ -44,6 +45,9 @@ export class User {
   get password() { return this.props.password }
   get firstName() { return this.props.firstName }
   get lastName() { return this.props.lastName }
+  // Created by an admin or self-registration but never verified: the
+  // account can still be claimed by whoever proves the email.
+  get pending() { return !this.props.emailVerified }
   get fullName() { return `${this.firstName} ${this.lastName}` }
   get roleId() { return this.props.roleId }
   get active() { return this.props.active }
@@ -59,7 +63,7 @@ export class User {
       password: data.password,
       firstName: data.firstName,
       lastName: data.lastName,
-      roleId: data.roleId,
+      roleId: data.roleId ?? null,
       active: false,
       emailVerified: false,
       createdAt: new Date(),
@@ -133,7 +137,7 @@ export class User {
     this.touch()
   }
 
-  setRole(roleId: string) {
+  setRole(roleId: string | null) {
     this.props.roleId = roleId
     this.touch()
   }

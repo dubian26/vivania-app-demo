@@ -32,6 +32,10 @@ const userRepository = createUserRepo()
 
 type Step = "REGISTER" | "VERIFY"
 
+const SIGNUP_DESCRIPTION =
+  "Completa los campos para registrarte. Si la administración de tu " +
+  "copropiedad ya te agregó, usa el mismo correo para ver tu copropiedad."
+
 export function SignupForm() {
   const router = useRouter()
   const { run, loading } = useAsync()
@@ -93,7 +97,15 @@ export function SignupForm() {
       return
     }
 
-    const verifyPromise = userRepository.verifyEmail({ email, code, purpose: "REGISTRO" })
+    // The password travels with the code: when the email belonged to a
+    // pending account (invited by the administration) it is applied only
+    // once the mailbox owner proves it.
+    const verifyPromise = userRepository.verifyEmail({
+      email,
+      code,
+      purpose: "REGISTRO",
+      password,
+    })
     const result = await run(verifyPromise)
 
     if (result) {
@@ -134,7 +146,7 @@ export function SignupForm() {
             <div className="mb-8">
               <Title>Crear Cuenta</Title>
               <p className="text-sm text-muted-foreground">
-                Completa los campos para registrarte y comenzar a comprar.
+                {SIGNUP_DESCRIPTION}
               </p>
             </div>
 

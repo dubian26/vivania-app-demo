@@ -9,13 +9,7 @@ import { authorize, requireContext } from "../access"
 import { Errors } from "../errors"
 import type { MockContext } from "../http"
 import type { MockUser } from "../seed"
-import {
-  db,
-  findRoleById,
-  findRoleByName,
-  findUserByEmail,
-  findUserById,
-} from "../store"
+import { db, findRoleById, findUserByEmail, findUserById } from "../store"
 import { containsTerm, normalizeText, paginate, readPage } from "../text"
 import { rules, validate } from "../validation"
 
@@ -29,7 +23,7 @@ const NO_FIELDS_MESSAGE = "Debe proporcionar al menos un campo para actualizar."
 
 /** Same shape as backend User.toResult() (the password never travels). */
 function toUserModel(user: MockUser): UserModel {
-  const role = findRoleById(user.roleId)
+  const role = user.roleId ? findRoleById(user.roleId) : undefined
   return {
     id: user.id,
     email: user.email,
@@ -86,10 +80,8 @@ export async function create(ctx: MockContext): Promise<IdResult> {
   const email = normalizeText(input.email)
   if (findUserByEmail(email)) throw Errors.userAlreadyExists()
 
-  const role = input.roleId
-    ? findRoleById(input.roleId)
-    : findRoleByName("Cliente")
-  if (!role) throw Errors.roleNotExists()
+  // Optional: only platform staff get a platform role.
+  const roleId = platformRoleId(input.roleId)
 
   const ts = new Date().toISOString()
   const user: MockUser = {
@@ -98,7 +90,7 @@ export async function create(ctx: MockContext): Promise<IdResult> {
     password: crypto.randomUUID(),
     firstName: input.firstName,
     lastName: input.lastName,
-    roleId: role.id,
+    roleId,
     active: false,
     emailVerified: false,
     createdAt: ts,
@@ -126,8 +118,8 @@ export async function update(ctx: MockContext): Promise<IdResult> {
   if (!hasFields)
     throw Errors.validation([{ property: "", message: NO_FIELDS_MESSAGE }])
 
-  const currentRole = findRoleById(context.user.roleId)
-  if (currentRole?.name !== ADMIN_ROLE_NAME) throw Errors.userNotAuthorized()
+  const isAdmin = context.user.roleName === ADMIN_ROLE_NAME
+  if (!isAdmin) throw Errors.userNotAuthorized()
 
   const user = findUserById(ctx.params.id)
   if (!user) throw Errors.userNotExists()
@@ -135,10 +127,8 @@ export async function update(ctx: MockContext): Promise<IdResult> {
   if (input.firstName !== undefined) user.firstName = input.firstName
   if (input.lastName !== undefined) user.lastName = input.lastName
 
-  if (input.roleId !== undefined) {
-    if (!findRoleById(input.roleId)) throw Errors.roleNotExists()
-    user.roleId = input.roleId
-  }
+  // null removes the platform role (the user keeps only memberships).
+  if (input.roleId !== undefined) user.roleId = platformRoleId(input.roleId)
 
   if (input.active !== undefined) {
     if (input.active && !user.emailVerified) throw Errors.emailNotVerified()
@@ -147,4 +137,16 @@ export async function update(ctx: MockContext): Promise<IdResult> {
 
   user.updatedAt = new Date().toISOString()
   return { id: user.id, message: "Usuario actualizado." }
+}
+
+// Same rule as the backend: the platform role is optional and must have
+// PLATFORM scope (condominium roles go through memberships).
+function platformRoleId(roleId?: string | null): string | null {
+  if (!roleId) return null
+
+  const role = findRoleById(roleId)
+  if (!role) throw Errors.roleNotExists()
+  if (role.scope !== "PLATFORM") throw Errors.roleNotPlatform()
+
+  return role.id
 }

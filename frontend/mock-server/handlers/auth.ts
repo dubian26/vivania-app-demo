@@ -17,19 +17,14 @@ import {
 import { Errors } from "../errors"
 import {
   clearAuthCookies,
+  currentUser,
   requireUser,
   setAccessTokenCookie,
   setAuthCookies,
   type MockContext,
 } from "../http"
-import { ROLE_CLIENT_ID } from "../seed"
-import {
-  db,
-  findRoleByName,
-  findUserByEmail,
-  permissionsOfRole,
-  toUserInfo,
-} from "../store"
+import type { MockUser } from "../seed"
+import { db, findUserByEmail, permissionsOfRole, toUserInfo } from "../store"
 import { decodeJwtPayload, verifyToken } from "../token"
 import { rules, validate } from "../validation"
 
@@ -56,6 +51,8 @@ export async function login(ctx: MockContext): Promise<UserInfoModel> {
   if (!user || user.password !== input.password)
     throw Errors.invalidCredentials()
   if (!user.emailVerified) throw Errors.emailNotVerified()
+  // Deactivated by an administrator: no new session.
+  if (!user.active) throw Errors.userInactive()
 
   const userInfo = withDefaultCondominium(toUserInfo(user))
   await setAuthCookies(ctx, userInfo)
@@ -70,6 +67,13 @@ export async function googleLogin(ctx: MockContext): Promise<UserInfoModel> {
   if (!email) throw Errors.googleTokenInvalid()
 
   let user = findUserByEmail(email)
+  // Google proved the email: a pending (invited) account is activated with
+  // its memberships. A deactivated account stays inactive.
+  if (user && !user.emailVerified) {
+    user.emailVerified = true
+    user.active = true
+    user.updatedAt = new Date().toISOString()
+  }
   if (!user) {
     const ts = new Date().toISOString()
     user = {
@@ -78,7 +82,7 @@ export async function googleLogin(ctx: MockContext): Promise<UserInfoModel> {
       password: crypto.randomUUID(),
       firstName: String(payload?.given_name ?? "Usuario"),
       lastName: String(payload?.family_name ?? "Google"),
-      roleId: findRoleByName("Cliente")?.id ?? ROLE_CLIENT_ID,
+      roleId: null,
       active: true,
       emailVerified: true,
       createdAt: ts,
@@ -86,6 +90,8 @@ export async function googleLogin(ctx: MockContext): Promise<UserInfoModel> {
     }
     db().users.push(user)
   }
+
+  if (!user.active) throw Errors.userInactive()
 
   const userInfo = withDefaultCondominium(toUserInfo(user))
   await setAuthCookies(ctx, userInfo)
@@ -98,19 +104,29 @@ export function logout(ctx: MockContext): null {
   return null
 }
 
-// GET /auth/refresh-token — stateless, like the backend: trusts the token.
+// GET /auth/refresh-token — like the backend, reads the account again: a
+// deactivated user cannot renew the session.
 export async function refreshToken(ctx: MockContext): Promise<UserInfoModel> {
   const token = ctx.cookies.get("refreshToken")
   if (!token) throw Errors.missingRefreshToken()
 
-  const userInfo = await verifyToken(token, "refresh")
-  if (!userInfo) throw Errors.invalidToken()
+  const decoded = await verifyToken(token, "refresh")
+  if (!decoded) throw Errors.invalidToken()
+
+  const userInfo = currentUser(decoded)
 
   await setAccessTokenCookie(ctx, userInfo)
   return userInfo
 }
 
-// POST /auth/register
+const PENDING_MESSAGE =
+  "Ya existía una cuenta pendiente con este email. Te enviamos un código " +
+  "para verificarlo y activarla con tu contraseña. " +
+  `(Demo: usa ${MOCK_OTP_CODE})`
+
+// POST /auth/register — no platform role. A pending account (invited or
+// never verified) is not changed: only a code is sent, and the password is
+// applied by verify-email together with it (as in the backend).
 export async function register(ctx: MockContext): Promise<IdResult> {
   const input = validate<UserRegisterRequest>(await ctx.body(), {
     email: rules.email(),
@@ -119,26 +135,31 @@ export async function register(ctx: MockContext): Promise<IdResult> {
     lastName: rules.name("apellido"),
   })
 
-  if (findUserByEmail(input.email)) throw Errors.userAlreadyExists()
+  const existing = findUserByEmail(input.email)
+  if (existing?.emailVerified) throw Errors.userAlreadyExists()
+  if (existing) {
+    markOtpSent(existing.email, "REGISTRO")
+    return { id: existing.id, message: PENDING_MESSAGE }
+  }
 
   const ts = new Date().toISOString()
-  const id = crypto.randomUUID()
-  db().users.push({
-    id,
-    email: input.email,
+  const user: MockUser = {
+    id: crypto.randomUUID(),
+    email: input.email.trim().toLowerCase(),
     password: input.password,
     firstName: input.firstName,
     lastName: input.lastName,
-    roleId: findRoleByName("Cliente")?.id ?? ROLE_CLIENT_ID,
+    roleId: null,
     active: false,
     emailVerified: false,
     createdAt: ts,
     updatedAt: ts,
-  })
-  markOtpSent(input.email, "REGISTRO")
+  }
+  db().users.push(user)
+  markOtpSent(user.email, "REGISTRO")
 
   return {
-    id,
+    id: user.id,
     message:
       "Usuario creado. Por favor verifica tu email con el código OTP " +
       `enviado. (Demo: usa ${MOCK_OTP_CODE})`,
@@ -169,9 +190,14 @@ export async function verifyEmail(ctx: MockContext): Promise<UserVerifyResult> {
   if (!user) throw Errors.userNotExists()
   if (purpose !== "RECUPERACION" && user.emailVerified)
     throw Errors.emailAlreadyVerified()
+  // Recovery signs in: never for an account deactivated by an admin.
+  const deactivated = user.emailVerified && !user.active
+  if (purpose === "RECUPERACION" && deactivated) throw Errors.userInactive()
   if (input.code !== MOCK_OTP_CODE) throw Errors.invalidCode()
 
-  if (purpose === "ALTA_ADMIN" && input.password) user.password = input.password
+  // Activation and registration set the password together with the code.
+  const setsPassword = purpose !== "RECUPERACION" && input.password
+  if (setsPassword) user.password = input.password!
   if (!user.emailVerified) {
     user.emailVerified = true
     user.active = true
@@ -205,6 +231,8 @@ export async function resendOtp(
   if (!user) throw Errors.userNotExists()
   if (purpose !== "RECUPERACION" && user.emailVerified)
     throw Errors.emailAlreadyVerified()
+  const deactivated = user.emailVerified && !user.active
+  if (purpose === "RECUPERACION" && deactivated) throw Errors.userInactive()
 
   const lastSent = db().otpSentAt.get(`${input.email.toLowerCase()}|${purpose}`)
   if (lastSent) {

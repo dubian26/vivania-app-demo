@@ -49,6 +49,14 @@ export const Errors = {
       "token_expired",
       "Auth.InvalidToken"
     ),
+  // Valid token, but the account was deactivated or deleted (401: the
+  // session ends and the refresh is rejected too).
+  authUserInactive: () =>
+    new MockError(
+      "Tu cuenta está inactiva. Comunícate con la administración.",
+      "token_expired",
+      "Auth.UserInactive"
+    ),
   missingRefreshToken: () =>
     new MockError(
       "Token de refresco no encontrado.",
@@ -85,6 +93,12 @@ export const Errors = {
       "Credenciales inválidas.",
       "validation",
       "User.InvalidCredentials"
+    ),
+  userInactive: () =>
+    new MockError(
+      "Tu cuenta está inactiva. Comunícate con la administración.",
+      "validation",
+      "User.Inactive"
     ),
   emailNotVerified: () =>
     new MockError(
@@ -236,6 +250,13 @@ export const Errors = {
       "El rol no existe en la base de datos.",
       "validation",
       "Role.NotExists"
+    ),
+  roleNotPlatform: () =>
+    new MockError(
+      "El rol de plataforma no es válido: los roles de copropiedad se " +
+        "asignan como miembro de la copropiedad.",
+      "validation",
+      "Role.NotPlatform"
     ),
   roleInUse: () =>
     new MockError(
