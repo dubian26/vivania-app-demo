@@ -6,7 +6,7 @@
 - Decisiones: [D-001](decisiones.md#d-001), [D-003](decisiones.md#d-003),
   [D-004](decisiones.md#d-004), [D-008](decisiones.md#d-008)
 - Depende de: F1-13 (roles de Operador de mesa y Moderador) y F1-14 (vista
-  del propietario)
+  del propietario), ambos hechos en PR #10
 - Diseño detallado: pendiente de abrir en `openspec/changes/`
 - Volver al [plan](README.md)
 

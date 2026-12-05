@@ -115,6 +115,23 @@ describe('AddResidentHandler', () => {
     expect(membership.active).toBe(true)
   })
 
+  it('keeps an assembly role when the member gets a unit', async () => {
+    const { handler, run, membershipRepo, allowed } = setup()
+    const membership = Membership.create({
+      id: 'm-1',
+      userId: 'user-2',
+      condominiumId: 'condo-1',
+      roleId: `role-${Role.OPERADOR_MESA}`,
+    })
+    membershipRepo.findByUserAndCondominium.mockResolvedValue(membership)
+
+    await run(allowed, () => handler.handle(new AddResidentCommand(input)))
+
+    expect(membershipRepo.insert).not.toHaveBeenCalled()
+    expect(membershipRepo.update).not.toHaveBeenCalled()
+    expect(membership.roleId).toBe(`role-${Role.OPERADOR_MESA}`)
+  })
+
   it('notifies an existing account that enters the condominium', async () => {
     const { handler, run, invitation, allowed } = setup()
     const existing = { id: 'user-2', email: 'ya@example.com' }

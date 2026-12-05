@@ -1,5 +1,6 @@
 import type {
   CoefficientProposal,
+  MyUnitsModel,
   RecalculateCoefficientsResult,
   UnitCreateModel,
   UnitImportResult,
@@ -38,6 +39,14 @@ class UnitRepository extends HttpClient {
       cache: "no-store",
     })
     return this.getData<UnitSummaryModel>(response)
+  }
+
+  // F1-14: units linked to the current user in the active condominium.
+  async mine(): Promise<MyUnitsModel | undefined> {
+    const response = await this.http("GET", "/units/mine", {
+      cache: "no-store",
+    })
+    return this.getData<MyUnitsModel>(response)
   }
 
   async create(payload: UnitCreateModel): Promise<IdResult | undefined> {

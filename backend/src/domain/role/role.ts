@@ -45,6 +45,8 @@ export class Role {
   public static readonly ADMIN_COPROPIEDAD = 'Administrador de copropiedad'
   public static readonly PROPIETARIO = 'Propietario'
   public static readonly RESIDENTE = 'Residente'
+  public static readonly OPERADOR_MESA = 'Operador de mesa'
+  public static readonly MODERADOR = 'Moderador'
 
   static create(data: RoleCreate): Role {
     return new Role({

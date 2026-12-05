@@ -6,7 +6,7 @@ quórum.
 - Estado: 🟡 Casi completa
 - Decisiones: [D-001](decisiones.md#d-001), [D-012](decisiones.md#d-012),
   [D-013](decisiones.md#d-013), [D-014](decisiones.md#d-014),
-  [D-015](decisiones.md#d-015)
+  [D-015](decisiones.md#d-015), [D-018](decisiones.md#d-018)
 - Volver al [plan](README.md)
 
 ## Requisitos
@@ -25,8 +25,8 @@ quórum.
 | F1-10 | Búsqueda y filtros de unidades (número, torre, persona, tipo) con carga incremental | ✅ Hecho | PR #1; gesto táctil en PR #2 |
 | F1-11 | Reglamento configurable: quórum, mayoría calificada, límite de poderes, base de votación, morosos | ✅ Hecho | PR #1 |
 | F1-12 | Roles de copropiedad: Administrador de copropiedad, Propietario, Residente | ✅ Hecho | PR #1 |
-| F1-13 | Roles de copropiedad: Operador de mesa y Moderador | ⬜ Pendiente | Se crearán junto con sus permisos al iniciar la Fase 2/3 |
-| F1-14 | Propietarios y residentes ven su propia información (mis unidades y copropiedad) | ⬜ Pendiente | Hoy solo ven el Dashboard; necesario antes de la Fase 2 para que vean asambleas y poderes |
+| F1-13 | Roles de copropiedad: Operador de mesa y Moderador | ✅ Hecho | PR #10 (D-018): roles con ids fijos, consulta de unidades y reglamento; los permisos de la asamblea llegan con las Fases 2/3 |
+| F1-14 | Propietarios y residentes ven su propia información (mis unidades y copropiedad) | ✅ Hecho | PR #10: `GET /units/mine` y página `/mis-unidades` (unidades, coeficiente como propietario, copropiedad y reglas); también en modo demo |
 | F1-15 | Modo demo equivalente (unidades, residentes, importación, reglamento, seed ampliado) | ✅ Hecho | PR #1, PR #4, PR #5 |
 | F1-16 | Interfaz responsive para celular | ✅ Hecho | PR #1; indicadores de carga en PR #6 |
 | F1-17 | Pruebas unitarias de reglas de coeficientes, importación, residentes y reglamento | 🟡 Parcial | Cubiertas en backend; faltan pruebas de componentes del frontend |
@@ -39,7 +39,4 @@ propietarios que pueden entrar a la app. **Cumplido.**
 ## Pendientes para cerrar la fase
 
 - F1-08: fecha de fin de la relación e historial.
-- F1-13: roles de Operador de mesa y Moderador (pueden moverse al inicio de
-  la Fase 2).
-- F1-14: vista de "mis unidades" para propietarios y residentes.
 - F1-17: pruebas del frontend.

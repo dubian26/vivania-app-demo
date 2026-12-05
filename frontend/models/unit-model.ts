@@ -1,3 +1,5 @@
+import type { CondominiumRulesModel } from "@/models/condominium-model"
+
 export const UNIT_TYPES = [
   "APARTMENT",
   "HOUSE",
@@ -141,4 +143,41 @@ export interface UnitResidentCreateModel {
   firstName?: string
   lastName?: string
   startDate?: string | null
+}
+
+// F1-14: "Mis unidades" (GET /units/mine).
+export interface UnitNeighborModel {
+  fullName: string
+  relation: ResidentRelation
+}
+
+export interface MyUnitModel {
+  id: string
+  type: UnitType
+  tower: string
+  number: string
+  area: number | null
+  coefficient: number
+  relation: ResidentRelation
+  startDate: string | null
+  // Other people currently linked to the unit (names only).
+  others: UnitNeighborModel[]
+}
+
+export interface MyCondominiumInfoModel {
+  id: string
+  name: string
+  taxId: string
+  address: string
+  city: string
+  phone: string | null
+  email: string | null
+}
+
+export interface MyUnitsModel {
+  condominium: MyCondominiumInfoModel
+  rules: CondominiumRulesModel
+  units: MyUnitModel[]
+  // Sum of the coefficients of the units the user owns.
+  ownedCoefficient: number
 }

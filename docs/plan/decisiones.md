@@ -188,3 +188,22 @@ Líneas de máximo 80 columnas, una operación por línea y clases de Tailwind
 largas divididas con `cn()`. Detalle en `AGENTS.md`.
 
 Requisitos: T-06.
+
+## D-018
+
+**Roles de asamblea y derecho de voto** · 2026-12-05 · Vigente
+
+- "Operador de mesa" y "Moderador" son roles de copropiedad: se otorgan con
+  la membresía, igual que Propietario o Residente. Cada persona tiene un
+  solo rol por copropiedad.
+- El derecho de voto y el coeficiente salen de la relación persona–unidad
+  (propietario), no del rol. Un propietario que hace de operador o
+  moderador conserva sus unidades y su voto.
+- Vincular a una unidad a alguien que ya es miembro no cambia su rol.
+- Por ahora ambos roles consultan las unidades (solo lectura) y el
+  Moderador también lee el reglamento. Los permisos propios de la asamblea
+  (mesa de registro, panel del moderador) se añaden en las Fases 2 y 3.
+- "Mis unidades" se otorga a todos los roles de copropiedad: muestra las
+  unidades vinculadas a la persona, sea cual sea su rol.
+
+Requisitos: F1-13, F1-14.

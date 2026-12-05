@@ -7,6 +7,7 @@ import {
   type CreateUnitDTO,
 } from '@/application/unit/create-unit.command'
 import { DeactivateUnitCommand } from '@/application/unit/deactivate-unit.command'
+import { GetMyUnitsQuery } from '@/application/unit/get-my-units.query'
 import { GetCoefficientProposalQuery } from '@/application/unit/get-coefficient-proposal.query'
 import { GetUnitsSummaryQuery } from '@/application/unit/get-units-summary.query'
 import {
@@ -51,6 +52,12 @@ export class UnitController {
   @Get('summary')
   summary() {
     return this.mediator.send(new GetUnitsSummaryQuery())
+  }
+
+  /** F1-14: units linked to the current user in the active condominium. */
+  @Get('mine')
+  mine() {
+    return this.mediator.send(new GetMyUnitsQuery())
   }
 
   @Get('coefficients/proposal')
