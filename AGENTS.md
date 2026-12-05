@@ -5,6 +5,7 @@
 - Requirements are numbered `F<phase>-<n>`; reference them in commits and PRs.
 - When work advances a requirement: update its status and evidence in the phase file, the counts in the README board, and add a line to the README log. New scope or business decisions go to `decisiones.md` first. Never delete requirements; mark them postponed or discarded with the reason.
 
+## Repo Shape
 - Root is not a single workspace package. Work inside `backend/` and `frontend/` separately.
 - Both apps use `pnpm`, but each keeps its own lockfile and dependency graph.
 
