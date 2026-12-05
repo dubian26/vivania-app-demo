@@ -1,5 +1,6 @@
 import type { UserInfoModel } from "@/models/user-info-model"
 import { Errors } from "./errors"
+import { findUserById, toUserInfo } from "./store"
 import { signToken, verifyToken } from "./token"
 
 export interface MockContext {
@@ -73,5 +74,22 @@ export async function requireUser(ctx: MockContext): Promise<UserInfoModel> {
 
   const user = await verifyToken(token, "access")
   if (!user) throw Errors.invalidToken()
-  return user
+  return currentUser(user)
+}
+
+/**
+ * Mirrors backend CondominiumAccessService.currentUser: the account behind a
+ * valid token is read again, so a deactivated or deleted user loses the
+ * session right away and the platform role is the current one. The active
+ * condominium still comes from the token (validated by resolveContext).
+ */
+export function currentUser(token: UserInfoModel): UserInfoModel {
+  const user = findUserById(token.id)
+  if (!user || !user.active) throw Errors.authUserInactive()
+
+  return {
+    ...toUserInfo(user),
+    condominiumId: token.condominiumId ?? null,
+    condominiumName: token.condominiumName ?? null,
+  }
 }

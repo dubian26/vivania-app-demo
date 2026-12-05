@@ -107,7 +107,10 @@ export const findMembership = (userId: string, condominiumId: string) =>
     (m) => m.userId === userId && m.condominiumId === condominiumId
   )
 
-export const permissionsOfRole = (roleId: string): PermissionModel[] => {
+// Residents and owners have no platform role: no platform permissions.
+export const permissionsOfRole = (roleId: string | null): PermissionModel[] => {
+  if (!roleId) return []
+
   const assigned = db().rolePermissions.get(roleId) ?? new Set<string>()
   return db().permissions.filter((p) => assigned.has(p.id))
 }
@@ -118,5 +121,5 @@ export const toUserInfo = (user: MockUser): UserInfoModel => ({
   firstName: user.firstName,
   lastName: user.lastName,
   roleId: user.roleId,
-  roleName: findRoleById(user.roleId)?.name,
+  roleName: user.roleId ? findRoleById(user.roleId)?.name : undefined,
 })

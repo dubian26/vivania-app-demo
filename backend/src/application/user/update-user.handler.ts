@@ -33,10 +33,10 @@ export class UpdateUserHandler implements RequestHandler<UpdateUserCommand, IdRe
       )
     }
 
+    // null removes the platform role (the user keeps only memberships).
     if (input.roleId !== undefined) {
-      const role = await this.roleRepo.findById(input.roleId)
-      if (!role) throw RoleError.NotExists()
-      user.setRole(input.roleId)
+      const roleId = await this.platformRoleId(input.roleId)
+      user.setRole(roleId)
     }
 
     if (input.active !== undefined) {
@@ -47,5 +47,15 @@ export class UpdateUserHandler implements RequestHandler<UpdateUserCommand, IdRe
     await this.userRepo.update(user)
 
     return { id: request.id, message: 'Usuario actualizado.' }
+  }
+
+  private async platformRoleId(roleId: string | null) {
+    if (!roleId) return null
+
+    const role = await this.roleRepo.findById(roleId)
+    if (!role) throw RoleError.NotExists()
+    if (role.scope !== 'PLATFORM') throw RoleError.NotPlatform()
+
+    return role.id
   }
 }

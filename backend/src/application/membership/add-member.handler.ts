@@ -56,6 +56,10 @@ export class AddMemberHandler
     })
     await this.membershipRepository.insert(membership)
 
+    // Already had an account: let them know they can enter now.
+    if (!invited)
+      await this.invitationService.notifyAdded(user, condominium.name)
+
     const message = invitationMessage(invited, emailSent)
 
     return { id: membership.id, message }

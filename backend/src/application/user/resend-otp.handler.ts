@@ -40,6 +40,12 @@ export class ResendOtpHandler implements
       throw UserError.EmailAlreadyVerified()
     }
 
+    // Deactivated by an administrator (verified but inactive).
+    const deactivated = user.emailVerified && !user.active
+    if (input.purpose === 'RECUPERACION' && deactivated) {
+      throw UserError.Inactive()
+    }
+
     await this.validateResendInterval(user.id, input.purpose)
 
     const otp = randomInt(100000, 1000000).toString()
@@ -136,7 +142,7 @@ export class ResendOtpHandler implements
       return {
         subject: 'Verifica tu correo electrónico',
         html: `
-          <h1>¡Bienvenido a la Tienda Online!</h1>
+          <h1>¡Bienvenido a Vivania!</h1>
           <p>Tu código de verificación es: <b>${otp}</b></p>
           <p>Este código expirará en 15 minutos.</p>
         `,

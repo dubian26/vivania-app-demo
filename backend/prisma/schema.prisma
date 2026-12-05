@@ -55,9 +55,11 @@ model Users {
   emailVerified Boolean  @default(false) @map("email_verified")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
-  roleId        String
+  // Platform role (staff only, e.g. Administrador). Residents and owners
+  // have none: their access comes from Memberships per condominium.
+  roleId        String?
 
-  role          Roles           @relation(fields: [roleId], references: [id])
+  role          Roles?          @relation(fields: [roleId], references: [id], onDelete: Restrict)
   verifyCodes   VerifyCodes[]
   memberships   Memberships[]
   unitResidents UnitResidents[]

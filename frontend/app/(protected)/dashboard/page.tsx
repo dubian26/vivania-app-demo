@@ -1,4 +1,5 @@
 import { Title } from "@/components/common/title"
+import { PendingMembershipCard } from "@/components/condominium/pending-membership-card"
 import { SelectCondominiumCard } from "@/components/condominium/select-condominium-card"
 import { Card } from "@/components/ui/card"
 import { createUserRepo } from "@/repositories/user-repository"
@@ -14,6 +15,18 @@ export default async function DashboardPage() {
   ])
 
   const active = condominiums.find((c) => c.id === userInfo?.condominiumId)
+
+  // No membership and no platform role (e.g. registered from the login page
+  // before the administration linked them): explain how to get access.
+  const hasPlatformRole = Boolean(userInfo?.roleId)
+  if (condominiums.length === 0 && !hasPlatformRole) {
+    return (
+      <PendingMembershipCard
+        firstName={userInfo?.firstName}
+        email={userInfo?.email}
+      />
+    )
+  }
 
   // Users with several condominiums choose one right after logging in.
   if (!active && condominiums.length > 0) {

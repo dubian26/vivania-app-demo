@@ -7,7 +7,6 @@ import { IdResult } from '@/base/models/id-result'
 import { AuthService } from '@/base/util/auth-service'
 import { escapeHtml } from '@/base/util/helper'
 import { Injectable } from '@/base/util/injectable'
-import { Role } from '@/domain/role/role'
 import { RoleError } from '@/domain/role/role-error'
 import { RoleRepository } from '@/domain/role/role-repository'
 import { User } from '@/domain/user/user'
@@ -44,11 +43,9 @@ export class CreateUserHandler implements RequestHandler<CreateUserCommand, IdRe
     const existingUser = await this.userRepo.findByEmail(input.email)
     if (existingUser) throw UserError.AlreadyExists()
 
-    const role = input.roleId
-      ? await this.roleRepo.findById(input.roleId)
-      : await this.roleRepo.findByName(Role.CLIENTE)
-
-    if (!role) throw RoleError.NotExists()
+    // Optional: only platform staff get a platform role. Residents and
+    // owners are linked through condominium memberships instead.
+    const roleId = await this.platformRoleId(input.roleId)
 
     const newUserId = randomUUID()
 
@@ -62,7 +59,7 @@ export class CreateUserHandler implements RequestHandler<CreateUserCommand, IdRe
       password: hashedPassword,
       firstName: input.firstName,
       lastName: input.lastName,
-      roleId: role.id,
+      roleId,
     })
 
     const otp = randomInt(100000, 1000000).toString()
@@ -90,6 +87,16 @@ export class CreateUserHandler implements RequestHandler<CreateUserCommand, IdRe
       id: newUserId,
       message,
     }
+  }
+
+  private async platformRoleId(roleId?: string | null) {
+    if (!roleId) return null
+
+    const role = await this.roleRepo.findById(roleId)
+    if (!role) throw RoleError.NotExists()
+    if (role.scope !== 'PLATFORM') throw RoleError.NotPlatform()
+
+    return role.id
   }
 
   private async sendActivationEmail(email: string, otp: string): Promise<boolean> {

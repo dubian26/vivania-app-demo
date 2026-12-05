@@ -4,6 +4,7 @@ import { RequestHandler } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
 import { AuthService } from '@/base/util/auth-service'
 import { Injectable } from '@/base/util/injectable'
+import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
 import { Membership } from '@/domain/membership/membership'
 import { MembershipRepository } from '@/domain/membership/membership-repository'
 import { Role } from '@/domain/role/role'
@@ -12,6 +13,7 @@ import { RoleRepository } from '@/domain/role/role-repository'
 import { UnitError } from '@/domain/unit/unit-error'
 import { UnitRepository } from '@/domain/unit/unit-repository'
 import { UnitResident } from '@/domain/unit/unit-resident'
+import { User } from '@/domain/user/user'
 import { randomUUID } from 'node:crypto'
 import type { AddResidentCommand } from './add-resident.command'
 import { addResidentSchema } from './add-resident.schema'
@@ -31,6 +33,7 @@ export class AddResidentHandler
     private readonly membershipRepository: MembershipRepository,
     private readonly roleRepository: RoleRepository,
     private readonly invitationService: UserInvitationService,
+    private readonly condominiumRepository: CondominiumRepository,
   ) { }
 
   async handle(request: AddResidentCommand): Promise<IdResult> {
@@ -60,28 +63,46 @@ export class AddResidentHandler
       startDate: input.startDate ? new Date(input.startDate) : null,
     })
     await this.unitRepository.insertResident(resident)
-    await this.ensureMembership(user.id, condominiumId, input.relation)
+    const gainedAccess = await this.ensureMembership(
+      user.id,
+      condominiumId,
+      input.relation,
+    )
+
+    // Already had an account and just got into the condominium: tell them.
+    if (!invited && gainedAccess) await this.notifyAdded(user, condominiumId)
 
     const message = invitationMessage(invited, emailSent)
 
     return { id: resident.id, message }
   }
 
+  private async notifyAdded(user: User, condominiumId: string) {
+    const condominium = await this.condominiumRepository.findById(
+      condominiumId,
+    )
+    if (!condominium) return
+
+    await this.invitationService.notifyAdded(user, condominium.name)
+  }
+
+  // True when the person can now enter the condominium (new or reactivated
+  // membership).
   private async ensureMembership(
     userId: string,
     condominiumId: string,
     relation: string,
-  ) {
+  ): Promise<boolean> {
     const membership = await this.membershipRepository.findByUserAndCondominium(
       userId,
       condominiumId,
     )
     if (membership) {
-      if (!membership.active) {
-        membership.setActive(true)
-        await this.membershipRepository.update(membership)
-      }
-      return
+      if (membership.active) return false
+
+      membership.setActive(true)
+      await this.membershipRepository.update(membership)
+      return true
     }
 
     const roleName = relation === 'OWNER' ? Role.PROPIETARIO : Role.RESIDENTE
@@ -96,6 +117,7 @@ export class AddResidentHandler
         roleId: role.id,
       }),
     )
+    return true
   }
 }
 

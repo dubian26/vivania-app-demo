@@ -17,6 +17,15 @@ export class RoleError {
     )
   }
 
+  static NotPlatform() {
+    return new CustomError(
+      'El rol de plataforma no es válido: los roles de copropiedad se ' +
+        'asignan como miembro de la copropiedad.',
+      'validation',
+      'Role.NotPlatform',
+    )
+  }
+
   static InUse() {
     return new CustomError(
       'No se puede eliminar el rol, es posible que esté en uso.',

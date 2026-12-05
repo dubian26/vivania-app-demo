@@ -1,11 +1,12 @@
 import { Errors } from "./errors"
-import { ROLE_CLIENT_ID, type MockUser } from "./seed"
-import { db, findRoleByName, findUserByEmail } from "./store"
+import { type MockUser } from "./seed"
+import { db, findUserByEmail } from "./store"
 import { normalizeText } from "./text"
 
 /**
  * Mirrors backend UserInvitationService: finds the user by email or creates
- * an inactive account (Cliente role) pending activation with the demo OTP.
+ * an inactive account (no platform role: access comes from the membership
+ * being granted) pending activation with the demo OTP.
  */
 export function findOrInvite(person: {
   email: string
@@ -27,7 +28,7 @@ export function findOrInvite(person: {
     password: crypto.randomUUID(),
     firstName,
     lastName,
-    roleId: findRoleByName("Cliente")?.id ?? ROLE_CLIENT_ID,
+    roleId: null,
     active: false,
     emailVerified: false,
     createdAt: ts,

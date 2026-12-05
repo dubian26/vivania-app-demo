@@ -123,19 +123,12 @@ export class AuthController {
         issuer: jwtEmisor,
       }) as jwt.JwtPayload & UserInfo
 
-      const userInfo: UserInfo = {
-        id: decode.id,
-        email: decode.email,
-        firstName: decode.firstName,
-        lastName: decode.lastName,
-        roleId: decode.roleId,
-        roleName: decode.roleName,
-        condominiumId: decode.condominiumId ?? null,
-        condominiumName: decode.condominiumName ?? null,
-      }
+      // Read the account again: a deactivated user cannot renew the
+      // session, and names/platform role are the current ones.
+      const userInfo = await this.accessService.currentUser(decode)
 
       setAccessTokenCookie(reply, userInfo)
-      return await Promise.resolve(userInfo)
+      return userInfo
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError)
         throw BaseError.SessionExpired()
