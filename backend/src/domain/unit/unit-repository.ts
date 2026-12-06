@@ -65,15 +65,17 @@ export abstract class UnitRepository {
    */
   abstract listByUser(condominiumId: string, userId: string): Promise<MyUnit[]>
 
+  /** Every link of the unit, current and ended (history, F1-08). */
   abstract listResidents(unitId: string): Promise<UnitResidentDetail[]>
   abstract findResident(
     unitId: string,
     residentId: string,
   ): Promise<UnitResident | null>
-  abstract findResidentByUser(
+  /** The user's current link to the unit (no end date or not yet passed). */
+  abstract findCurrentResidentByUser(
     unitId: string,
     userId: string,
   ): Promise<UnitResident | null>
   abstract insertResident(resident: UnitResident): Promise<void>
-  abstract deleteResident(id: string): Promise<void>
+  abstract updateResident(resident: UnitResident): Promise<void>
 }

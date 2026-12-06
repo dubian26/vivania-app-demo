@@ -26,7 +26,7 @@ describe('AddResidentHandler', () => {
     })
     const unitRepo = {
       findById: jest.fn().mockResolvedValue(unit),
-      findResidentByUser: jest.fn().mockResolvedValue(null),
+      findCurrentResidentByUser: jest.fn().mockResolvedValue(null),
       insertResident: jest.fn().mockResolvedValue(undefined),
     }
     const membershipRepo = {
@@ -182,7 +182,7 @@ describe('AddResidentHandler', () => {
 
   it('rejects a person already linked to the unit', async () => {
     const { handler, run, unitRepo, allowed } = setup()
-    unitRepo.findResidentByUser.mockResolvedValue({ id: 'r-1' })
+    unitRepo.findCurrentResidentByUser.mockResolvedValue({ id: 'r-1' })
 
     await expect(
       run(allowed, () => handler.handle(new AddResidentCommand(input))),

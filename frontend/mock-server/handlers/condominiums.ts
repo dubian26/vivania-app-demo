@@ -442,10 +442,23 @@ export async function updateMember(ctx: MockContext): Promise<IdResult> {
     const role = condominiumRole(body.roleId)
     membership.roleId = role.id
   }
+  const wasActive = membership.active
   if (typeof body.active === "boolean") membership.active = body.active
   membership.updatedAt = new Date().toISOString()
 
-  return { id: membership.id, message: "Miembro actualizado con éxito." }
+  const message = updateMemberMessage(wasActive, membership.active)
+  return { id: membership.id, message }
+}
+
+// F0-10: inactive members keep role and units but cannot enter (D-011).
+function updateMemberMessage(wasActive: boolean, active: boolean) {
+  if (wasActive && !active) {
+    return "Miembro inactivado: ya no puede entrar a la copropiedad."
+  }
+  if (!wasActive && active) {
+    return "Miembro reactivado: puede volver a entrar a la copropiedad."
+  }
+  return "Miembro actualizado con éxito."
 }
 
 // DELETE /condominiums/:id/members/:membershipId

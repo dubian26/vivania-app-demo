@@ -12,3 +12,19 @@ export function formatDate(value: string) {
     timeZone: "UTC",
   }).format(new Date(value))
 }
+
+// Today as an ISO day (YYYY-MM-DD) in UTC, the same day the backend uses to
+// decide whether a person–unit link is still current.
+export function todayIso() {
+  const now = new Date()
+  const iso = now.toISOString()
+  return iso.slice(0, 10)
+}
+
+// A person–unit link is current while it has no end date or the end day has
+// not passed (the end day itself still counts).
+export function isCurrentLink(endDate: string | null, today: string) {
+  if (!endDate) return true
+  const endDay = endDate.slice(0, 10)
+  return endDay >= today
+}

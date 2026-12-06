@@ -197,6 +197,26 @@ function residentsOf(unitId: string) {
   return db().unitResidents.filter((resident) => resident.unitId === unitId)
 }
 
+function todayIso() {
+  const now = new Date()
+  const iso = now.toISOString()
+  return iso.slice(0, 10)
+}
+
+// A link counts while it has no end date or the end date has not passed.
+function isCurrent(resident: MockUnitResident, today: string) {
+  if (!resident.endDate) return true
+  const endDay = resident.endDate.slice(0, 10)
+  return endDay >= today
+}
+
+/** People currently linked to the unit (ended links are history). */
+function currentResidentsOf(unitId: string) {
+  const today = todayIso()
+  const residents = residentsOf(unitId)
+  return residents.filter((resident) => isCurrent(resident, today))
+}
+
 function toResidentSummary(
   resident: MockUnitResident
 ): UnitResidentSummaryModel {
@@ -214,7 +234,7 @@ function toResidentSummary(
 }
 
 function toUnitModel(unit: MockUnit): UnitModel {
-  const residents = residentsOf(unit.id)
+  const residents = currentResidentsOf(unit.id)
   const summaries = residents.map(toResidentSummary)
   return { ...unit, residents: summaries }
 }
@@ -279,13 +299,6 @@ export async function search(ctx: MockContext): Promise<Result<UnitModel>> {
   return paginate(sorted, page)
 }
 
-// A link counts while it has no end date or the end date has not passed.
-function isCurrent(resident: MockUnitResident, today: string) {
-  if (!resident.endDate) return true
-  const endDay = resident.endDate.slice(0, 10)
-  return endDay >= today
-}
-
 function toMyUnit(
   unit: MockUnit,
   userId: string,
@@ -322,8 +335,7 @@ export async function mine(ctx: MockContext): Promise<MyUnitsModel> {
   const condominium = findCondominiumById(condominiumId)
   if (!condominium) throw Errors.condominiumNotExists()
 
-  const now = new Date()
-  const today = now.toISOString().slice(0, 10)
+  const today = todayIso()
   const units = unitsOf(condominiumId)
   const active = units.filter((unit) => unit.active)
   const sorted = active.sort(compareUnits)
@@ -718,7 +730,8 @@ export async function addResident(ctx: MockContext): Promise<IdResult> {
   const relation = body.relation!
 
   const { user, invited } = findOrInvite({ ...body, email })
-  const residents = residentsOf(unit.id)
+  // Ended links stay as history; only a current one blocks a new link.
+  const residents = currentResidentsOf(unit.id)
   const linked = residents.some((resident) => resident.userId === user.id)
   if (linked) throw Errors.residentAlreadyExists()
 
@@ -740,17 +753,38 @@ export async function addResident(ctx: MockContext): Promise<IdResult> {
   return { id, message }
 }
 
-// DELETE /units/:id/residents/:residentId
-export async function removeResident(ctx: MockContext): Promise<IdResult> {
+const ENDED_MESSAGE =
+  "Relación finalizada; queda en el historial de la unidad. " +
+  "La persona conserva su acceso a la copropiedad."
+
+const SCHEDULED_MESSAGE =
+  "Fin de la relación programado. Seguirá vigente hasta esa fecha."
+
+// PATCH /units/:id/residents/:residentId/end — F1-08: the link is kept as
+// history (the membership is not touched).
+export async function endResident(ctx: MockContext): Promise<IdResult> {
   const condominiumId = await scopedRequest(ctx, "/unidades/residentes")
+  const body = await ctx.body<{ endDate?: string }>()
+  const endDate = body.endDate ?? ""
+  if (!DATE_RE.test(endDate)) {
+    const message = "La fecha de fin no es válida"
+    throw Errors.validation([{ property: "endDate", message }])
+  }
+
   const unit = findUnit(condominiumId, ctx.params.id)
+  const residents = residentsOf(unit.id)
+  const resident = residents.find((r) => r.id === ctx.params.residentId)
+  if (!resident) throw Errors.residentNotExists()
 
-  const residents = db().unitResidents
-  const index = residents.findIndex(
-    (r) => r.id === ctx.params.residentId && r.unitId === unit.id
-  )
-  if (index === -1) throw Errors.residentNotExists()
+  const today = todayIso()
+  if (!isCurrent(resident, today)) throw Errors.residentAlreadyEnded()
 
-  const [resident] = residents.splice(index, 1)
-  return { id: resident.id, message: "Persona desvinculada de la unidad." }
+  const startDay = resident.startDate?.slice(0, 10)
+  if (startDay && endDate < startDay) throw Errors.endBeforeStart()
+
+  resident.endDate = endDate
+  resident.updatedAt = new Date().toISOString()
+
+  const message = endDate > today ? SCHEDULED_MESSAGE : ENDED_MESSAGE
+  return { id: resident.id, message }
 }

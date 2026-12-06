@@ -207,3 +207,28 @@ Requisitos: T-06.
   unidades vinculadas a la persona, sea cual sea su rol.
 
 Requisitos: F1-13, F1-14.
+
+## D-019
+
+**Historial persona–unidad e inactivación de miembros** · 2026-12-06 · Vigente
+
+- Una relación con una unidad no se borra: se finaliza con una fecha de fin
+  (venta, fin de arriendo) y queda en el historial de la unidad (D-013).
+- La fecha de fin puede ser futura (fin de arriendo programado). La relación
+  sigue vigente hasta ese día inclusive; solo las vigentes cuentan para la
+  tabla de unidades, la búsqueda por persona y "Mis unidades".
+- La fecha de fin no puede ser anterior a la de inicio, y una relación ya
+  terminada no se vuelve a finalizar.
+- La misma persona puede volver a vincularse a la unidad (por ejemplo, de
+  arrendatario a propietario): se crea una relación nueva. Solo se impide
+  tener dos relaciones vigentes con la misma unidad.
+- Finalizar una relación no toca la membresía: la persona puede tener otras
+  unidades o un rol de asamblea. Si ya no debe entrar, se inactiva como
+  miembro.
+- Un miembro inactivo conserva su rol y sus relaciones con unidades, pero no
+  puede entrar a esa copropiedad y su sesión termina en la siguiente
+  petición (D-011). Se reactiva desde el mismo diálogo de miembros.
+- Vincular de nuevo a una unidad a un miembro inactivo lo reactiva (la
+  administración le está dando acceso otra vez).
+
+Requisitos: F0-10, F1-08.

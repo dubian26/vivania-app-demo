@@ -7,6 +7,7 @@ import type {
   UnitImportRow,
   UnitModel,
   UnitResidentCreateModel,
+  UnitResidentEndModel,
   UnitResidentModel,
   UnitSearchModel,
   UnitSummaryModel,
@@ -105,12 +106,14 @@ class UnitRepository extends HttpClient {
     return this.getData<IdResult>(response)
   }
 
-  async removeResident(
+  // F1-08: ends the link (sale, end of lease); it stays as history.
+  async endResident(
     unitId: string,
-    residentId: string
+    residentId: string,
+    payload: UnitResidentEndModel
   ): Promise<IdResult | undefined> {
-    const url = `/units/${unitId}/residents/${residentId}`
-    const response = await this.http("DELETE", url)
+    const url = `/units/${unitId}/residents/${residentId}/end`
+    const response = await this.http("PATCH", url, { body: payload })
     return this.getData<IdResult>(response)
   }
 }

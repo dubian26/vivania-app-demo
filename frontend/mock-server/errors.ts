@@ -223,7 +223,7 @@ export const Errors = {
     ),
   residentAlreadyExists: () =>
     new MockError(
-      "La persona ya está vinculada a esta unidad.",
+      "La persona ya tiene una relación vigente con esta unidad.",
       "validation",
       "Unit.ResidentAlreadyExists"
     ),
@@ -232,6 +232,18 @@ export const Errors = {
       "La persona no está vinculada a esta unidad.",
       "validation",
       "Unit.ResidentNotExists"
+    ),
+  residentAlreadyEnded: () =>
+    new MockError(
+      "La relación con la unidad ya terminó y queda en el historial.",
+      "validation",
+      "Unit.ResidentAlreadyEnded"
+    ),
+  endBeforeStart: () =>
+    new MockError(
+      "La fecha de fin no puede ser anterior a la fecha de inicio.",
+      "validation",
+      "Unit.EndBeforeStart"
     ),
   userNotAuthorized: () =>
     new MockError(

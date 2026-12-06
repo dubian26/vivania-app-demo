@@ -145,6 +145,11 @@ export interface UnitResidentCreateModel {
   startDate?: string | null
 }
 
+// F1-08: end date of a link (YYYY-MM-DD); may be in the future.
+export interface UnitResidentEndModel {
+  endDate: string
+}
+
 // F1-14: "Mis unidades" (GET /units/mine).
 export interface UnitNeighborModel {
   fullName: string

@@ -1,6 +1,10 @@
 import { Injectable } from '@/base/util/injectable'
 import { roundCoefficient, Unit } from '@/domain/unit/unit'
-import { UnitResident, UnitResidentDetail } from '@/domain/unit/unit-resident'
+import {
+  startOfToday,
+  UnitResident,
+  UnitResidentDetail,
+} from '@/domain/unit/unit-resident'
 import {
   MyUnit,
   UnitRepository,
@@ -10,15 +14,8 @@ import {
 import { PrismaDbContext } from '@/infrastructure/repositories/prisma-db-context'
 import type { Prisma, Units } from '@prisma/client'
 
-const residentsInclude = {
-  residents: {
-    include: { user: { select: { firstName: true, lastName: true } } },
-    orderBy: { createdAt: 'asc' },
-  },
-} satisfies Prisma.UnitsInclude
-
 type UnitWithResidents = Prisma.UnitsGetPayload<{
-  include: typeof residentsInclude
+  include: ReturnType<typeof residentsInclude>
 }>
 
 /** Prisma aggregates return Decimal | null; coefficients use 6 decimals. */
@@ -53,12 +50,21 @@ const toDomain = (record: Units | UnitWithResidents) =>
       : [],
   )
 
-/** Midnight (UTC) of today: end dates are stored as @db.Date. */
-const startOfToday = () => {
-  const now = new Date()
-  const day = now.toISOString().slice(0, 10)
-  return new Date(day)
+/** Links without an end date or whose end date has not passed. */
+const currentLinks = (): Prisma.UnitResidentsWhereInput => {
+  const today = startOfToday()
+  return { OR: [{ endDate: null }, { endDate: { gte: today } }] }
 }
+
+/** Units list only the people currently linked (history is in the dialog). */
+const residentsInclude = () =>
+  ({
+    residents: {
+      where: currentLinks(),
+      include: { user: { select: { firstName: true, lastName: true } } },
+      orderBy: { createdAt: 'asc' },
+    },
+  }) satisfies Prisma.UnitsInclude
 
 const toRecord = (unit: Unit) => {
   const props = unit.toDB()
@@ -76,7 +82,7 @@ export class PrismaUnitRepository implements UnitRepository {
   async findById(condominiumId: string, id: string): Promise<Unit | null> {
     const record = await this.dbContext.client().units.findFirst({
       where: { id, condominiumId },
-      include: residentsInclude,
+      include: residentsInclude(),
     })
     return record ? toDomain(record) : null
   }
@@ -104,7 +110,7 @@ export class PrismaUnitRepository implements UnitRepository {
       skip: params.skip,
       take: params.take,
       where: this.searchFilter(params),
-      include: residentsInclude,
+      include: residentsInclude(),
       orderBy: [{ tower: 'asc' }, { number: 'asc' }, { id: 'asc' }],
     })
     return records.map(toDomain)
@@ -134,6 +140,7 @@ export class PrismaUnitRepository implements UnitRepository {
         {
           residents: {
             some: {
+              ...currentLinks(),
               user: {
                 OR: [
                   { firstName: { contains: search, mode: 'insensitive' } },
@@ -208,10 +215,7 @@ export class PrismaUnitRepository implements UnitRepository {
   }
 
   async listByUser(condominiumId: string, userId: string): Promise<MyUnit[]> {
-    const today = startOfToday()
-    const current: Prisma.UnitResidentsWhereInput = {
-      OR: [{ endDate: null }, { endDate: { gte: today } }],
-    }
+    const current = currentLinks()
     const records = await this.dbContext.client().units.findMany({
       where: {
         condominiumId,
@@ -288,12 +292,12 @@ export class PrismaUnitRepository implements UnitRepository {
     return record ? UnitResident.fromDB(record) : null
   }
 
-  async findResidentByUser(
+  async findCurrentResidentByUser(
     unitId: string,
     userId: string,
   ): Promise<UnitResident | null> {
-    const record = await this.dbContext.client().unitResidents.findUnique({
-      where: { unitId_userId: { unitId, userId } },
+    const record = await this.dbContext.client().unitResidents.findFirst({
+      where: { unitId, userId, ...currentLinks() },
     })
     return record ? UnitResident.fromDB(record) : null
   }
@@ -304,7 +308,10 @@ export class PrismaUnitRepository implements UnitRepository {
       .unitResidents.create({ data: resident.toDB() })
   }
 
-  async deleteResident(id: string): Promise<void> {
-    await this.dbContext.client().unitResidents.delete({ where: { id } })
+  async updateResident(resident: UnitResident): Promise<void> {
+    const { id, ...data } = resident.toDB()
+    await this.dbContext
+      .client()
+      .unitResidents.update({ where: { id }, data })
   }
 }

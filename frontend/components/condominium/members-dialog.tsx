@@ -33,7 +33,7 @@ import type { CondominiumModel, MemberModel } from "@/models/condominium-model"
 import type { RoleModel } from "@/models/role-model"
 import { createCondominiumRepo } from "@/repositories/condominium-repository"
 import { createRoleRepo } from "@/repositories/role-repository"
-import { Loader2, Trash2, UserPlus } from "lucide-react"
+import { Loader2, Trash2, UserCheck, UserPlus, UserX } from "lucide-react"
 import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { cn } from "@/lib/utils"
 
@@ -148,6 +148,27 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
     reload()
   }
 
+  // F0-10: inactive members keep their role and units but cannot enter the
+  // condominium (D-011); they can be reactivated at any time.
+  const handleToggleActive = async (member: MemberModel) => {
+    setBusyId(member.id)
+    const condominiumRepo = createCondominiumRepo()
+    const result = await run(
+      condominiumRepo.updateMember(condominium.id, member.id, {
+        active: !member.active,
+      })
+    )
+    setBusyId(null)
+    if (!result) return
+    showMessage(result.message)
+    reload()
+  }
+
+  const activeCount = members?.filter((member) => member.active).length ?? 0
+  const inactiveCount = (members?.length ?? 0) - activeCount
+  // Active members first; the backend already sorts by name.
+  const sortedMembers = [...(members ?? [])].sort(compareByActive)
+
   const handleRemove = async (member: MemberModel) => {
     setBusyId(member.id)
     const condominiumRepo = createCondominiumRepo()
@@ -171,7 +192,8 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
         <DialogTitle>Miembros</DialogTitle>
         <DialogDescription>
           Personas con acceso a {condominium.name} y su rol dentro de la
-          copropiedad.
+          copropiedad. Un miembro inactivo conserva su rol y sus unidades, pero
+          no puede entrar hasta que lo reactives.
         </DialogDescription>
       </DialogHeader>
 
@@ -233,7 +255,7 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
           Miembros actuales{" "}
           {members && (
             <span className="font-normal text-muted-foreground">
-              ({members.length})
+              ({memberCountLabel(activeCount, inactiveCount)})
             </span>
           )}
         </h3>
@@ -253,13 +275,14 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {members.map((member) => (
+            {sortedMembers.map((member) => (
               <li
                 key={member.id}
                 className={cn(
                   "flex flex-col gap-2 rounded-lg border",
                   "border-border/70 bg-content p-2.5",
-                  "sm:flex-row sm:items-center"
+                  "sm:flex-row sm:items-center",
+                  !member.active && "border-dashed opacity-80"
                 )}
               >
                 <div className="min-w-0 flex-1">
@@ -308,8 +331,28 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    aria-label={
+                      member.active
+                        ? `Inactivar a ${member.fullName}`
+                        : `Reactivar a ${member.fullName}`
+                    }
+                    title={member.active ? "Inactivar" : "Reactivar"}
+                    disabled={busyId === member.id}
+                    onClick={() => handleToggleActive(member)}
+                  >
+                    {member.active ? (
+                      <UserX aria-hidden="true" />
+                    ) : (
+                      <UserCheck aria-hidden="true" />
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
                     className="text-destructive hover:text-destructive"
                     aria-label={`Retirar a ${member.fullName}`}
+                    title="Retirar"
                     disabled={busyId === member.id}
                     onClick={() => handleRemove(member)}
                   >
@@ -327,4 +370,22 @@ function MembersPanel({ condominium }: { condominium: CondominiumModel }) {
       </section>
     </DialogContent>
   )
+}
+
+function compareByActive(a: MemberModel, b: MemberModel) {
+  if (a.active === b.active) return 0
+  return a.active ? -1 : 1
+}
+
+function plural(count: number, singular: string, pluralWord: string) {
+  const word = count === 1 ? singular : pluralWord
+  return `${count} ${word}`
+}
+
+function memberCountLabel(active: number, inactive: number) {
+  const activeLabel = plural(active, "activo", "activos")
+  if (inactive === 0) return activeLabel
+
+  const inactiveLabel = plural(inactive, "inactivo", "inactivos")
+  return `${activeLabel} · ${inactiveLabel}`
 }
