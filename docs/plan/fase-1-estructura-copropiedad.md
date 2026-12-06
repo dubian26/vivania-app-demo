@@ -3,11 +3,11 @@
 **Objetivo:** tener unidades, coeficientes y personas, que son la base del
 quórum.
 
-- Estado: 🟡 Casi completa
+- Estado: ✅ Completa
 - Decisiones: [D-001](decisiones.md#d-001), [D-012](decisiones.md#d-012),
   [D-013](decisiones.md#d-013), [D-014](decisiones.md#d-014),
   [D-015](decisiones.md#d-015), [D-018](decisiones.md#d-018),
-  [D-019](decisiones.md#d-019)
+  [D-019](decisiones.md#d-019), [D-020](decisiones.md#d-020)
 - Volver al [plan](README.md)
 
 ## Requisitos
@@ -30,7 +30,7 @@ quórum.
 | F1-14 | Propietarios y residentes ven su propia información (mis unidades y copropiedad) | ✅ Hecho | PR #10: `GET /units/mine` y página `/mis-unidades` (unidades, coeficiente como propietario, copropiedad y reglas); también en modo demo |
 | F1-15 | Modo demo equivalente (unidades, residentes, importación, reglamento, seed ampliado) | ✅ Hecho | PR #1, PR #4, PR #5 |
 | F1-16 | Interfaz responsive para celular | ✅ Hecho | PR #1; indicadores de carga en PR #6 |
-| F1-17 | Pruebas unitarias de reglas de coeficientes, importación, residentes y reglamento | 🟡 Parcial | Cubiertas en backend; faltan pruebas de componentes del frontend |
+| F1-17 | Pruebas unitarias de reglas de coeficientes, importación, residentes y reglamento | ✅ Hecho | Backend desde PR #1. Frontend en PR #12 (D-020): Vitest + Testing Library (`frontend/test/`): coeficientes, CSV, formatos, vigencia de relaciones, reglamento, personas de la unidad, importación y Mis unidades |
 
 ## Criterio de aceptación
 
@@ -39,4 +39,4 @@ propietarios que pueden entrar a la app. **Cumplido.**
 
 ## Pendientes para cerrar la fase
 
-- F1-17: pruebas del frontend.
+Ninguno. Fase cerrada el 2026-12-06 (F1-05 queda aplazado por D-014).

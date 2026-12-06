@@ -45,8 +45,8 @@ avance.
 
 | Fase | Objetivo | Estado | Requisitos |
 |---|---|---|---|
-| [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | 🟡 Casi completa | 13 ✅ · 1 🟡 |
-| [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | 🟡 Casi completa | 15 ✅ · 1 🟡 · 1 ⏸️ |
+| [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | ✅ Completa | 14 ✅ |
+| [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | ✅ Completa | 16 ✅ · 1 ⏸️ |
 | [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | ⬜ Siguiente | 12 ⬜ |
 | [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ⬜ Pendiente | 14 ⬜ |
 | [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
@@ -69,8 +69,7 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 
 ## Próximos pasos
 
-1. Cerrar los pendientes de las Fases 0 y 1 (ver cada archivo).
-2. Diseñar la Fase 2 en detalle: modelo de asamblea, orden del día, poderes
+1. Diseñar la Fase 2 en detalle: modelo de asamblea, orden del día, poderes
    y padrón. Abrir el cambio en `openspec/changes/`.
 
 ## Bitácora
@@ -90,3 +89,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-05 | Plan registrado en `docs/plan/` | Este documento |
 | 2026-12-05 | F1-13 roles Operador de mesa y Moderador (D-018); F1-14 vista "Mis unidades" | PR #10 |
 | 2026-12-06 | F0-10 inactivar y reactivar miembros; F1-08 fecha de fin e historial persona–unidad (D-019) | PR #11 |
+| 2026-12-06 | F0-14 pruebas e2e del aislamiento contra Postgres; F1-17 pruebas del frontend con Vitest (D-020). Fases 0 y 1 cerradas | PR #12 |

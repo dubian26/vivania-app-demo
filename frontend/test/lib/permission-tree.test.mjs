@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
-import test from "node:test"
-import { buildPermissionTree } from "../lib/permission-tree.ts"
+import { test } from "vitest"
+import { buildPermissionTree } from "../../lib/permission-tree.ts"
 
 function permission(id, parentId = null, overrides = {}) {
   return {
@@ -30,36 +30,54 @@ const catalog = [
 ]
 
 function assigned(...ids) {
-  return catalog.filter(node => ids.includes(node.id))
+  return catalog.filter((node) => ids.includes(node.id))
 }
 
 function shape(nodes) {
-  return nodes.map(node => ({ id: node.id, children: shape(node.children) }))
+  return nodes.map((node) => ({ id: node.id, children: shape(node.children) }))
 }
 
 // Mirrors the sidebar: ancestors are already included by the backend.
 function sidebar(permissions) {
-  return buildPermissionTree(permissions.filter(node => node.type === "MENU" && node.active))
+  return buildPermissionTree(
+    permissions.filter((node) => node.type === "MENU" && node.active)
+  )
 }
 
-test("Gerente: preserves indeterminate menu ancestors without showing actions or unassigned siblings", () => {
-  const permissions = assigned("dashboard", "admin", "users", "roles", "roles-access", "manage-permissions", "save-permissions")
+test("Gerente: keeps ancestors, hides actions and unassigned siblings", () => {
+  const permissions = assigned(
+    "dashboard",
+    "admin",
+    "users",
+    "roles",
+    "roles-access",
+    "manage-permissions",
+    "save-permissions"
+  )
   const before = structuredClone(permissions)
 
   assert.deepEqual(shape(sidebar(permissions)), [
     { id: "dashboard", children: [] },
-    { id: "admin", children: [
-      { id: "users", children: [] },
-      { id: "roles", children: [] },
-    ] },
+    {
+      id: "admin",
+      children: [
+        { id: "users", children: [] },
+        { id: "roles", children: [] },
+      ],
+    },
   ])
   assert.deepEqual(permissions, before)
 })
 
 test("persisted ancestors keep the menu of a nested action visible", () => {
-  assert.deepEqual(shape(sidebar(assigned("admin", "roles", "manage-permissions", "save-permissions"))), [
-    { id: "admin", children: [{ id: "roles", children: [] }] },
-  ])
+  assert.deepEqual(
+    shape(
+      sidebar(
+        assigned("admin", "roles", "manage-permissions", "save-permissions")
+      )
+    ),
+    [{ id: "admin", children: [{ id: "roles", children: [] }] }]
+  )
 })
 
 test("assigning a parent does not show its unassigned children", () => {
@@ -73,23 +91,35 @@ test("no assigned permissions produces no menu", () => {
 })
 
 test("inactive menu permissions are excluded", () => {
-  assert.deepEqual(sidebar([permission("disabled", null, { active: false })]), [])
+  assert.deepEqual(
+    sidebar([permission("disabled", null, { active: false })]),
+    []
+  )
 })
 
-test("the editor retains nested ACTION nodes and unselected catalog entries", () => {
+test("the editor keeps nested ACTION nodes and unselected entries", () => {
   const tree = buildPermissionTree(catalog)
-  const roles = tree.find(node => node.id === "admin").children.find(node => node.id === "roles")
-  assert.equal(roles.children.find(node => node.id === "manage-permissions").children[0].id, "save-permissions")
-  assert.ok(tree.some(node => node.id === "messages"))
+  const roles = tree
+    .find((node) => node.id === "admin")
+    .children.find((node) => node.id === "roles")
+  assert.equal(
+    roles.children.find((node) => node.id === "manage-permissions").children[0]
+      .id,
+    "save-permissions"
+  )
+  assert.ok(tree.some((node) => node.id === "messages"))
 })
 
-test("a fully assigned catalog displays all menus in their defined order", () => {
+test("a fully assigned catalog shows all menus in their order", () => {
   assert.deepEqual(shape(sidebar(catalog)), [
     { id: "dashboard", children: [] },
     { id: "messages", children: [] },
-    { id: "admin", children: [
-      { id: "users", children: [] },
-      { id: "roles", children: [] },
-    ] },
+    {
+      id: "admin",
+      children: [
+        { id: "users", children: [] },
+        { id: "roles", children: [] },
+      ],
+    },
   ])
 })

@@ -232,3 +232,29 @@ Requisitos: F1-13, F1-14.
   administración le está dando acceso otra vez).
 
 Requisitos: F0-10, F1-08.
+
+## D-020
+
+**Pruebas automáticas: e2e contra Postgres y Vitest en el frontend** · 2026-12-06 · Vigente
+
+- Las pruebas e2e del backend (`pnpm test:e2e`) corren contra la API real
+  (`AppModule` completo) y un Postgres con las migraciones aplicadas
+  (`DATABASE_URL`). No se simula ningún repositorio: el aislamiento entre
+  copropiedades se prueba donde ocurre.
+- Cada suite crea sus propios datos (copropiedades, usuarios, membresías y
+  unidades con un sufijo único) y los borra al terminar. El seed no se
+  toca, así que se pueden correr sobre la base de desarrollo.
+- Los errores de dominio y de permisos responden 422 con su código
+  (`Unit.NotExists`, `Auth.NoAutorizado`, `Condominium.AccessDenied`...);
+  las pruebas verifican el código y que los datos de la otra copropiedad
+  sigan iguales en la base.
+- El frontend usa Vitest con Testing Library sobre jsdom (`pnpm test`).
+  Son dependencias solo de desarrollo: no cambian lo que se despliega
+  (D-014 aplica a dependencias de ejecución).
+- Se prueban las funciones puras (`lib/`), los componentes con su
+  comportamiento visible (los repositorios se simulan) y el emulador del
+  modo demo, que debe mantener el mismo aislamiento que la API.
+- Los flujos completos en navegador (Playwright) quedan para cuando haya
+  integración continua (T-05).
+
+Requisitos: F0-14, F1-17, T-05.
