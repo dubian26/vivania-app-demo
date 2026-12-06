@@ -26,9 +26,10 @@ avance.
    afectado la referencia.
 4. Los requisitos no se borran: si se descartan o se aplazan quedan con el
    estado correspondiente y el motivo.
-5. Cuando una fase empiece a construirse, su diseño detallado puede vivir en
-   `openspec/changes/` (flujo spec-driven que ya existe en el repo); el
-   archivo de la fase enlaza el cambio.
+5. El diseño detallado de una fase (modelo, flujos, preguntas abiertas)
+   vive en el mismo archivo de la fase, junto a sus requisitos. No se usa
+   OpenSpec ni otra herramienta de especificación
+   ([D-021](decisiones.md#d-021)).
 
 ### Estados
 
@@ -70,7 +71,8 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 ## Próximos pasos
 
 1. Diseñar la Fase 2 en detalle: modelo de asamblea, orden del día, poderes
-   y padrón. Abrir el cambio en `openspec/changes/`.
+   y padrón. El diseño se escribe en
+   [fase-2-preparacion-asamblea.md](fase-2-preparacion-asamblea.md).
 
 ## Bitácora
 
@@ -90,3 +92,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-05 | F1-13 roles Operador de mesa y Moderador (D-018); F1-14 vista "Mis unidades" | PR #10 |
 | 2026-12-06 | F0-10 inactivar y reactivar miembros; F1-08 fecha de fin e historial persona–unidad (D-019) | PR #11 |
 | 2026-12-06 | F0-14 pruebas e2e del aislamiento contra Postgres; F1-17 pruebas del frontend con Vitest (D-020). Fases 0 y 1 cerradas | PR #12 |
+| 2026-12-06 | Se retira OpenSpec: `docs/plan/` es la única fuente de requisitos y seguimiento (D-021) | Este PR |
