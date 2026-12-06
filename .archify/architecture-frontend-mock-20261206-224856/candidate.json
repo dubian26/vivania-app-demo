@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Frontend: backend real y modo mock",
+    "output": ".archify/architecture-frontend-mock-20261206-224856/frontend-mock.html",
+    "quality_profile": "showcase",
+    "locale": "es",
+    "repository": {
+      "url": "https://github.com/dubian26/vivania-app-demo",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "dcebbe2425f26ad20783b8b32c5aca8e9ecdf8e5"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "client-components",
+      "type": "frontend",
+      "label": "Client Components",
+      "sublabel": "navegador: formularios, diálogos",
+      "explanation": "Componentes \"use client\" que crean un repositorio sin cookie (por ejemplo createUnitRepo() en el diálogo de residentes). En el navegador HttpClient usa la base /api, así que la petición sale same-origin y lleva las cookies httpOnly del navegador.",
+      "sources": [
+        { "path": "frontend/components/units/residents-dialog.tsx", "line": 101, "label": "createUnitRepo()" }
+      ]
+    },
+    {
+      "id": "server-components",
+      "type": "frontend",
+      "label": "Server Components",
+      "sublabel": "páginas: cookies() → repo",
+      "explanation": "Las páginas son Server Components: leen las cookies de la petición entrante con cookies() y las pasan al repositorio (createUnitRepo({ cookie })). En el servidor HttpClient usa BACKEND_URL como base y reenvía esas cookies.",
+      "sources": [
+        { "path": "frontend/app/(protected)/unidades/page.tsx", "line": 27, "end_line": 29, "label": "cookies() → createUnitRepo" }
+      ]
+    },
+    {
+      "id": "http-client",
+      "type": "frontend",
+      "label": "Repositorios + HttpClient",
+      "sublabel": "base /api o BACKEND_URL",
+      "tag": "refresh silencioso en 401",
+      "explanation": "Cada repositorio extiende HttpClient. La base es /api en el navegador y BACKEND_URL en el servidor. dispatch() decide el transporte: en el servidor con IS_MOCK_MODE importa el emulador y lo llama en proceso; en cualquier otro caso usa fetch. Ante un 401 pide /auth/refresh-token una vez y repite la petición.",
+      "sources": [
+        { "path": "frontend/lib/http-client.ts", "line": 20, "end_line": 24, "label": "base /api o BACKEND_URL" },
+        { "path": "frontend/lib/http-client.ts", "line": 143, "end_line": 157, "label": "dispatch(): emulador o fetch" },
+        { "path": "frontend/repositories/unit-repository.ts", "line": 121, "label": "createUnitRepo" }
+      ]
+    },
+    {
+      "id": "rewrite",
+      "type": "cloud",
+      "label": "Rewrite /api/*",
+      "sublabel": "next.config.ts",
+      "tag": "NEXT_PUBLIC_DATA_MODE",
+      "explanation": "Proxy same-origin de Next.js: el navegador solo habla con /api/*. Si NEXT_PUBLIC_DATA_MODE=mock el destino es /mock-api/* (emulador interno); si no, BACKEND_URL. Así no hace falta CORS y las cookies sameSite=strict funcionan.",
+      "sources": [
+        { "path": "frontend/next.config.ts", "line": 3, "end_line": 18, "label": "destino según el modo" }
+      ]
+    },
+    {
+      "id": "nest",
+      "type": "backend",
+      "label": "Backend NestJS",
+      "sublabel": "Fastify :3000",
+      "explanation": "Backend real: NestJS 11 sobre Fastify. Valida el JWT de la cookie accessToken y el condominio activo en cada petición.",
+      "sources": [
+        { "path": "backend/src/main.ts", "line": 10, "end_line": 17, "label": "NestFactory + listen" }
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Prisma 7",
+      "sources": [
+        { "path": "backend/prisma/schema.prisma", "line": 11, "end_line": 12, "label": "datasource postgresql" }
+      ]
+    },
+    {
+      "id": "mock-route",
+      "type": "backend",
+      "label": "Route handler /mock-api",
+      "sublabel": "app/mock-api/[...path]",
+      "explanation": "Recibe las peticiones del navegador en modo mock (las que el rewrite manda a /mock-api/*). Si IS_MOCK_MODE es falso responde 404, así que en modo real no expone nada.",
+      "sources": [
+        { "path": "frontend/app/mock-api/[...path]/route.ts", "line": 10, "end_line": 16, "label": "handler, 404 fuera de mock" }
+      ]
+    },
+    {
+      "id": "mock-router",
+      "type": "backend",
+      "label": "Router del emulador",
+      "sublabel": "handleMockRequest",
+      "tag": "latencia 250 ms",
+      "explanation": "Punto de entrada único del emulador. Añade la latencia simulada, ejecuta las peticiones de la instancia una a una (runExclusive), sincroniza el store desde Redis, busca la ruta (mismas rutas que NestJS) y, si fue una escritura con éxito, guarda el snapshot. Si falla, descarta los cambios locales. Una ruta sin handler responde 404 Mock.NotImplemented.",
+      "sources": [
+        { "path": "frontend/mock-server/router.ts", "line": 106, "end_line": 146, "label": "latencia, sync y guardado" },
+        { "path": "frontend/mock-server/router.ts", "line": 160, "end_line": 166, "label": "tabla de rutas" }
+      ]
+    },
+    {
+      "id": "mock-handlers",
+      "type": "backend",
+      "label": "Handlers + acceso + tokens",
+      "sublabel": "auth, units, condominiums…",
+      "explanation": "Un handler por endpoint (auth, permissions, roles, users, condominiums, units). access.ts reproduce las reglas de permisos y condominio activo; token.ts firma tokens HMAC en las mismas cookies accessToken/refreshToken. Los errores usan los mismos códigos que GlobalExceptionFilter.",
+      "sources": [
+        { "path": "frontend/mock-server/router.ts", "line": 190, "label": "route.handler(ctx)" },
+        { "path": "frontend/mock-server/access.ts", "line": 76, "end_line": 86, "label": "requireContext / authorize" },
+        { "path": "frontend/mock-server/token.ts", "line": 43, "end_line": 56, "label": "signToken / verifyToken" }
+      ]
+    },
+    {
+      "id": "mock-store",
+      "type": "database",
+      "label": "Store en memoria",
+      "sublabel": "store.ts + seed.ts",
+      "explanation": "Copia de trabajo en globalThis, creada desde el seed (usuarios, condominios, unidades demo). exportDb/importDb la convierten en snapshot JSON para Redis.",
+      "sources": [
+        { "path": "frontend/mock-server/store.ts", "line": 56, "end_line": 63, "label": "db() en globalThis" },
+        { "path": "frontend/mock-server/seed.ts", "line": 14, "label": "MOCK_SEED_VERSION" }
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Upstash Redis",
+      "sublabel": "REST, opcional",
+      "tag": "solo con KV_* / UPSTASH_*",
+      "explanation": "Fuente única entre instancias de Vercel. Solo se usa si existen KV_REST_API_URL/TOKEN o UPSTASH_REDIS_REST_URL/TOKEN; sin ellas (desarrollo local) el store vive solo en memoria. Las claves incluyen MOCK_SEED_VERSION.",
+      "sources": [
+        { "path": "frontend/mock-server/persistence.ts", "line": 13, "end_line": 22, "label": "variables y claves" },
+        { "path": "frontend/mock-server/persistence.ts", "line": 65, "end_line": 100, "label": "syncFromRedis / saveToRedis" }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Backend real",
+      "wraps": ["nest", "postgres"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Emulador en Next.js (NEXT_PUBLIC_DATA_MODE=mock)",
+      "wraps": ["mock-route", "mock-router", "mock-handlers", "mock-store"]
+    }
+  ],
+  "connections": [
+    { "id": "client-calls-repo", "from": "client-components", "to": "http-client", "label": "llama al repo" },
+    { "id": "server-calls-repo", "from": "server-components", "to": "http-client", "label": "repo con cookie" },
+    { "id": "browser-fetch-api", "from": "http-client", "to": "rewrite", "label": "navegador: fetch /api/*", "variant": "emphasis" },
+    { "id": "rewrite-real", "from": "rewrite", "to": "nest", "label": "real: BACKEND_URL", "variant": "emphasis" },
+    { "id": "rewrite-mock", "from": "rewrite", "to": "mock-route", "label": "mock: /mock-api/*", "variant": "dashed" },
+    { "id": "server-fetch-real", "from": "http-client", "to": "nest", "label": "servidor real: fetch" },
+    { "id": "server-in-process", "from": "http-client", "to": "mock-router", "label": "servidor mock: en proceso", "variant": "dashed" },
+    { "id": "route-to-router", "from": "mock-route", "to": "mock-router", "label": "handleMockRequest" },
+    { "id": "router-dispatch", "from": "mock-router", "to": "mock-handlers", "label": "despacha ruta" },
+    { "id": "handlers-store", "from": "mock-handlers", "to": "mock-store", "label": "lee / escribe" },
+    { "id": "router-redis", "from": "mock-router", "to": "redis", "label": "sync / guarda", "variant": "dashed" },
+    { "id": "nest-prisma", "from": "nest", "to": "postgres", "label": "Prisma" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Cómo se activa el modo mock",
+      "items": [
+        "NEXT_PUBLIC_DATA_MODE=mock en el build/entorno de Next",
+        "Navegador: rewrite /api/* → /mock-api/*",
+        "Servidor: HttpClient llama al emulador en proceso, sin red"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Persistencia del demo",
+      "items": [
+        "Sin variables de Redis: solo memoria (local)",
+        "Con Upstash: sync en cada petición, guardado tras escribir",
+        "Si cambias el seed, sube MOCK_SEED_VERSION"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Contrato compartido",
+      "items": [
+        "Mismas rutas, cookies y códigos de error que NestJS",
+        "Endpoint sin handler: 404 Mock.NotImplemented",
+        "Endpoint nuevo en backend = handler nuevo en mock-server"
+      ]
+    }
+  ]
+}
