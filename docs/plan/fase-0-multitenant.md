@@ -3,10 +3,11 @@
 **Objetivo:** que todo el sistema funcione dentro del contexto de una
 copropiedad.
 
-- Estado: 🟡 Casi completa
+- Estado: ✅ Completa
 - Decisiones: [D-002](decisiones.md#d-002), [D-009](decisiones.md#d-009),
   [D-011](decisiones.md#d-011), [D-016](decisiones.md#d-016),
-  [D-019](decisiones.md#d-019)
+  [D-019](decisiones.md#d-019),
+  [D-020](decisiones.md#d-020)
 - Volver al [plan](README.md)
 
 ## Requisitos
@@ -26,15 +27,15 @@ copropiedad.
 | F0-11 | Modo demo equivalente (copropiedades, membresías, cambio de copropiedad) | ✅ Hecho | PR #1; persistencia en PR #5 |
 | F0-12 | Sin rol de plataforma por defecto; acceso de residentes solo por membresía | ✅ Hecho | PR #9 |
 | F0-13 | Usuarios inactivos no pueden iniciar sesión ni mantener la sesión | ✅ Hecho | PR #9 (`Auth.UserInactive`) |
-| F0-14 | Pruebas de extremo a extremo del aislamiento entre copropiedades | 🟡 Parcial | Hay pruebas unitarias del acceso y verificación manual contra Postgres; faltan pruebas e2e automatizadas |
+| F0-14 | Pruebas de extremo a extremo del aislamiento entre copropiedades | ✅ Hecho | PR #12 (D-020): `backend/test/tenant-isolation.e2e-spec.ts` (14 casos contra Postgres: lecturas y escrituras cruzadas, cambio sin membresía, token firmado con otra copropiedad, membresía inactivada con la sesión abierta, permisos distintos por copropiedad). El modo demo tiene la misma prueba en `frontend/test/mock-server/` |
 
 ## Criterio de aceptación
 
 Un usuario con membresía en dos copropiedades puede cambiar entre ellas, ve
 permisos distintos en cada una, y los datos de una no aparecen en la otra.
-**Cumplido** (verificado en PR #1 contra el backend real y el modo demo).
+**Cumplido** (verificado en PR #1 contra el backend real y el modo demo;
+automatizado en PR #12).
 
 ## Pendientes para cerrar la fase
 
-- F0-14: pruebas e2e del aislamiento (requieren Postgres en la ejecución de
-  pruebas).
+Ninguno. Fase cerrada el 2026-12-06.

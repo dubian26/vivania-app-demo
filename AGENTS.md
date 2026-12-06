@@ -71,8 +71,9 @@
 ## Backend Tests
 - `test/application/test-context.ts` builds a real `AuthService` over `ContextStorage` (`run({ permissions, condominiumId }, work)`) for handler tests.
 - Unit tests use Jest with `rootDir: .`; place specs under `backend/test/**` mirroring the `backend/src/**` folder structure (e.g. `test/base/util/context-storage.spec.ts`). Tests import source via the `@/` alias (mapped in the jest config).
-- E2E config is `backend/test/jest-e2e.json`.
-- Existing e2e tests import the real `AppModule` and only override `PasswordHasher`; DB-backed providers are still real, so e2e runs can require a reachable Postgres unless you override more providers.
+- E2E config is `backend/test/jest-e2e.json`. E2E tests (D-020) run the full `AppModule` (no overrides) against a real Postgres: they need `DATABASE_URL` pointing to a migrated database (`npx prisma migrate deploy`). In the cloud container: `sudo service postgresql start`, then create a database for the run.
+- `test/e2e-fixtures.ts`: `createApp()` (Fastify + cookies, defaults `JWT_SECRET`/`JWT_EMISOR`), `Fixtures` (inserts condominiums, units, users with password `PASSWORD`, memberships and owner links with a unique suffix; `cleanup()` deletes them) and `cookieValue()`. Suites never depend on or change the seed.
+- `test/tenant-isolation.e2e-spec.ts` covers F0-14 (cross-tenant reads/writes, switch without membership, token signed with another condominium, membership deactivated mid-session). Domain and permission errors answer 422 with their `code`; assert the code and that the other tenant's rows are unchanged.
 
 ## Frontend
 - Frontend is a Next.js 16 app (App Router, React 19, Tailwind CSS 4) with shadcn-style UI on `@base-ui/react`.
@@ -107,6 +108,8 @@
   - build: `pnpm build`
   - lint: `pnpm lint`
   - typecheck: `pnpm typecheck`
+  - tests: `pnpm test` (Vitest, `vitest.config.mts`)
+- Frontend tests (F1-17, D-020) live in `frontend/test/`: `lib/` (pure helpers), `components/` (Testing Library over jsdom; mock repositories, `use-auth` and `route-transition` with `vi.mock`, and render through `renderWithApp` from `components/app-render.tsx`, which provides the alert context and returns the `showError`/`showMessage` spies) and `mock-server/` (demo emulator called in-process via `handleMockRequest`, `// @vitest-environment node`; `MOCK_LATENCY_MS=0` is set in the config). Base UI checkboxes are found with `getByRole("checkbox", { name })`, not `getByLabelText`.
 
 ## Style / Tooling
 - Lines must not exceed 80 columns (imports and URLs excepted); ESLint `max-len` warns in both apps. Frontend: run Prettier (`printWidth: 80`). Backend has no Prettier dependency: wrap manually (or run Prettier with `--single-quote --no-semi --print-width 80`) and keep `) { }` for empty constructors.
