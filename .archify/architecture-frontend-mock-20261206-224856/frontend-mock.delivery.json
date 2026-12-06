@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a53ff53e-f231-4db1-b82d-2d975d653821",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/user/vivania-app-demo/.archify/architecture-frontend-mock-20261206-224856/candidate.json",
+  "output": "/home/user/vivania-app-demo/.archify/architecture-frontend-mock-20261206-224856/frontend-mock.html",
+  "specification": {
+    "sha256": "b3a442bbe6222be071fb08fca0ce8402687bb4bc06fa32dbd6f2c4cfcb1de7a7",
+    "bytes": 9725
+  },
+  "artifact": {
+    "sha256": "4a0fbc521748ea572340f17c00f17beae5adbef4118b47c7c543a015179efce7",
+    "bytes": 971499
+  }
+}
