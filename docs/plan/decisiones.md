@@ -258,3 +258,25 @@ Requisitos: F0-10, F1-08.
   integración continua (T-05).
 
 Requisitos: F0-14, F1-17, T-05.
+
+## D-021
+
+**`docs/plan/` es la única fuente de requisitos; sin OpenSpec** · 2026-12-06 · Vigente
+
+- Requisitos, diseño detallado, decisiones y seguimiento viven solo en
+  `docs/plan/`: el tablero y la bitácora en `README.md`, los requisitos y
+  el diseño de cada fase en su archivo, las decisiones aquí y los
+  requisitos comunes en `transversales.md`.
+- Se retiran la carpeta `openspec/` y las skills `openspec-*` de
+  `.agents/skills/`. Tener dos lugares para lo mismo generaba confusión
+  sobre cuál era la fuente de verdad.
+- Lo que había en `openspec/` eran las especificaciones de los endpoints
+  de usuarios de la plantilla inicial (listar, consultar, actualizar
+  usuario y perfil). Ya estaban implementados y cubiertos por el código,
+  así que no había nada pendiente que migrar. Quedan en el historial de
+  git si se necesitan.
+- Cuando una fase empiece a construirse, su diseño (modelo de datos,
+  flujos, preguntas abiertas) se escribe en el archivo de la fase, junto a
+  los requisitos que lo motivan.
+
+Requisitos: todas las fases.
