@@ -36,9 +36,23 @@ export class UpdateMemberHandler
       membership.changeRole(role.id)
     }
 
+    const wasActive = membership.active
     if (input.active !== undefined) membership.setActive(input.active)
 
     await this.membershipRepository.update(membership)
-    return { id: membership.id, message: 'Miembro actualizado con éxito.' }
+    const message = updateMessage(wasActive, membership.active)
+    return { id: membership.id, message }
   }
+}
+
+// Inactive members keep their role and unit links but cannot enter the
+// condominium; open sessions end on the next request (D-011, F0-10).
+function updateMessage(wasActive: boolean, active: boolean) {
+  if (wasActive && !active) {
+    return 'Miembro inactivado: ya no puede entrar a la copropiedad.'
+  }
+  if (!wasActive && active) {
+    return 'Miembro reactivado: puede volver a entrar a la copropiedad.'
+  }
+  return 'Miembro actualizado con éxito.'
 }

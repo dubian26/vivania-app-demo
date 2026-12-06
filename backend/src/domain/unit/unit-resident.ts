@@ -1,4 +1,5 @@
 import type { ResidentRelation } from './unit'
+import { UnitError } from './unit-error'
 
 export interface UnitResidentCreate {
   id: string
@@ -28,6 +29,13 @@ export interface UnitResidentDetail {
   userActive: boolean
 }
 
+/** Midnight (UTC) of today: start and end dates are stored as @db.Date. */
+export const startOfToday = () => {
+  const now = new Date()
+  const day = now.toISOString().slice(0, 10)
+  return new Date(day)
+}
+
 /** Person linked to a unit (owner, tenant or resident). */
 export class UnitResident {
   private constructor(private props: UnitResidentProps) { }
@@ -43,6 +51,34 @@ export class UnitResident {
   }
   get relation() {
     return this.props.relation
+  }
+  get startDate() {
+    return this.props.startDate
+  }
+  get endDate() {
+    return this.props.endDate
+  }
+
+  /**
+   * A link is current while it has no end date or the end date has not
+   * passed (the end day itself still counts).
+   */
+  isCurrent(today: Date): boolean {
+    if (!this.props.endDate) return true
+    return this.props.endDate.getTime() >= today.getTime()
+  }
+
+  /**
+   * Ends the link on the given day (sale, end of lease). The row is kept as
+   * history; the date may be in the future (scheduled end).
+   */
+  end(endDate: Date) {
+    const startDate = this.props.startDate
+    if (startDate && endDate.getTime() < startDate.getTime())
+      throw UnitError.EndBeforeStart()
+
+    this.props.endDate = endDate
+    this.props.updatedAt = new Date()
   }
 
   static create(data: UnitResidentCreate): UnitResident {

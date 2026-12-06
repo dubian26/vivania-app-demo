@@ -49,7 +49,8 @@ export class AddResidentHandler
     const { user, invited, emailSent } =
       await this.invitationService.findOrInvite(input)
 
-    const linked = await this.unitRepository.findResidentByUser(
+    // Ended links stay as history; only a current one blocks a new link.
+    const linked = await this.unitRepository.findCurrentResidentByUser(
       unit.id,
       user.id,
     )

@@ -92,7 +92,7 @@ define("PUT", "/units", units.update)
 define("DELETE", "/units/:id", units.deactivate)
 define("GET", "/units/:id/residents", units.listResidents)
 define("POST", "/units/:id/residents", units.addResident)
-define("DELETE", "/units/:id/residents/:residentId", units.removeResident)
+define("PATCH", "/units/:id/residents/:residentId/end", units.endResident)
 
 const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS ?? 250)
 

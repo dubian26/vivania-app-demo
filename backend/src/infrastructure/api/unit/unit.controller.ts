@@ -7,6 +7,10 @@ import {
   type CreateUnitDTO,
 } from '@/application/unit/create-unit.command'
 import { DeactivateUnitCommand } from '@/application/unit/deactivate-unit.command'
+import {
+  EndResidentCommand,
+  type EndResidentDTO,
+} from '@/application/unit/end-resident.command'
 import { GetMyUnitsQuery } from '@/application/unit/get-my-units.query'
 import { GetCoefficientProposalQuery } from '@/application/unit/get-coefficient-proposal.query'
 import { GetUnitsSummaryQuery } from '@/application/unit/get-units-summary.query'
@@ -16,7 +20,6 @@ import {
 } from '@/application/unit/import-units.command'
 import { ListResidentsQuery } from '@/application/unit/list-residents.query'
 import { RecalculateCoefficientsCommand } from '@/application/unit/recalculate-coefficients.command'
-import { RemoveResidentCommand } from '@/application/unit/remove-resident.command'
 import {
   SearchUnitsQuery,
   type SearchUnitsDTO,
@@ -34,6 +37,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -105,11 +109,14 @@ export class UnitController {
     return this.mediator.send(new AddResidentCommand({ ...req, unitId: id }))
   }
 
-  @Delete(':id/residents/:residentId')
-  removeResident(
+  /** Ends the link (F1-08): the row is kept as the unit's history. */
+  @Patch(':id/residents/:residentId/end')
+  endResident(
     @Param('id') id: string,
     @Param('residentId') residentId: string,
+    @Body() req: Pick<EndResidentDTO, 'endDate'>,
   ): Promise<IdResult> {
-    return this.mediator.send(new RemoveResidentCommand(id, residentId))
+    const input = { endDate: req.endDate, unitId: id, residentId }
+    return this.mediator.send(new EndResidentCommand(input))
   }
 }

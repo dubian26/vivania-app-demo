@@ -9,7 +9,7 @@ Este documento es la fuente de verdad de la planeación. Cada fase tiene su
 propio archivo con los requisitos numerados; aquí se lleva el tablero de
 avance.
 
-- Última actualización: 2026-12-05
+- Última actualización: 2026-12-06
 - Rama principal: `main`
 
 ## Cómo usar este plan
@@ -45,8 +45,8 @@ avance.
 
 | Fase | Objetivo | Estado | Requisitos |
 |---|---|---|---|
-| [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | 🟡 Casi completa | 12 ✅ · 1 🟡 · 1 ⬜ |
-| [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | 🟡 Casi completa | 14 ✅ · 2 🟡 · 1 ⏸️ |
+| [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | 🟡 Casi completa | 13 ✅ · 1 🟡 |
+| [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | 🟡 Casi completa | 15 ✅ · 1 🟡 · 1 ⏸️ |
 | [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | ⬜ Siguiente | 12 ⬜ |
 | [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ⬜ Pendiente | 14 ⬜ |
 | [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
@@ -89,3 +89,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-04 | Acceso de residentes por membresía, sin rol por defecto; bloqueo de usuarios inactivos (D-011) | PR #9 |
 | 2026-12-05 | Plan registrado en `docs/plan/` | Este documento |
 | 2026-12-05 | F1-13 roles Operador de mesa y Moderador (D-018); F1-14 vista "Mis unidades" | PR #10 |
+| 2026-12-06 | F0-10 inactivar y reactivar miembros; F1-08 fecha de fin e historial persona–unidad (D-019) | PR #11 |

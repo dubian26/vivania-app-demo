@@ -199,6 +199,8 @@ model UnitResidents {
   unit Units @relation(fields: [unitId], references: [id], onDelete: Cascade)
   user Users @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([unitId, userId])
+  // No unique (unitId, userId): ended links stay as history and the same
+  // person can be linked again later (F1-08, D-019).
+  @@index([unitId])
   @@index([userId])
 }

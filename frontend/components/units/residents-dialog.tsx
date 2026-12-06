@@ -38,8 +38,9 @@ import {
   type UnitResidentModel,
 } from "@/models/unit-model"
 import { createUnitRepo } from "@/repositories/unit-repository"
-import { Loader2, Trash2, UserPlus } from "lucide-react"
+import { CalendarX2, History, Loader2, UserPlus } from "lucide-react"
 import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { isCurrentLink, todayIso } from "@/lib/date-utility"
 import { cn } from "@/lib/utils"
 
 interface Props {
@@ -82,7 +83,7 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
   const { showError, showMessage } = useAppContext()
   const { run } = useAsync()
   const [residents, setResidents] = useState<UnitResidentModel[] | null>(null)
-  const [removingId, setRemovingId] = useState<string | null>(null)
+  const [endingId, setEndingId] = useState<string | null>(null)
 
   const [person, setPerson] = useState<PersonValue>(EMPTY_PERSON)
   const [relation, setRelation] = useState<ResidentRelation>("OWNER")
@@ -141,16 +142,30 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
     }
   }
 
-  const handleRemove = async (resident: UnitResidentModel) => {
-    setRemovingId(resident.id)
+  const handleEnd = async (resident: UnitResidentModel, endDate: string) => {
+    setEndingId(resident.id)
     const unitRepo = createUnitRepo()
-    const result = await run(unitRepo.removeResident(unit.id, resident.id))
-    setRemovingId(null)
-    if (!result) return
+    const result = await run(
+      unitRepo.endResident(unit.id, resident.id, { endDate })
+    )
+    setEndingId(null)
+    if (!result) return false
     showMessage(result.message)
     reload()
     onChanged()
+    return true
   }
+
+  // Ended links stay as the unit's history (F1-08); the list shows them
+  // apart, most recent first.
+  const today = todayIso()
+  const current = (residents ?? []).filter((r) =>
+    isCurrentLink(r.endDate, today)
+  )
+  const ended = (residents ?? []).filter(
+    (r) => !isCurrentLink(r.endDate, today)
+  )
+  const history = ended.sort(compareByEndDesc)
 
   return (
     <DialogContent
@@ -163,7 +178,8 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
         <DialogTitle>Personas de la unidad {unitLabel}</DialogTitle>
         <DialogDescription>
           Propietarios, arrendatarios y residentes. Quien se vincule por primera
-          vez obtiene acceso a la copropiedad.
+          vez obtiene acceso a la copropiedad. Al finalizar una relación queda
+          en el historial.
         </DialogDescription>
       </DialogHeader>
 
@@ -239,7 +255,7 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
           Vinculadas{" "}
           {residents && (
             <span className="font-normal text-muted-foreground">
-              ({residents.length})
+              ({current.length})
             </span>
           )}
         </h3>
@@ -247,7 +263,7 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
           <div className="flex flex-col gap-2" aria-busy="true">
             <Skeleton className="h-14 w-full" />
           </div>
-        ) : residents.length === 0 ? (
+        ) : current.length === 0 ? (
           <p
             className={cn(
               "rounded-lg border border-dashed border-border p-4",
@@ -258,73 +274,190 @@ function ResidentsPanel({ unit, unitLabel, onChanged }: PanelProps) {
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {residents.map((resident) => (
+            {current.map((resident) => (
               <ResidentItem
                 key={resident.id}
                 resident={resident}
-                removing={removingId === resident.id}
-                onRemove={handleRemove}
+                today={today}
+                ending={endingId === resident.id}
+                onEnd={handleEnd}
               />
             ))}
           </ul>
         )}
       </section>
+
+      {history.length > 0 && (
+        <section aria-label="Historial" className="flex flex-col gap-2">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+            <History className="size-4" aria-hidden="true" />
+            Historial{" "}
+            <span className="font-normal text-muted-foreground">
+              ({history.length})
+            </span>
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {history.map((resident) => (
+              <HistoryItem key={resident.id} resident={resident} />
+            ))}
+          </ul>
+        </section>
+      )}
     </DialogContent>
   )
 }
 
-interface ResidentItemProps {
-  resident: UnitResidentModel
-  removing: boolean
-  onRemove: (resident: UnitResidentModel) => void
+const END_HINT =
+  "La relación queda en el historial. Si la fecha es futura, sigue " +
+  "vigente hasta ese día."
+
+function compareByEndDesc(a: UnitResidentModel, b: UnitResidentModel) {
+  const aEnd = a.endDate ?? ""
+  const bEnd = b.endDate ?? ""
+  return bEnd.localeCompare(aEnd)
 }
 
-function ResidentItem({ resident, removing, onRemove }: ResidentItemProps) {
-  const fullName = `${resident.firstName} ${resident.lastName}`
+function fullNameOf(resident: UnitResidentModel) {
+  return `${resident.firstName} ${resident.lastName}`
+}
+
+interface ResidentItemProps {
+  resident: UnitResidentModel
+  today: string
+  ending: boolean
+  onEnd: (resident: UnitResidentModel, endDate: string) => Promise<boolean>
+}
+
+function ResidentItem({ resident, today, ending, onEnd }: ResidentItemProps) {
+  const [confirming, setConfirming] = useState(false)
+  const [endDate, setEndDate] = useState(today)
+  const fullName = fullNameOf(resident)
   const since = resident.startDate?.slice(0, 10)
+  const until = resident.endDate?.slice(0, 10)
+  const minEnd = since ?? undefined
+  const dateId = `resident-end-${resident.id}`
+
+  const handleConfirm = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!endDate || ending) return
+    const done = await onEnd(resident, endDate)
+    if (done) setConfirming(false)
+  }
 
   return (
     <li
       className={cn(
-        "flex items-center gap-2 rounded-lg border",
+        "flex flex-col gap-2 rounded-lg border",
         "border-border/70 bg-content p-2.5"
       )}
     >
-      <div className="min-w-0 flex-1">
-        <p
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p
+            className={cn(
+              "flex flex-wrap items-center gap-x-2 gap-y-1",
+              "text-sm font-medium"
+            )}
+          >
+            <span className="truncate">{fullName}</span>
+            <Badge variant="secondary">
+              {RESIDENT_RELATION_LABELS[resident.relation]}
+            </Badge>
+            {!resident.userActive && (
+              <Badge variant="outline">Invitación pendiente</Badge>
+            )}
+            {until && <Badge variant="outline">Hasta {until}</Badge>}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {resident.email}
+            {since && ` · desde ${since}`}
+          </p>
+        </div>
+        {!confirming && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="text-destructive hover:text-destructive"
+            aria-label={`Finalizar la relación de ${fullName}`}
+            title="Finalizar relación"
+            onClick={() => setConfirming(true)}
+          >
+            <CalendarX2 aria-hidden="true" />
+          </Button>
+        )}
+      </div>
+      {confirming && (
+        <form
+          onSubmit={handleConfirm}
           className={cn(
-            "flex flex-wrap items-center gap-x-2 gap-y-1",
-            "text-sm font-medium"
+            "flex flex-col gap-2 border-t border-border/70 pt-2",
+            "sm:flex-row sm:items-end"
           )}
         >
-          <span className="truncate">{fullName}</span>
-          <Badge variant="secondary">
-            {RESIDENT_RELATION_LABELS[resident.relation]}
-          </Badge>
-          {!resident.userActive && (
-            <Badge variant="outline">Invitación pendiente</Badge>
-          )}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {resident.email}
-          {since && ` · desde ${since}`}
-        </p>
-      </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        className="text-destructive hover:text-destructive"
-        aria-label={`Desvincular a ${fullName}`}
-        disabled={removing}
-        onClick={() => onRemove(resident)}
-      >
-        {removing ? (
-          <Loader2 className="animate-spin" />
-        ) : (
-          <Trash2 aria-hidden="true" />
-        )}
-      </Button>
+          <div className="flex flex-1 flex-col gap-1.5">
+            <Label htmlFor={dateId}>Fecha de fin</Label>
+            <Input
+              id={dateId}
+              type="date"
+              value={endDate}
+              min={minEnd}
+              onChange={(e) => setEndDate(e.target.value)}
+              disabled={ending}
+              required
+            />
+            <p className="text-xs text-muted-foreground">{END_HINT}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={ending}
+              onClick={() => setConfirming(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              size="sm"
+              disabled={!endDate || ending}
+            >
+              {ending && (
+                <Loader2 className="animate-spin" data-icon="inline-start" />
+              )}
+              Finalizar
+            </Button>
+          </div>
+        </form>
+      )}
+    </li>
+  )
+}
+
+function HistoryItem({ resident }: { resident: UnitResidentModel }) {
+  const fullName = fullNameOf(resident)
+  const since = resident.startDate?.slice(0, 10)
+  const until = resident.endDate?.slice(0, 10)
+  const period = since ? `${since} a ${until}` : `hasta ${until}`
+
+  return (
+    <li
+      className={cn(
+        "flex flex-col gap-0.5 rounded-lg border border-dashed",
+        "border-border/70 p-2.5 text-muted-foreground"
+      )}
+    >
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <span className="truncate font-medium">{fullName}</span>
+        <Badge variant="outline">
+          {RESIDENT_RELATION_LABELS[resident.relation]}
+        </Badge>
+      </p>
+      <p className="truncate text-xs">
+        {resident.email} · {period}
+      </p>
     </li>
   )
 }

@@ -6,7 +6,8 @@ quórum.
 - Estado: 🟡 Casi completa
 - Decisiones: [D-001](decisiones.md#d-001), [D-012](decisiones.md#d-012),
   [D-013](decisiones.md#d-013), [D-014](decisiones.md#d-014),
-  [D-015](decisiones.md#d-015), [D-018](decisiones.md#d-018)
+  [D-015](decisiones.md#d-015), [D-018](decisiones.md#d-018),
+  [D-019](decisiones.md#d-019)
 - Volver al [plan](README.md)
 
 ## Requisitos
@@ -20,7 +21,7 @@ quórum.
 | F1-05 | Importación directa desde Excel (`.xlsx`) | ⏸️ Aplazado | D-014: se usa CSV para no añadir dependencias |
 | F1-06 | Relación persona–unidad: propietario, arrendatario o residente, con fecha de inicio | ✅ Hecho | PR #1 |
 | F1-07 | Invitación de personas nuevas por correo (cuenta pendiente de activación) y membresía automática según la relación | ✅ Hecho | PR #1; aviso por correo al vincular en PR #9 |
-| F1-08 | Registrar la fecha de fin de una relación (venta, fin de arriendo) e historial | 🟡 Parcial | El modelo tiene `endDate`; falta la interfaz y conservar el historial al desvincular |
+| F1-08 | Registrar la fecha de fin de una relación (venta, fin de arriendo) e historial | ✅ Hecho | PR #11 (D-019): `PATCH /units/:id/residents/:residentId/end` reemplaza el borrado; fecha de fin pasada o futura; historial en el diálogo de personas; se puede volver a vincular. Migración `20261206120000_unit_resident_history`. También en modo demo |
 | F1-09 | Resumen: unidades activas, área total, suma y estado de coeficientes, unidades pendientes | ✅ Hecho | PR #1, PR #8 |
 | F1-10 | Búsqueda y filtros de unidades (número, torre, persona, tipo) con carga incremental | ✅ Hecho | PR #1; gesto táctil en PR #2 |
 | F1-11 | Reglamento configurable: quórum, mayoría calificada, límite de poderes, base de votación, morosos | ✅ Hecho | PR #1 |
@@ -38,5 +39,4 @@ propietarios que pueden entrar a la app. **Cumplido.**
 
 ## Pendientes para cerrar la fase
 
-- F1-08: fecha de fin de la relación e historial.
 - F1-17: pruebas del frontend.

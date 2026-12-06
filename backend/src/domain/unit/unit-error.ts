@@ -56,7 +56,7 @@ export class UnitError {
 
   static ResidentAlreadyExists() {
     return new CustomError(
-      'La persona ya está vinculada a esta unidad.',
+      'La persona ya tiene una relación vigente con esta unidad.',
       'validation',
       'Unit.ResidentAlreadyExists',
     )
@@ -67,6 +67,22 @@ export class UnitError {
       'La persona no está vinculada a esta unidad.',
       'validation',
       'Unit.ResidentNotExists',
+    )
+  }
+
+  static ResidentAlreadyEnded() {
+    return new CustomError(
+      'La relación con la unidad ya terminó y queda en el historial.',
+      'validation',
+      'Unit.ResidentAlreadyEnded',
+    )
+  }
+
+  static EndBeforeStart() {
+    return new CustomError(
+      'La fecha de fin no puede ser anterior a la fecha de inicio.',
+      'validation',
+      'Unit.EndBeforeStart',
     )
   }
 }
