@@ -13,6 +13,7 @@ import {
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { CalendarDays, Clock, MapPin } from "lucide-react"
 import { useCallback, useRef, useState } from "react"
+import { AssemblyCardSkeleton } from "./assemblies-skeleton"
 import { AssemblyRowActions } from "./assembly-row-actions"
 import { AssemblyStatusBadge } from "./assembly-status-badge"
 
@@ -133,6 +134,8 @@ export function AssembliesList({
         {assemblies.map((assembly) => (
           <AssemblyCard key={assembly.id} assembly={assembly} />
         ))}
+        {loading && <AssemblyCardSkeleton />}
+        {loading && <AssemblyCardSkeleton />}
       </ul>
       <ScrollPagination
         loading={loading}

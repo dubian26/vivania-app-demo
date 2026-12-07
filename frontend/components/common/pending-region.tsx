@@ -8,14 +8,31 @@ import { LoadingSpinner } from "./loading-spinner"
 interface Props {
   children: ReactNode
   className?: string
+  /**
+   * Shown in place of the content while the page reloads (e.g. a
+   * skeleton). Without it the content is dimmed under a spinner.
+   */
+  pendingFallback?: ReactNode
 }
 
 /**
  * Wraps the data of a page (summary, table). While the page reloads after
- * a filter change or a save it dims the content and shows a spinner.
+ * a filter change or a save it dims the content and shows a spinner, or
+ * shows `pendingFallback` instead.
  */
-export function PendingRegion({ children, className }: Props) {
+export function PendingRegion({ children, className, pendingFallback }: Props) {
   const { isPending } = useRouteTransition()
+
+  if (pendingFallback !== undefined) {
+    return (
+      <div
+        aria-busy={isPending}
+        className={cn("flex w-full flex-col gap-3", className)}
+      >
+        {isPending ? pendingFallback : children}
+      </div>
+    )
+  }
 
   return (
     <div

@@ -94,3 +94,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-06 | F0-14 pruebas e2e del aislamiento contra Postgres; F1-17 pruebas del frontend con Vitest (D-020). Fases 0 y 1 cerradas | PR #12 |
 | 2026-12-06 | Se retira OpenSpec: `docs/plan/` es la única fuente de requisitos y seguimiento (D-021) | PR #13 |
 | 2026-12-07 | F2-01 y F2-02: crear la asamblea en borrador, editarla y convocarla; estados y transiciones (D-022) | PR #15 |
+| 2026-12-07 | Pantalla de asambleas: skeletons en lugar del indicador de carga (prueba antes de llevarlos a las demás pantallas) | PR #17 |
