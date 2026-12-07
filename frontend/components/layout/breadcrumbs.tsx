@@ -21,6 +21,7 @@ const HEADING_PAGES = new Set([
   "/copropiedades",
   "/unidades",
   "/reglamento",
+  "/asambleas",
 ])
 
 interface Props {

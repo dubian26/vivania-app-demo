@@ -4,6 +4,7 @@ import type {
   CondominiumRulesModel,
 } from "@/models/condominium-model"
 import type { RoleModel } from "@/models/role-model"
+import type { AssemblyModel } from "@/models/assembly-model"
 import type { ResidentRelation, UnitType } from "@/models/unit-model"
 
 // Mirrors the backend Prisma seed migrations (roles, admin user, permissions).
@@ -11,7 +12,7 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 4
+export const MOCK_SEED_VERSION = 5
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
@@ -312,6 +313,12 @@ export const seedPermissions = (): PermissionModel[] => [
   ),
   perm("0009", "/mis-unidades", "Mis unidades", "MENU", "House", 0, "0006"),
   perm("0901", "/mis-unidades/acceso", "Acceso", "ACTION", "LogIn", 1, "0009"),
+  // F2-01/F2-02: assemblies of the active condominium.
+  perm("0010", "/asambleas", "Asambleas", "MENU", "CalendarCheck", 3, "0006"),
+  perm("1001", "/asambleas/acceso", "Acceso", "ACTION", "LogIn", 1, "0010"),
+  perm("1002", "/asambleas/nuevo", "Nuevo", "ACTION", "Plus", 3, "0010"),
+  perm("1003", "/asambleas/editar", "Editar", "ACTION", "Edit", 5, "0010"),
+  perm("1004", "/asambleas/convocar", "Convocar", "ACTION", "Send", 7, "0010"),
   perm("0801", "/reglamento/acceso", "Acceso", "ACTION", "LogIn", 1, "0008"),
   perm("0802", "/reglamento/editar", "Editar", "ACTION", "Edit", 5, "0008"),
 ]
@@ -335,11 +342,17 @@ const CONDO_ADMIN = [
     "0706",
     "0801",
     "0802",
+    "0010",
+    "1001",
+    "1002",
+    "1003",
+    "1004",
   ]),
 ]
 // F1-13: read-only units for the registration desk; the moderator also
-// reads the rules. Assembly permissions arrive with Phases 2/3.
-const DESK_OPERATOR = [...MEMBER, ...ids(["0007", "0701"])]
+// reads the rules. Both read the assemblies (F2-01); the actions of the
+// day of the assembly arrive with Phase 3.
+const DESK_OPERATOR = [...MEMBER, ...ids(["0007", "0701", "0010", "1001"])]
 const MODERATOR = [...DESK_OPERATOR, ...ids(["0008", "0801"])]
 
 // roleId -> permission ids. Admin gets everything; Propietario and Residente
@@ -601,5 +614,33 @@ export const seedUnitResidents = (units: MockUnit[]): MockUnitResident[] => {
     resident(14, find(CONDO_TORRE_ID, "", "202")),
     resident(15, find(CONDO_TORRE_ID, "", "203"), "TENANT"),
     resident(16, find(CONDO_TORRE_ID, "", "301")),
+  ]
+}
+
+// ---------------------------------------------------------------------------
+// Assemblies (F2-01, F2-02). Demo only: a draft in Los Almendros a few
+// months ahead, so the list is not empty.
+
+export type MockAssembly = AssemblyModel
+
+export const seedAssemblies = (): MockAssembly[] => {
+  const ts = now()
+  const today = new Date()
+  const nextYear = today.getUTCFullYear() + 1
+  // 9:00 a. m. in Colombia (UTC-5) of March 20 next year.
+  const scheduledAt = `${nextYear}-03-20T14:00:00.000Z`
+  return [
+    {
+      id: "e0000000-0000-4000-8000-000000000001",
+      condominiumId: CONDO_ALMENDROS_ID,
+      type: "ORDINARY",
+      modality: "IN_PERSON",
+      scheduledAt,
+      location: "Salón comunal, torre 1",
+      status: "DRAFT",
+      convenedAt: null,
+      createdAt: ts,
+      updatedAt: ts,
+    },
   ]
 }

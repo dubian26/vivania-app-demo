@@ -1,0 +1,110 @@
+"use client"
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+
+import { AuthButton } from "@/components/common/auth-button"
+import { useAppContext } from "@/contexts/app-context"
+import { useRouteTransition } from "@/contexts/route-transition"
+import { useAsync } from "@/hooks/use-async"
+import type { AssemblyModel } from "@/models/assembly-model"
+import { createAssemblyRepo } from "@/repositories/assembly-repository"
+import { Loader2, Pencil, Send } from "lucide-react"
+import { useState } from "react"
+import { AssemblyFormDialog } from "./assembly-form-dialog"
+
+const CONVENE_MESSAGE =
+  "Después de convocarla no podrás cambiar la fecha, la hora ni el " +
+  "lugar. El envío de la convocatoria por correo llegará en una próxima " +
+  "versión."
+const NOT_DRAFT = "Solo se modifican asambleas en borrador"
+
+interface Props {
+  assembly: AssemblyModel
+  label: string
+}
+
+export function AssemblyRowActions({ assembly, label }: Props) {
+  const { refresh } = useRouteTransition()
+  const { run, loading } = useAsync()
+  const { showMessage } = useAppContext()
+  const [editOpen, setEditOpen] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const isDraft = assembly.status === "DRAFT"
+
+  const handleConvene = async () => {
+    const repo = createAssemblyRepo()
+    const result = await run(repo.convene(assembly.id))
+    if (!result) return
+    showMessage(result.message)
+    setConfirmOpen(false)
+    refresh()
+  }
+
+  return (
+    <>
+      <div className="flex items-center justify-end gap-1">
+        <AuthButton
+          permissionPath="/asambleas/editar"
+          description={isDraft ? "Editar" : NOT_DRAFT}
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Editar ${label}`}
+          disabled={!isDraft}
+          onClick={() => setEditOpen(true)}
+        >
+          <Pencil aria-hidden="true" />
+        </AuthButton>
+        <AuthButton
+          permissionPath="/asambleas/convocar"
+          description={isDraft ? "Convocar" : "Ya fue convocada"}
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Convocar ${label}`}
+          disabled={!isDraft}
+          onClick={() => setConfirmOpen(true)}
+        >
+          <Send aria-hidden="true" />
+        </AuthButton>
+      </div>
+
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(open) => !open && setConfirmOpen(false)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Convocar asamblea</AlertDialogTitle>
+            <AlertDialogDescription>{CONVENE_MESSAGE}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={loading}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConvene} disabled={loading}>
+              {loading && (
+                <Loader2 className="animate-spin" data-icon="inline-start" />
+              )}
+              Convocar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AssemblyFormDialog
+        open={editOpen}
+        assembly={assembly}
+        onOpenChange={setEditOpen}
+        onSaved={() => refresh()}
+      />
+    </>
+  )
+}

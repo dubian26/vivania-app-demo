@@ -280,3 +280,34 @@ Requisitos: F0-14, F1-17, T-05.
   los requisitos que lo motivan.
 
 Requisitos: todas las fases.
+
+## D-022
+
+**Asamblea: borrador, estados y hora de Colombia** · 2026-12-07 · Vigente
+
+- La asamblea se crea en **Borrador** con tipo (ordinaria o
+  extraordinaria), modalidad presencial (única en el MVP, D-003), fecha,
+  hora y lugar. Mientras está en borrador se edita libremente.
+- Al **convocarla** queda fija: la fecha, la hora y el lugar anunciados no
+  se cambian. Si hay que moverla, se hará con una nueva convocatoria
+  (por definir cuando llegue el envío por correo, F2-06).
+- La fecha y hora deben ser futuras al crear, editar y convocar.
+- Estados y transiciones permitidas:
+  Borrador → Convocada → En registro → En curso ⇄ Suspendida →
+  Finalizada. Además, En registro → Finalizada (la reunión no alcanzó el
+  quórum) y Suspendida → Finalizada (no se reanuda). Finalizada no cambia.
+- En la Fase 2 solo se usa Borrador → Convocada (`POST
+  /assemblies/:id/convene`). Las transiciones del día del evento las
+  conducen el Moderador y la administración en la Fase 3, con sus propios
+  permisos.
+- Todas las copropiedades están en Colombia (UTC-5, sin horario de
+  verano): la fecha y la hora se escriben y se muestran en hora de
+  Colombia, sin importar la zona del navegador, y se guardan como un
+  instante (`timestamptz`).
+- Permisos nuevos (menú Copropiedad > Asambleas): `acceso`, `nuevo`,
+  `editar` y `convocar` para el administrador de plataforma y el de la
+  copropiedad. El Operador de mesa y el Moderador solo consultan. El
+  propietario verá sus asambleas en su vista (F2-11).
+- Aún no hay borrado ni anulación de asambleas.
+
+Requisitos: F2-01, F2-02.
