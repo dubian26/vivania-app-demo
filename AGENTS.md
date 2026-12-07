@@ -93,6 +93,7 @@
 - `pnpm dev` runs on port `5173` (set in `package.json`), so it does not clash with the backend on `3000` or the containerized backend on `3001`.
 - UI components live under `frontend/components/login`, `frontend/components/common` and `frontend/components/ui`; feature folders: `condominium/`, `units/`, `rules/`, `roles/`, `usuarios/`.
 - Condominium-scoped pages (`/unidades`, `/reglamento`) catch `Condominium.NotSelected` and render `SelectCondominiumCard`; other failures render `AccessDeniedCard`. The sidebar `CondominiumSwitcher` calls `useSwitchCondominium` (switch + `router.refresh()`).
+- Loading states: `/asambleas` uses skeletons (`components/assemblies/assemblies-skeleton.tsx`): its own `loading.tsx` for menu navigation and `PendingRegion pendingFallback={...}` for reloads after a filter or save (without `pendingFallback` the region dims the content under a spinner, as the other pages still do).
 - The theme uses a green palette defined in `frontend/app/globals.css` (light/dark via `next-themes`).
 - Registration: `POST /auth/register` (`{ email, password, firstName, lastName }`) → `IdResult`; user stays inactive until `POST /auth/verify-email` (`{ email, code, purpose }`), which performs an implicit login (sets cookies + returns `userInfo`). Resend OTP via `POST /auth/resend-otp`.
 - Google sign-in: frontend uses `@react-oauth/google` (`GoogleProvider` wraps the app; `GoogleLogin` in both forms). Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `.env.local` to enable the Google button.

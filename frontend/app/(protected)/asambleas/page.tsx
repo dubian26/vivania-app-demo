@@ -1,6 +1,7 @@
 import { AccessDeniedCard } from "@/components/common/access-denied-card"
 import { PendingRegion } from "@/components/common/pending-region"
 import { AssembliesList } from "@/components/assemblies/assemblies-list"
+import { AssembliesListSkeleton } from "@/components/assemblies/assemblies-skeleton"
 import { AssembliesToolbar } from "@/components/assemblies/assemblies-toolbar"
 import { SelectCondominiumCard } from "@/components/condominium/select-condominium-card"
 import { errorMessage, isCondominiumNotSelected } from "@/lib/condominium-page"
@@ -41,7 +42,7 @@ export default async function AsambleasPage({ searchParams }: Props) {
   return (
     <div className="flex w-full flex-col gap-3">
       <AssembliesToolbar status={status} />
-      <PendingRegion>
+      <PendingRegion pendingFallback={<AssembliesListSkeleton />}>
         <AssembliesList
           key={randomUUID()}
           initialAssemblies={result.data}
