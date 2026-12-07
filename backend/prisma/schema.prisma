@@ -45,6 +45,26 @@ enum VotingBasis {
   UNIT
 }
 
+enum AssemblyType {
+  ORDINARY
+  EXTRAORDINARY
+}
+
+// Only in-person assemblies in the MVP (D-003).
+enum AssemblyModality {
+  IN_PERSON
+}
+
+// F2-02 life cycle (D-022).
+enum AssemblyStatus {
+  DRAFT
+  CONVENED
+  REGISTRATION
+  IN_PROGRESS
+  SUSPENDED
+  FINISHED
+}
+
 model Users {
   id            String   @id @default(uuid())
   email         String   @unique @db.VarChar(100)
@@ -145,6 +165,7 @@ model Condominiums {
 
   memberships Memberships[]
   units       Units[]
+  assemblies  Assemblies[]
 }
 
 model Memberships {
@@ -203,4 +224,23 @@ model UnitResidents {
   // person can be linked again later (F1-08, D-019).
   @@index([unitId])
   @@index([userId])
+}
+
+// F2-01/F2-02: assembly of co-owners. Date and time are stored as an
+// instant; the UI shows them in Colombia time (UTC-5).
+model Assemblies {
+  id            String           @id @default(uuid())
+  condominiumId String
+  type          AssemblyType
+  modality      AssemblyModality @default(IN_PERSON)
+  scheduledAt   DateTime         @map("scheduled_at") @db.Timestamptz(3)
+  location      String           @db.VarChar(150)
+  status        AssemblyStatus   @default(DRAFT)
+  convenedAt    DateTime?        @map("convened_at") @db.Timestamptz(3)
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  condominium Condominiums @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+
+  @@index([condominiumId, scheduledAt])
 }

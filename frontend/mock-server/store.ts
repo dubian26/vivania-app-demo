@@ -3,6 +3,7 @@ import type { PermissionModel } from "@/models/permission-model"
 import type { RoleModel } from "@/models/role-model"
 import type { UserInfoModel } from "@/models/user-info-model"
 import {
+  seedAssemblies,
   seedCondominiums,
   seedMemberships,
   seedPermissions,
@@ -11,6 +12,7 @@ import {
   seedUnitResidents,
   seedUnits,
   seedUsers,
+  type MockAssembly,
   type MockMembership,
   type MockUnit,
   type MockUnitResident,
@@ -35,6 +37,7 @@ export interface MockDb {
   memberships: MockMembership[]
   units: MockUnit[]
   unitResidents: MockUnitResident[]
+  assemblies: MockAssembly[]
 }
 
 const createDb = (): MockDb => {
@@ -50,6 +53,7 @@ const createDb = (): MockDb => {
     memberships: seedMemberships(),
     units,
     unitResidents: seedUnitResidents(units),
+    assemblies: seedAssemblies(),
   }
 }
 

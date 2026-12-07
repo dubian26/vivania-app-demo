@@ -9,7 +9,7 @@ Este documento es la fuente de verdad de la planeación. Cada fase tiene su
 propio archivo con los requisitos numerados; aquí se lleva el tablero de
 avance.
 
-- Última actualización: 2026-12-06
+- Última actualización: 2026-12-07
 - Rama principal: `main`
 
 ## Cómo usar este plan
@@ -48,7 +48,7 @@ avance.
 |---|---|---|---|
 | [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | ✅ Completa | 14 ✅ |
 | [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | ✅ Completa | 16 ✅ · 1 ⏸️ |
-| [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | ⬜ Siguiente | 12 ⬜ |
+| [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | 🔄 En curso | 2 ✅ · 10 ⬜ |
 | [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ⬜ Pendiente | 14 ⬜ |
 | [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
 | [5 — Ampliaciones](fase-5-ampliaciones.md) | Funcionalidades posteriores al MVP | ⬜ Pendiente | 10 ⬜ |
@@ -70,9 +70,9 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 
 ## Próximos pasos
 
-1. Diseñar la Fase 2 en detalle: modelo de asamblea, orden del día, poderes
-   y padrón. El diseño se escribe en
-   [fase-2-preparacion-asamblea.md](fase-2-preparacion-asamblea.md).
+1. Fase 2, tanda 2: orden del día, votación por punto y plantilla de
+   puntos habituales (F2-03, F2-04, F2-05). Las tandas y el diseño están
+   en [fase-2-preparacion-asamblea.md](fase-2-preparacion-asamblea.md).
 
 ## Bitácora
 
@@ -92,4 +92,5 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-05 | F1-13 roles Operador de mesa y Moderador (D-018); F1-14 vista "Mis unidades" | PR #10 |
 | 2026-12-06 | F0-10 inactivar y reactivar miembros; F1-08 fecha de fin e historial persona–unidad (D-019) | PR #11 |
 | 2026-12-06 | F0-14 pruebas e2e del aislamiento contra Postgres; F1-17 pruebas del frontend con Vitest (D-020). Fases 0 y 1 cerradas | PR #12 |
-| 2026-12-06 | Se retira OpenSpec: `docs/plan/` es la única fuente de requisitos y seguimiento (D-021) | Este PR |
+| 2026-12-06 | Se retira OpenSpec: `docs/plan/` es la única fuente de requisitos y seguimiento (D-021) | PR #13 |
+| 2026-12-07 | F2-01 y F2-02: crear la asamblea en borrador, editarla y convocarla; estados y transiciones (D-022) | PR #15 |

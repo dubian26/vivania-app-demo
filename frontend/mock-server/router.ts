@@ -1,3 +1,4 @@
+import * as assemblies from "./handlers/assemblies"
 import * as auth from "./handlers/auth"
 import * as condominiums from "./handlers/condominiums"
 import * as permissions from "./handlers/permissions"
@@ -93,6 +94,12 @@ define("DELETE", "/units/:id", units.deactivate)
 define("GET", "/units/:id/residents", units.listResidents)
 define("POST", "/units/:id/residents", units.addResident)
 define("PATCH", "/units/:id/residents/:residentId/end", units.endResident)
+
+define("GET", "/assemblies/search", assemblies.search)
+define("GET", "/assemblies/:id", assemblies.get)
+define("POST", "/assemblies", assemblies.create)
+define("PUT", "/assemblies", assemblies.update)
+define("POST", "/assemblies/:id/convene", assemblies.convene)
 
 const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS ?? 250)
 

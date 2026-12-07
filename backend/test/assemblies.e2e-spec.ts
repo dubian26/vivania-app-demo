@@ -1,0 +1,188 @@
+import { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { Pool } from 'pg'
+import request from 'supertest'
+
+import {
+  cookieValue,
+  createApp,
+  createPool,
+  FixtureCondominium,
+  Fixtures,
+  PASSWORD,
+  ROLE_CONDOMINIUM_ADMIN,
+  ROLE_OWNER,
+} from './e2e-fixtures'
+
+const ROLE_MODERATOR = 'a0000000-0000-4000-8000-000000000007'
+
+interface AssemblyBody {
+  id: string
+  status: string
+  type: string
+  location: string
+  scheduledAt: string
+  convenedAt: string | null
+}
+
+/**
+ * F2-01/F2-02: an assembly is created as a draft, edited while it is a
+ * draft and convened; other condominiums and roles without permission
+ * cannot touch it.
+ */
+describe('Asambleas (e2e)', () => {
+  let app: NestFastifyApplication
+  let pool: Pool
+  let fixtures: Fixtures
+
+  let alpha: FixtureCondominium
+  let beta: FixtureCondominium
+  let adminAlpha: { id: string; email: string }
+  let adminBeta: { id: string; email: string }
+  let owner: { id: string; email: string }
+  let moderator: { id: string; email: string }
+
+  const server = () => app.getHttpServer()
+
+  async function tokenFor(email: string, condominiumId: string) {
+    const login = await request(server())
+      .post('/auth/login')
+      .send({ email, password: PASSWORD })
+      .expect(201)
+    const token = cookieValue(login, 'accessToken')
+    const switched = await request(server())
+      .post('/auth/switch-condominium')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ condominiumId })
+      .expect(200)
+    const next = cookieValue(switched, 'accessToken')
+    if (!next) throw new Error('El cambio no devolvió accessToken')
+    return next
+  }
+
+  function expectError(response: request.Response, code: string) {
+    expect(response.status).toBe(422)
+    expect(response.body).toMatchObject({ code })
+  }
+
+  const send = (
+    method: 'get' | 'post' | 'put',
+    token: string,
+    url: string,
+  ) => request(server())[method](url).set('Authorization', `Bearer ${token}`)
+
+  const payload = {
+    type: 'ORDINARY',
+    date: '2099-03-15',
+    time: '19:00',
+    location: 'Salón comunal',
+  }
+
+  beforeAll(async () => {
+    pool = createPool()
+    fixtures = new Fixtures(pool)
+    alpha = await fixtures.condominium('ASA', 2)
+    beta = await fixtures.condominium('ASB', 2)
+
+    adminAlpha = await fixtures.user('asm-admin-a')
+    adminBeta = await fixtures.user('asm-admin-b')
+    owner = await fixtures.user('asm-owner')
+    moderator = await fixtures.user('asm-moderador')
+    await fixtures.membership(adminAlpha.id, alpha.id, ROLE_CONDOMINIUM_ADMIN)
+    await fixtures.membership(adminBeta.id, beta.id, ROLE_CONDOMINIUM_ADMIN)
+    await fixtures.membership(owner.id, alpha.id, ROLE_OWNER)
+    await fixtures.membership(moderator.id, alpha.id, ROLE_MODERATOR)
+
+    app = await createApp()
+  })
+
+  afterAll(async () => {
+    await app?.close()
+    await fixtures?.cleanup()
+    await pool?.end()
+  })
+
+  it('crea, edita y convoca una asamblea', async () => {
+    const token = await tokenFor(adminAlpha.email, alpha.id)
+
+    const created = await send('post', token, '/assemblies')
+      .send(payload)
+      .expect(201)
+    const id = (created.body as { id: string }).id
+
+    const edited = { ...payload, id, type: 'EXTRAORDINARY', time: '18:30' }
+    await send('put', token, '/assemblies').send(edited).expect(200)
+
+    const detail = await send('get', token, `/assemblies/${id}`).expect(200)
+    const body = detail.body as AssemblyBody
+    expect(body).toMatchObject({
+      status: 'DRAFT',
+      type: 'EXTRAORDINARY',
+      location: 'Salón comunal',
+    })
+    // 18:30 in Colombia (UTC-5).
+    expect(body.scheduledAt).toBe('2099-03-15T23:30:00.000Z')
+
+    await send('post', token, `/assemblies/${id}/convene`).expect(200)
+    const list = await send('get', token, '/assemblies/search?skip=0&take=10')
+      .expect(200)
+    const listBody = list.body as { totalRows: number; data: AssemblyBody[] }
+    expect(listBody.totalRows).toBe(1)
+    expect(listBody.data[0].status).toBe('CONVENED')
+    expect(listBody.data[0].convenedAt).not.toBeNull()
+
+    // A convened assembly keeps what was announced.
+    const late = await send('put', token, '/assemblies').send(edited)
+    expectError(late, 'Assembly.NotDraft')
+    const again = await send('post', token, `/assemblies/${id}/convene`)
+    expectError(again, 'Assembly.InvalidTransition')
+  })
+
+  it('aísla las asambleas entre copropiedades', async () => {
+    const tokenAlpha = await tokenFor(adminAlpha.email, alpha.id)
+    const tokenBeta = await tokenFor(adminBeta.email, beta.id)
+    const created = await send('post', tokenAlpha, '/assemblies')
+      .send(payload)
+      .expect(201)
+    const id = (created.body as { id: string }).id
+
+    const read = await send('get', tokenBeta, `/assemblies/${id}`)
+    expectError(read, 'Assembly.NotExists')
+    const write = await send('put', tokenBeta, '/assemblies').send({
+      ...payload,
+      id,
+      location: 'Otro lugar',
+    })
+    expectError(write, 'Assembly.NotExists')
+    const convene = await send('post', tokenBeta, `/assemblies/${id}/convene`)
+    expectError(convene, 'Assembly.NotExists')
+
+    const row = await pool.query(
+      'SELECT "location", "status" FROM "Assemblies" WHERE "id" = $1',
+      [id],
+    )
+    expect(row.rows[0]).toEqual({ location: 'Salón comunal', status: 'DRAFT' })
+  })
+
+  it('el moderador consulta y el propietario no gestiona', async () => {
+    const tokenModerator = await tokenFor(moderator.email, alpha.id)
+    const tokenOwner = await tokenFor(owner.email, alpha.id)
+
+    await send('get', tokenModerator, '/assemblies/search?skip=0&take=10')
+      .expect(200)
+    const create = await send('post', tokenModerator, '/assemblies')
+      .send(payload)
+    expectError(create, 'Auth.NoAutorizado')
+
+    const url = '/assemblies/search?skip=0&take=10'
+    const list = await send('get', tokenOwner, url)
+    expectError(list, 'Auth.NoAutorizado')
+  })
+
+  it('rechaza una fecha pasada', async () => {
+    const token = await tokenFor(adminAlpha.email, alpha.id)
+    const past = { ...payload, date: '2020-01-10' }
+
+    const response = await send('post', token, '/assemblies').send(past)
+    expectError(response, 'Assembly.DateInPast')
+  })
+})

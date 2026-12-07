@@ -289,6 +289,32 @@ export const Errors = {
       "validation",
       "Permission.HasChildren"
     ),
+  // Same messages as backend AssemblyError.
+  assemblyNotExists: () =>
+    new MockError(
+      "La asamblea no existe en esta copropiedad.",
+      "validation",
+      "Assembly.NotExists"
+    ),
+  assemblyNotDraft: () =>
+    new MockError(
+      "Solo se pueden modificar asambleas en borrador. Una asamblea " +
+        "convocada conserva la fecha, la hora y el lugar anunciados.",
+      "validation",
+      "Assembly.NotDraft"
+    ),
+  assemblyDateInPast: () =>
+    new MockError(
+      "La fecha y hora de la asamblea deben ser posteriores a este momento.",
+      "validation",
+      "Assembly.DateInPast"
+    ),
+  assemblyInvalidTransition: (from: string, to: string) =>
+    new MockError(
+      `Una asamblea en estado «${from}» no puede pasar a «${to}».`,
+      "validation",
+      "Assembly.InvalidTransition"
+    ),
   notImplemented: (method: string, path: string) =>
     new MockError(
       `Endpoint ${method} ${path} no implementado en modo demo.`,

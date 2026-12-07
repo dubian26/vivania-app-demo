@@ -3,6 +3,7 @@ import { GlobalExceptionFilter } from '@/shared/middleware/global-exception.filt
 import { JwtAuthGuard } from '@/shared/middleware/jwt-auth.guard'
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD } from '@nestjs/core'
+import { AssemblyModule } from './assembly/assembly.module'
 import { CondominiumModule } from './condominium/condominium.module'
 import { PermissionModule } from './permission/permission.module'
 import { RepoModule } from './repo.module'
@@ -20,6 +21,7 @@ import { UtilModule } from './util.module'
     PermissionModule,
     CondominiumModule,
     UnitModule,
+    AssemblyModule,
   ],
   providers: [
     {
