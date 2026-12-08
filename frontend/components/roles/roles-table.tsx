@@ -23,6 +23,14 @@ import { RolesRowActions } from "./roles-row-actions"
 
 const PAGE_SIZE = 10
 
+// Plataforma (global role) or Copropiedad (granted per condominium).
+function ScopeBadge({ role }: { role: RoleModel }) {
+  if (!role.scope) return null
+
+  const variant = role.scope === "CONDOMINIUM" ? "secondary" : "outline"
+  return <Badge variant={variant}>{ROLE_SCOPE_LABELS[role.scope]}</Badge>
+}
+
 interface Props {
   initialRoles: RoleModel[]
   initialTotalRows: number
@@ -74,7 +82,7 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
         >
           <TableHeader className="hidden lg:table-header-group">
             <TableRow className="[&>th]:font-semibold">
-              <TableHead className="h-10 w-[40%] px-3">
+              <TableHead className="h-10 w-[30%] px-3">
                 <span className="flex items-center gap-2">
                   <Shield
                     aria-hidden="true"
@@ -83,7 +91,8 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                   Nombre
                 </span>
               </TableHead>
-              <TableHead className="h-10 w-[42%] px-3">Descripción</TableHead>
+              <TableHead className="h-10 w-[17%] px-3">Alcance</TableHead>
+              <TableHead className="h-10 w-[35%] px-3">Descripción</TableHead>
               <TableHead className="h-10 w-[18%] px-3">
                 <span className="flex items-center gap-2">
                   <CalendarDays
@@ -108,7 +117,7 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                 )}
               >
                 <TableCell
-                  colSpan={4}
+                  colSpan={5}
                   className={cn(
                     "col-span-1 block px-3 py-7 text-center text-sm",
                     "text-muted-foreground",
@@ -135,30 +144,11 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                   <TableCell className="min-w-0 p-0 whitespace-normal lg:p-3">
                     <span
                       className={cn(
-                        "flex min-w-0 flex-wrap items-center",
-                        "gap-x-2 gap-y-1"
+                        "block text-sm leading-5 break-words",
+                        "text-foreground"
                       )}
                     >
-                      <span
-                        className={cn(
-                          "min-w-0 text-sm leading-5 font-medium",
-                          "break-words text-foreground"
-                        )}
-                      >
-                        {role.name}
-                      </span>
-                      {role.scope && (
-                        <Badge
-                          className="shrink-0"
-                          variant={
-                            role.scope === "CONDOMINIUM"
-                              ? "secondary"
-                              : "outline"
-                          }
-                        >
-                          {ROLE_SCOPE_LABELS[role.scope]}
-                        </Badge>
-                      )}
+                      {role.name}
                     </span>
                     <span
                       className={cn(
@@ -172,13 +162,17 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                     </span>
                     <span
                       className={cn(
-                        "block pt-1 text-xs leading-4",
-                        "text-muted-foreground",
+                        "flex flex-wrap items-center gap-x-2 gap-y-1 pt-1.5",
+                        "text-xs leading-4 text-muted-foreground",
                         "lg:hidden"
                       )}
                     >
-                      Creado: {formatDay(role.createdAt)}
+                      <ScopeBadge role={role} />
+                      <span>Creado: {formatDay(role.createdAt)}</span>
                     </span>
+                  </TableCell>
+                  <TableCell className="hidden lg:table-cell">
+                    <ScopeBadge role={role} />
                   </TableCell>
                   <TableCell
                     className={cn(

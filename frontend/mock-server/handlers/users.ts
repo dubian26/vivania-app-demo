@@ -13,7 +13,7 @@ import { db, findRoleById, findUserByEmail, findUserById } from "../store"
 import { containsTerm, normalizeText, paginate, readPage } from "../text"
 import { rules, validate } from "../validation"
 
-const ADMIN_ROLE_NAME = "Administrador"
+const ADMIN_ROLE_NAME = "Webadmin"
 
 const CREATED_MESSAGE =
   "Usuario creado. Debe verificar su correo y elegir una contraseña " +
@@ -103,7 +103,7 @@ export async function create(ctx: MockContext): Promise<IdResult> {
 }
 
 // PATCH /users/:id (private). Like the backend, only the platform
-// "Administrador" role may update users.
+// "Webadmin" role may update users.
 export async function update(ctx: MockContext): Promise<IdResult> {
   const context = await requireContext(ctx)
 
