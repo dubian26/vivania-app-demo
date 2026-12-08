@@ -65,6 +65,12 @@ enum AssemblyStatus {
   FINISHED
 }
 
+// F2-04 majority of a voted agenda item (D-024).
+enum MajorityType {
+  SIMPLE
+  QUALIFIED
+}
+
 model Users {
   id            String   @id @default(uuid())
   email         String   @unique @db.VarChar(100)
@@ -240,7 +246,25 @@ model Assemblies {
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
 
-  condominium Condominiums @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  condominium Condominiums  @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  agendaItems AgendaItems[]
 
   @@index([condominiumId, scheduledAt])
+}
+
+// Orden del día (F2-03). An item with question + majority is voted (F2-04).
+model AgendaItems {
+  id          String        @id @default(uuid())
+  assemblyId  String        @map("assembly_id")
+  position    Int
+  title       String        @db.VarChar(200)
+  description String?       @db.VarChar(1000)
+  question    String?       @db.VarChar(300)
+  majority    MajorityType?
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+
+  @@index([assemblyId, position])
 }

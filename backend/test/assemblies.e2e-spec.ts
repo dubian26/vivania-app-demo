@@ -65,7 +65,7 @@ describe('Asambleas (e2e)', () => {
   }
 
   const send = (
-    method: 'get' | 'post' | 'put',
+    method: 'get' | 'post' | 'put' | 'delete',
     token: string,
     url: string,
   ) => request(server())[method](url).set('Authorization', `Bearer ${token}`)
@@ -184,5 +184,110 @@ describe('Asambleas (e2e)', () => {
 
     const response = await send('post', token, '/assemblies').send(past)
     expectError(response, 'Assembly.DateInPast')
+  })
+
+  describe('orden del día (F2-03, F2-04, F2-05)', () => {
+    interface AgendaBody {
+      editable: boolean
+      qualifiedMajorityPercent: number
+      items: {
+        id: string
+        position: number
+        title: string
+        vote: { question: string; majority: string } | null
+        options: string[]
+      }[]
+    }
+
+    const agendaOf = async (token: string, id: string) => {
+      const res = await send('get', token, `/assemblies/${id}/agenda`)
+        .expect(200)
+      return res.body as AgendaBody
+    }
+
+    it('arma, ordena y congela el orden del día', async () => {
+      const token = await tokenFor(adminAlpha.email, alpha.id)
+      const created = await send('post', token, '/assemblies')
+        .send(payload)
+        .expect(201)
+      const id = (created.body as { id: string }).id
+      const url = `/assemblies/${id}/agenda`
+
+      const reform = await send('post', token, url)
+        .send({
+          title: 'Reforma del reglamento',
+          vote: { question: '¿Aprueba la reforma?', majority: 'QUALIFIED' },
+        })
+        .expect(201)
+      const reformId = (reform.body as { id: string }).id
+      await send('post', token, url).send({ title: 'Varios' }).expect(201)
+      await send('post', token, `${url}/usual-items`).expect(201)
+
+      let agenda = await agendaOf(token, id)
+      expect(agenda.editable).toBe(true)
+      expect(agenda.qualifiedMajorityPercent).toBe(70)
+      expect(agenda.items.map((i) => i.title)).toEqual([
+        'Verificación del quórum',
+        'Lectura y aprobación del orden del día',
+        'Elección de presidente y secretario de la asamblea',
+        'Elección de la comisión verificadora del acta',
+        'Reforma del reglamento',
+        'Varios',
+      ])
+      expect(agenda.items[4].options).toEqual(['YES', 'NO', 'ABSTAIN'])
+      const again = await send('post', token, `${url}/usual-items`)
+      expectError(again, 'Assembly.UsualItemsPresent')
+
+      // "Varios" before the reform, then drop the quorum item.
+      const ids = agenda.items.map((i) => i.id)
+      const order = [...ids.slice(0, 4), ids[5], ids[4]]
+      await send('put', token, `${url}/order`)
+        .send({ itemIds: order })
+        .expect(200)
+      await send('delete', token, `${url}/${ids[0]}`).expect(200)
+      await send('put', token, `${url}/${reformId}`)
+        .send({ title: 'Reforma del reglamento', vote: null })
+        .expect(200)
+
+      agenda = await agendaOf(token, id)
+      expect(agenda.items.map((i) => [i.position, i.title])).toEqual([
+        [1, 'Lectura y aprobación del orden del día'],
+        [2, 'Elección de presidente y secretario de la asamblea'],
+        [3, 'Elección de la comisión verificadora del acta'],
+        [4, 'Varios'],
+        [5, 'Reforma del reglamento'],
+      ])
+      expect(agenda.items[4].vote).toBeNull()
+
+      await send('post', token, `/assemblies/${id}/convene`).expect(200)
+      expect((await agendaOf(token, id)).editable).toBe(false)
+      const late = await send('post', token, url).send({ title: 'Otro' })
+      expectError(late, 'Assembly.NotDraft')
+    })
+
+    it('aísla el orden del día y exige permiso de edición', async () => {
+      const tokenAlpha = await tokenFor(adminAlpha.email, alpha.id)
+      const tokenBeta = await tokenFor(adminBeta.email, beta.id)
+      const tokenModerator = await tokenFor(moderator.email, alpha.id)
+      const created = await send('post', tokenAlpha, '/assemblies')
+        .send(payload)
+        .expect(201)
+      const id = (created.body as { id: string }).id
+      const url = `/assemblies/${id}/agenda`
+
+      expectError(
+        await send('get', tokenBeta, url),
+        'Assembly.NotExists',
+      )
+      expectError(
+        await send('post', tokenBeta, url).send({ title: 'Intruso' }),
+        'Assembly.NotExists',
+      )
+      await send('get', tokenModerator, url).expect(200)
+      expectError(
+        await send('post', tokenModerator, url).send({ title: 'Varios' }),
+        'Auth.NoAutorizado',
+      )
+    })
   })
 })

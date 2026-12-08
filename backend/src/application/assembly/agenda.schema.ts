@@ -1,0 +1,64 @@
+import { uuidCheck } from '@/base/util/zod-custom-schemas'
+import { MAJORITY_TYPES } from '@/domain/assembly/agenda-item'
+import { AssemblyError } from '@/domain/assembly/assembly-error'
+import type { AssemblyRepository } from '@/domain/assembly/assembly-repository'
+import { z } from 'zod'
+
+/** Long enough for any real assembly; keeps the screen usable. */
+export const MAX_AGENDA_ITEMS = 50
+
+export const agendaItemFields = {
+  assemblyId: uuidCheck(),
+  title: z
+    .string()
+    .trim()
+    .min(3, 'El título del punto es obligatorio')
+    .max(200, 'El título del punto es demasiado largo'),
+  description: z
+    .string()
+    .max(1000, 'La descripción es demasiado larga')
+    .nullable()
+    .default(null),
+  vote: z
+    .object({
+      question: z
+        .string()
+        .trim()
+        .min(5, 'La pregunta de la votación es obligatoria')
+        .max(300, 'La pregunta de la votación es demasiado larga'),
+      majority: z.enum(MAJORITY_TYPES, {
+        message: 'La mayoría requerida no es válida',
+      }),
+    })
+    .nullable()
+    .default(null),
+}
+
+export const createAgendaItemSchema = z.object(agendaItemFields)
+
+export const updateAgendaItemSchema = z.object({
+  ...agendaItemFields,
+  id: uuidCheck(),
+})
+
+export const agendaItemRefSchema = z.object({
+  assemblyId: uuidCheck(),
+  id: uuidCheck(),
+})
+
+export const reorderAgendaSchema = z.object({
+  assemblyId: uuidCheck(),
+  itemIds: z.array(uuidCheck()).max(MAX_AGENDA_ITEMS),
+})
+
+/** The agenda changes only while the assembly is a draft (D-024). */
+export const requireDraftAssembly = async (
+  repository: AssemblyRepository,
+  condominiumId: string,
+  id: string,
+) => {
+  const assembly = await repository.findById(condominiumId, id)
+  if (!assembly) throw AssemblyError.NotExists()
+  if (!assembly.isDraft) throw AssemblyError.NotDraft()
+  return assembly
+}

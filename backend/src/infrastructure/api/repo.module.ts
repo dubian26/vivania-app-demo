@@ -17,6 +17,8 @@ import { PrismaMembershipRepository } from '@/infrastructure/repositories/prisma
 import { PrismaUnitRepository } from '@/infrastructure/repositories/prisma-unit-repository'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { PrismaAssemblyRepository } from '@/infrastructure/repositories/prisma-assembly-repository'
+import { AgendaRepository } from '@/domain/assembly/agenda-repository'
+import { PrismaAgendaRepository } from '@/infrastructure/repositories/prisma-agenda-repository'
 import { Global, Module } from '@nestjs/common'
 
 @Global()
@@ -59,6 +61,10 @@ import { Global, Module } from '@nestjs/common'
       provide: AssemblyRepository,
       useClass: PrismaAssemblyRepository,
     },
+    {
+      provide: AgendaRepository,
+      useClass: PrismaAgendaRepository,
+    },
   ],
   exports: [
     UserRepository,
@@ -69,6 +75,7 @@ import { Global, Module } from '@nestjs/common'
     MembershipRepository,
     UnitRepository,
     AssemblyRepository,
+    AgendaRepository,
     TxManager,
   ],
 })
