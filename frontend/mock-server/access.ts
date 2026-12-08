@@ -16,7 +16,7 @@ import {
 // in the active condominium (validated against the current membership).
 
 export const PLATFORM_ADMIN_PERMISSION = "/copropiedades/acceso"
-const PLATFORM_ADMIN_ROLE_LABEL = "Administrador de plataforma"
+const PLATFORM_ADMIN_ROLE_LABEL = "Webadmin"
 
 export interface RequestContext {
   user: UserInfoModel

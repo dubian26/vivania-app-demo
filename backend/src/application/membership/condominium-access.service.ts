@@ -13,7 +13,7 @@ import { UserRepository } from '@/domain/user/user-repository'
  * condominium).
  */
 export const PLATFORM_ADMIN_PERMISSION = '/copropiedades/acceso'
-export const PLATFORM_ADMIN_ROLE_LABEL = 'Administrador de plataforma'
+export const PLATFORM_ADMIN_ROLE_LABEL = 'Webadmin'
 
 export interface CondominiumAccess {
   condominium: Condominium

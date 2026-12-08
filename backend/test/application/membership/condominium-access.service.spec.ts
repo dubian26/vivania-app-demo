@@ -65,7 +65,7 @@ describe('CondominiumAccessService', () => {
       firstName: 'Nuevo',
       lastName: 'Nombre',
       roleId: 'platform-role',
-      roleName: 'Administrador',
+      roleName: 'Webadmin',
       active: true,
       emailVerified: true,
       createdAt: new Date(),

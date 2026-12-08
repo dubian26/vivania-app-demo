@@ -311,3 +311,21 @@ Requisitos: todas las fases.
 - Aún no hay borrado ni anulación de asambleas.
 
 Requisitos: F2-01, F2-02.
+
+## D-023
+
+**Nombres de los roles de administrador: Webadmin y Administrador** · 2026-12-08 · Vigente
+
+- El rol global de la plataforma (antes «Administrador») se llama
+  **Webadmin**.
+- El administrador de una copropiedad (antes «Administrador de
+  copropiedad», id fijo `a0000000-...0003`) se llama **Administrador**,
+  como lo nombra la Ley 675.
+- Se renombran con la migración `20261208120000_rename_admin_roles`. Las
+  migraciones nuevas no deben buscar roles por nombre: usan el id fijo o el
+  alcance (`scope`).
+- En la lista de roles el alcance (Plataforma / Copropiedad) va en su propia
+  columna.
+
+Requisitos: F0 (roles y permisos).
+

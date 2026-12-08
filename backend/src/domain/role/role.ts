@@ -41,8 +41,9 @@ export class Role {
   }
 
   // Constantes y Evaluadores
-  public static readonly ADMIN = 'Administrador'
-  public static readonly ADMIN_COPROPIEDAD = 'Administrador de copropiedad'
+  // D-023: platform administrator and condominium administrator.
+  public static readonly ADMIN = 'Webadmin'
+  public static readonly ADMIN_COPROPIEDAD = 'Administrador'
   public static readonly PROPIETARIO = 'Propietario'
   public static readonly RESIDENTE = 'Residente'
   public static readonly OPERADOR_MESA = 'Operador de mesa'
