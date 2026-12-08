@@ -11,7 +11,7 @@ import {
 
 import { ScrollPagination } from "@/components/common/scroll-pagination"
 import { useAppContext } from "@/contexts/app-context"
-import { formatDate } from "@/lib/date-utility"
+import { formatDay } from "@/lib/date-utility"
 import { cn } from "@/lib/utils"
 import type { RoleModel } from "@/models/role-model"
 import { ROLE_SCOPE_LABELS } from "@/models/role-model"
@@ -74,7 +74,7 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
         >
           <TableHeader className="hidden lg:table-header-group">
             <TableRow className="[&>th]:font-semibold">
-              <TableHead className="h-10 w-[22%] px-3">
+              <TableHead className="h-10 w-[40%] px-3">
                 <span className="flex items-center gap-2">
                   <Shield
                     aria-hidden="true"
@@ -83,7 +83,7 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                   Nombre
                 </span>
               </TableHead>
-              <TableHead className="h-10 w-[30%] px-3">Descripción</TableHead>
+              <TableHead className="h-10 w-[42%] px-3">Descripción</TableHead>
               <TableHead className="h-10 w-[18%] px-3">
                 <span className="flex items-center gap-2">
                   <CalendarDays
@@ -93,8 +93,7 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                   Creado
                 </span>
               </TableHead>
-              <TableHead className="h-10 w-[18%] px-3">Actualizado</TableHead>
-              <TableHead className="h-10 w-[12%] px-3 text-right">
+              <TableHead className="h-10 w-32 px-3 text-right">
                 Acciones
               </TableHead>
             </TableRow>
@@ -109,7 +108,7 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                 )}
               >
                 <TableCell
-                  colSpan={5}
+                  colSpan={4}
                   className={cn(
                     "col-span-1 block px-3 py-7 text-center text-sm",
                     "text-muted-foreground",
@@ -133,19 +132,24 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                     "lg:px-0 lg:py-0 lg:hover:bg-muted/40"
                   )}
                 >
-                  <TableCell className="min-w-0 p-0 lg:p-3">
-                    <span className="flex min-w-0 items-center gap-2">
+                  <TableCell className="min-w-0 p-0 whitespace-normal lg:p-3">
+                    <span
+                      className={cn(
+                        "flex min-w-0 flex-wrap items-center",
+                        "gap-x-2 gap-y-1"
+                      )}
+                    >
                       <span
                         className={cn(
-                          "block truncate text-sm leading-5 font-medium",
-                          "text-foreground"
+                          "min-w-0 text-sm leading-5 font-medium",
+                          "break-words text-foreground"
                         )}
-                        title={role.name}
                       >
                         {role.name}
                       </span>
                       {role.scope && (
                         <Badge
+                          className="shrink-0"
                           variant={
                             role.scope === "CONDOMINIUM"
                               ? "secondary"
@@ -158,7 +162,7 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                     </span>
                     <span
                       className={cn(
-                        "block truncate text-xs leading-4",
+                        "line-clamp-2 pt-0.5 text-xs leading-4",
                         "text-muted-foreground",
                         "lg:hidden"
                       )}
@@ -166,17 +170,15 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                     >
                       {role.description ?? "Sin descripción"}
                     </span>
-                    <div
+                    <span
                       className={cn(
-                        "flex min-w-0 flex-wrap items-center gap-x-2",
-                        "gap-y-1 pt-1.5 text-xs leading-4",
+                        "block pt-1 text-xs leading-4",
                         "text-muted-foreground",
                         "lg:hidden"
                       )}
                     >
-                      <span>Creado: {formatDate(role.createdAt)}</span>
-                      <span>Actualizado: {formatDate(role.updatedAt)}</span>
-                    </div>
+                      Creado: {formatDay(role.createdAt)}
+                    </span>
                   </TableCell>
                   <TableCell
                     className={cn(
@@ -197,30 +199,14 @@ export function RolesTable({ initialRoles, initialTotalRows, search }: Props) {
                       "lg:table-cell"
                     )}
                   >
-                    <span
-                      className="block truncate"
-                      title={formatDate(role.createdAt)}
-                    >
-                      {formatDate(role.createdAt)}
-                    </span>
-                  </TableCell>
-                  <TableCell
-                    className={cn(
-                      "hidden min-w-0 text-sm text-muted-foreground",
-                      "lg:table-cell"
-                    )}
-                  >
-                    <span
-                      className="block truncate"
-                      title={formatDate(role.updatedAt)}
-                    >
-                      {formatDate(role.updatedAt)}
+                    <span className="block truncate">
+                      {formatDay(role.createdAt)}
                     </span>
                   </TableCell>
                   <TableCell
                     className={cn(
                       "w-fit justify-self-end p-0",
-                      "lg:w-[12%] lg:p-3"
+                      "lg:w-32 lg:p-3"
                     )}
                   >
                     <RolesRowActions role={role} />

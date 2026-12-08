@@ -13,6 +13,18 @@ export function formatDate(value: string) {
   }).format(new Date(value))
 }
 
+// Only the day of an ISO date ("08/12/2026"), in UTC like formatDate.
+export function formatDay(value: string) {
+  if (!value) return "-"
+
+  return new Intl.DateTimeFormat("es-CO", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(value))
+}
+
 // Today as an ISO day (YYYY-MM-DD) in UTC, the same day the backend uses to
 // decide whether a person–unit link is still current.
 export function todayIso() {
