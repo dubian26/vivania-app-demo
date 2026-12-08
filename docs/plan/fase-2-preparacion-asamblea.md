@@ -17,9 +17,9 @@
 |---|---|---|---|
 | F2-01 | Crear asamblea: ordinaria o extraordinaria, modalidad presencial, fecha, hora y lugar | ✅ Hecho | PR #15 (D-022): se crea en borrador y se edita hasta convocarla; fecha y hora futuras, en hora de Colombia |
 | F2-02 | Estados de la asamblea: Borrador → Convocada → En registro → En curso → Suspendida → Finalizada | ✅ Hecho | PR #15 (D-022): máquina de estados completa en el dominio; la API expone Borrador → Convocada. Las transiciones de ejecución se usan en la Fase 3 |
-| F2-03 | Orden del día: puntos ordenados, indicando cuáles se someten a votación | ⬜ Pendiente | |
-| F2-04 | Votación por punto: pregunta, opciones (SI / NO / Abstención en el MVP) y mayoría requerida (simple o calificada) | ⬜ Pendiente | La mayoría calificada toma el porcentaje del reglamento (F1-11) |
-| F2-05 | Plantilla de puntos habituales: verificación del quórum, aprobación del orden del día, elección de presidente y secretario, comisión verificadora del acta | ⬜ Pendiente | |
+| F2-03 | Orden del día: puntos ordenados, indicando cuáles se someten a votación | ✅ Hecho | PR #20 (D-024): puntos numerados que se agregan, editan, reordenan y eliminan mientras la asamblea está en borrador |
+| F2-04 | Votación por punto: pregunta, opciones (SI / NO / Abstención en el MVP) y mayoría requerida (simple o calificada) | ✅ Hecho | PR #20 (D-024): la mayoría calificada muestra el porcentaje del reglamento (F1-11); se aplica al votar (Fase 3) |
+| F2-05 | Plantilla de puntos habituales: verificación del quórum, aprobación del orden del día, elección de presidente y secretario, comisión verificadora del acta | ✅ Hecho | PR #20 (D-024): el botón «Puntos habituales» los pone al inicio y omite los que ya están |
 | F2-06 | Convocatoria por correo con constancia de envío y validación de la antelación legal | ⬜ Pendiente | |
 | F2-07 | Documentos previos adjuntos a la convocatoria (estados financieros, presupuesto, informe de gestión) | ⬜ Pendiente | Definir almacenamiento de archivos |
 | F2-08 | Poderes: el propietario lo otorga desde la app o sube el documento; la administración lo aprueba o rechaza; se aplica el límite del reglamento | ⬜ Pendiente | |
@@ -39,6 +39,7 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
 
 1. F2-01 + F2-02: crear la asamblea y sus estados. ✅ PR #15
 2. F2-03 + F2-04 + F2-05: orden del día, votación por punto y plantilla.
+   ✅ PR #20
 3. F2-09 + F2-06: convocar (padrón congelado y correo con constancia).
 4. F2-07 + F2-08: documentos previos y poderes.
 5. F2-10 + F2-11: QR personal y vista del propietario.
@@ -63,6 +64,25 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
   trae una asamblea ordinaria en borrador en Los Almendros.
 - Al convocar se enganchan después el padrón congelado (F2-09), el correo
   y la validación de la antelación (F2-06).
+
+### Orden del día (F2-03, F2-04, F2-05)
+
+- Tabla `AgendaItems` (por asamblea, borrado en cascada): `position`,
+  `title` (hasta 200), `description` (hasta 1000), y para los puntos que
+  se votan `question` (hasta 300) y `majority` (`SIMPLE`, `QUALIFIED`).
+  Las opciones son fijas en el MVP: Sí, No y Abstención.
+- API bajo `/assemblies/:id/agenda`: `GET` (puntos en orden, si se puede
+  editar y el porcentaje de mayoría calificada del reglamento), `POST`
+  (al final), `PUT /:itemId`, `DELETE /:itemId` (renumera),
+  `PUT /order` (todos los puntos, una sola vez) y `POST /usual-items`.
+  Consultar exige `/asambleas/acceso`; cambiar, `/asambleas/editar`.
+- Errores: `Assembly.NotDraft`, `Assembly.AgendaItemNotExists`,
+  `Assembly.AgendaOrderMismatch`, `Assembly.AgendaTooLong` (máximo 50)
+  y `Assembly.UsualItemsPresent`.
+- Pantalla `/asambleas/[id]`: datos de la asamblea con sus acciones y el
+  editor del orden del día (subir, bajar, editar, eliminar, nuevo punto y
+  puntos habituales). Las tarjetas de `/asambleas` llevan a esta página.
+  El modo demo trae el orden del día completo de la asamblea de ejemplo.
 
 ## Preguntas abiertas
 
