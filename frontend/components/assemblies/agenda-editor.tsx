@@ -23,6 +23,7 @@ import {
   type AgendaModel,
   type MajorityType,
 } from "@/models/agenda-model"
+import type { AssemblyStatus } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import {
   ArrowDown,
@@ -41,9 +42,13 @@ const EMPTY_MESSAGE =
   "El orden del día está vacío. Empieza con «Puntos habituales» " +
   "(quórum, aprobación del orden del día, presidente y secretario, " +
   "comisión del acta) o agrega un punto."
+const CONVENED_MESSAGE =
+  "La asamblea ya fue convocada. Al iniciarla puede decidir agregar, " +
+  "quitar o reordenar puntos; los cambios se permiten hasta que termine " +
+  "el primer punto."
 const LOCKED_MESSAGE =
-  "La asamblea ya fue convocada: el orden del día anunciado no cambia."
-const NOT_DRAFT = "Solo se modifica en borrador"
+  "El orden del día ya no cambia: la asamblea terminó su primer punto."
+const LOCKED_HINT = "Ya no se puede modificar"
 
 const MAJORITY_TONES: Record<MajorityType, string> = {
   SIMPLE: "border-primary/30 bg-primary/10 text-primary",
@@ -55,9 +60,10 @@ const MAJORITY_TONES: Record<MajorityType, string> = {
 
 interface Props {
   agenda: AgendaModel
+  status: AssemblyStatus
 }
 
-export function AgendaEditor({ agenda }: Props) {
+export function AgendaEditor({ agenda, status }: Props) {
   const { refresh, isPending } = useRouteTransition()
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
@@ -105,7 +111,12 @@ export function AgendaEditor({ agenda }: Props) {
     setDialogOpen(true)
   }
 
-  const lockedHint = editable ? undefined : NOT_DRAFT
+  const lockedHint = editable ? undefined : LOCKED_HINT
+  const notice = !editable
+    ? LOCKED_MESSAGE
+    : status !== "DRAFT"
+      ? CONVENED_MESSAGE
+      : null
 
   return (
     <section
@@ -152,13 +163,13 @@ export function AgendaEditor({ agenda }: Props) {
         </div>
       </div>
 
-      {!editable && (
+      {notice && (
         <p
           className={cn(
             "rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground"
           )}
         >
-          {LOCKED_MESSAGE}
+          {notice}
         </p>
       )}
 

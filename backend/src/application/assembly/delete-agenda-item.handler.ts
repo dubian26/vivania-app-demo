@@ -7,12 +7,12 @@ import { TxManager } from '@/base/contracts/tx-manager'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
-import { agendaItemRefSchema, requireDraftAssembly } from './agenda.schema'
+import { agendaItemRefSchema, requireEditableAgenda } from './agenda.schema'
 import type { DeleteAgendaItemCommand } from './delete-agenda-item.command'
 
 /**
- * Removes an item of a draft agenda and renumbers the rest. A draft has
- * no votes yet, so the removal is physical (D-024).
+ * Removes an item and renumbers the rest. Nothing is voted before the
+ * first item finishes, so the removal is physical (D-024).
  */
 @Injectable()
 export class DeleteAgendaItemHandler
@@ -30,7 +30,7 @@ export class DeleteAgendaItemHandler
     this.authService.authorizedTo('/asambleas/editar')
     const input = this.validator.parse(agendaItemRefSchema, request.input)
 
-    const assembly = await requireDraftAssembly(
+    const assembly = await requireEditableAgenda(
       this.assemblyRepository,
       condominiumId,
       input.assemblyId,

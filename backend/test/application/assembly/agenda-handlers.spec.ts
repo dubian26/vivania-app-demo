@@ -122,8 +122,23 @@ describe('CreateAgendaItemHandler', () => {
     expect(added.toResult().options).toEqual(['YES', 'NO', 'ABSTAIN'])
   })
 
-  it('rejects changes once the assembly is convened', async () => {
+  it('still adds items after convening, at the opening', async () => {
     const s = setup(['/asambleas/editar'], 'CONVENED')
+    const handler = new CreateAgendaItemHandler(
+      s.validator, s.authService, s.assemblies, s.repo,
+    )
+
+    await s.run(s.allowed, () =>
+      handler.handle(new CreateAgendaItemCommand({
+        assemblyId: ASSEMBLY,
+        title: 'Varios',
+      })),
+    )
+    expect(s.agenda.items).toHaveLength(1)
+  })
+
+  it('rejects changes once the assembly is finished', async () => {
+    const s = setup(['/asambleas/editar'], 'FINISHED')
     const handler = new CreateAgendaItemHandler(
       s.validator, s.authService, s.assemblies, s.repo,
     )
@@ -135,7 +150,7 @@ describe('CreateAgendaItemHandler', () => {
           title: 'Varios',
         })),
       ),
-    ).rejects.toMatchObject({ code: 'Assembly.NotDraft' })
+    ).rejects.toMatchObject({ code: 'Assembly.AgendaLocked' })
     expect(s.agenda.insert).not.toHaveBeenCalled()
   })
 
@@ -158,7 +173,7 @@ describe('CreateAgendaItemHandler', () => {
 
 describe('GetAgendaHandler', () => {
   it('returns the ordered items, the edit flag and the rules', async () => {
-    const s = setup(['/asambleas/acceso'], 'CONVENED')
+    const s = setup(['/asambleas/acceso'], 'FINISHED')
     s.agenda.items = [item(2), item(1)]
     const handler = new GetAgendaHandler(
       s.validator, s.authService, s.assemblies, s.repo, s.condominiums,

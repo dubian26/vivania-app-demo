@@ -7,7 +7,7 @@ import { TxManager } from '@/base/contracts/tx-manager'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
-import { reorderAgendaSchema, requireDraftAssembly } from './agenda.schema'
+import { reorderAgendaSchema, requireEditableAgenda } from './agenda.schema'
 import type { ReorderAgendaCommand } from './reorder-agenda.command'
 
 /** Saves a new order; it must name every item exactly once. */
@@ -27,7 +27,7 @@ export class ReorderAgendaHandler
     this.authService.authorizedTo('/asambleas/editar')
     const input = this.validator.parse(reorderAgendaSchema, request.input)
 
-    const assembly = await requireDraftAssembly(
+    const assembly = await requireEditableAgenda(
       this.assemblyRepository,
       condominiumId,
       input.assemblyId,

@@ -35,7 +35,7 @@ export default async function AsambleaPage({ params }: Props) {
   return (
     <div className="flex w-full max-w-4xl flex-col gap-3">
       <AssemblyDetailHeader assembly={assembly} />
-      <AgendaEditor agenda={agenda} />
+      <AgendaEditor agenda={agenda} status={assembly.status} />
     </div>
   )
 }

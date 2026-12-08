@@ -315,6 +315,13 @@ export const Errors = {
       "validation",
       "Assembly.InvalidTransition"
     ),
+  agendaLocked: () =>
+    new MockError(
+      "El orden del día ya no se puede cambiar: solo se modifica hasta " +
+        "que termine el primer punto de la asamblea.",
+      "validation",
+      "Assembly.AgendaLocked"
+    ),
   agendaItemNotExists: () =>
     new MockError(
       "El punto no existe en el orden del día de esta asamblea.",

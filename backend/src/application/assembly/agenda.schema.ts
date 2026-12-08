@@ -51,14 +51,17 @@ export const reorderAgendaSchema = z.object({
   itemIds: z.array(uuidCheck()).max(MAX_AGENDA_ITEMS),
 })
 
-/** The agenda changes only while the assembly is a draft (D-024). */
-export const requireDraftAssembly = async (
+/**
+ * The agenda changes while drafting and, once convened, until the first
+ * item of the assembly is finished (D-024).
+ */
+export const requireEditableAgenda = async (
   repository: AssemblyRepository,
   condominiumId: string,
   id: string,
 ) => {
   const assembly = await repository.findById(condominiumId, id)
   if (!assembly) throw AssemblyError.NotExists()
-  if (!assembly.isDraft) throw AssemblyError.NotDraft()
+  if (!assembly.agendaEditable) throw AssemblyError.AgendaLocked()
   return assembly
 }

@@ -39,6 +39,15 @@ export class AssemblyError {
     )
   }
 
+  static AgendaLocked() {
+    return new CustomError(
+      'El orden del día ya no se puede cambiar: solo se modifica hasta ' +
+        'que termine el primer punto de la asamblea.',
+      'validation',
+      'Assembly.AgendaLocked',
+    )
+  }
+
   static AgendaItemNotExists() {
     return new CustomError(
       'El punto no existe en el orden del día de esta asamblea.',

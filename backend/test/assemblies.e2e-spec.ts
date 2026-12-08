@@ -205,7 +205,7 @@ describe('Asambleas (e2e)', () => {
       return res.body as AgendaBody
     }
 
-    it('arma, ordena y congela el orden del día', async () => {
+    it('edita el orden del día hasta que la asamblea termina', async () => {
       const token = await tokenFor(adminAlpha.email, alpha.id)
       const created = await send('post', token, '/assemblies')
         .send(payload)
@@ -259,10 +259,18 @@ describe('Asambleas (e2e)', () => {
       ])
       expect(agenda.items[4].vote).toBeNull()
 
+      // Convened: the assembly may still adjust it when it opens.
       await send('post', token, `/assemblies/${id}/convene`).expect(200)
+      expect((await agendaOf(token, id)).editable).toBe(true)
+      await send('post', token, url).send({ title: 'Otro' }).expect(201)
+
+      await pool.query(
+        `UPDATE "Assemblies" SET "status" = 'FINISHED' WHERE "id" = $1`,
+        [id],
+      )
       expect((await agendaOf(token, id)).editable).toBe(false)
-      const late = await send('post', token, url).send({ title: 'Otro' })
-      expectError(late, 'Assembly.NotDraft')
+      const late = await send('post', token, url).send({ title: 'Tarde' })
+      expectError(late, 'Assembly.AgendaLocked')
     })
 
     it('aísla el orden del día y exige permiso de edición', async () => {

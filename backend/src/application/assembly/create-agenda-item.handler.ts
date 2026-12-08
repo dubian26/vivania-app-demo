@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto'
 import {
   createAgendaItemSchema,
   MAX_AGENDA_ITEMS,
-  requireDraftAssembly,
+  requireEditableAgenda,
 } from './agenda.schema'
 import type { CreateAgendaItemCommand } from './create-agenda-item.command'
 
@@ -31,7 +31,7 @@ export class CreateAgendaItemHandler
     this.authService.authorizedTo('/asambleas/editar')
     const input = this.validator.parse(createAgendaItemSchema, request.input)
 
-    const assembly = await requireDraftAssembly(
+    const assembly = await requireEditableAgenda(
       this.assemblyRepository,
       condominiumId,
       input.assemblyId,

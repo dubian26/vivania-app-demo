@@ -6,7 +6,7 @@ import { Injectable } from '@/base/util/injectable'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
-import { requireDraftAssembly, updateAgendaItemSchema } from './agenda.schema'
+import { requireEditableAgenda, updateAgendaItemSchema } from './agenda.schema'
 import type { UpdateAgendaItemCommand } from './update-agenda-item.command'
 
 @Injectable()
@@ -24,7 +24,7 @@ export class UpdateAgendaItemHandler
     this.authService.authorizedTo('/asambleas/editar')
     const input = this.validator.parse(updateAgendaItemSchema, request.input)
 
-    const assembly = await requireDraftAssembly(
+    const assembly = await requireEditableAgenda(
       this.assemblyRepository,
       condominiumId,
       input.assemblyId,

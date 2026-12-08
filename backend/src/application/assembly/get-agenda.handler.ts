@@ -40,7 +40,7 @@ export class GetAgendaHandler
     const items = await this.agendaRepository.listByAssembly(assembly.id)
     return {
       assemblyId: assembly.id,
-      editable: assembly.isDraft,
+      editable: assembly.agendaEditable,
       qualifiedMajorityPercent: condominium.rules().qualifiedMajorityPercent,
       items: items.map((item) => {
         const { id, position, title, description, vote, options } =

@@ -13,7 +13,7 @@ import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { randomUUID } from 'node:crypto'
-import { MAX_AGENDA_ITEMS, requireDraftAssembly } from './agenda.schema'
+import { MAX_AGENDA_ITEMS, requireEditableAgenda } from './agenda.schema'
 import type { AddUsualAgendaItemsCommand } from './add-usual-agenda-items.command'
 
 const key = (title: string) =>
@@ -43,7 +43,7 @@ export class AddUsualAgendaItemsHandler
     this.authService.authorizedTo('/asambleas/editar')
     const assemblyId = this.validator.parse(uuidCheck(), request.assemblyId)
 
-    const assembly = await requireDraftAssembly(
+    const assembly = await requireEditableAgenda(
       this.assemblyRepository,
       condominiumId,
       assemblyId,

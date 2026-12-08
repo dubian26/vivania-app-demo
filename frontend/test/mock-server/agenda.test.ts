@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { handleMockRequest } from "@/mock-server/router"
 import { CONDO_ALMENDROS_ID } from "@/mock-server/seed"
+import { db } from "@/mock-server/store"
 
 /**
  * F2-03/F2-04/F2-05 in demo mode: same contract as the NestJS API (see
@@ -102,7 +103,7 @@ describe("Orden del día en el modo demo", () => {
     expect(reform?.options).toEqual(["YES", "NO", "ABSTAIN"])
   })
 
-  it("arma, ordena y congela el orden del día", async () => {
+  it("edita el orden del día hasta que la asamblea termina", async () => {
     const created = await call(jose, "POST", "/assemblies", payload)
     const id = created.body.id as string
     const url = `/assemblies/${id}/agenda`
@@ -148,10 +149,17 @@ describe("Orden del día en el modo demo", () => {
     ])
     expect(agenda.items[0].vote?.majority).toBe("QUALIFIED")
 
+    // Convened: still adjustable when the assembly opens.
     await call(jose, "POST", `/assemblies/${id}/convene`)
+    expect((await agendaOf(id)).editable).toBe(true)
+    const opening = await call(jose, "POST", url, { title: "Otro punto" })
+    expect(opening.status).toBe(201)
+
+    const assembly = db().assemblies.find((a) => a.id === id)!
+    assembly.status = "FINISHED"
     expect((await agendaOf(id)).editable).toBe(false)
-    const late = await call(jose, "POST", url, { title: "Otro punto" })
-    expect(late.body.code).toBe("Assembly.NotDraft")
+    const late = await call(jose, "POST", url, { title: "Tarde" })
+    expect(late.body.code).toBe("Assembly.AgendaLocked")
   })
 
   it("valida el punto y aísla la copropiedad", async () => {

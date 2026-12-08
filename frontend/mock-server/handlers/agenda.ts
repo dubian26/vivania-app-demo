@@ -15,7 +15,7 @@ import { db, findCondominiumById } from "../store"
 
 // Mirrors backend application/assembly/*agenda* (F2-03, F2-04, F2-05):
 // the assembly is looked up in the active condominium first, and the
-// agenda only changes while it is a draft.
+// agenda changes until the first item of the assembly finishes.
 
 const MAX_AGENDA_ITEMS = 50
 const VOTE_OPTIONS = ["YES", "NO", "ABSTAIN"] as const
@@ -31,9 +31,13 @@ async function loadAssembly(ctx: MockContext, path: string) {
   return assembly
 }
 
-async function loadDraft(ctx: MockContext) {
+// D-024: editable until the first item finishes (checked in Phase 3);
+// for now only a finished assembly locks it.
+const agendaEditable = (status: string) => status !== "FINISHED"
+
+async function loadEditable(ctx: MockContext) {
   const assembly = await loadAssembly(ctx, "/asambleas/editar")
-  if (assembly.status !== "DRAFT") throw Errors.assemblyNotDraft()
+  if (!agendaEditable(assembly.status)) throw Errors.agendaLocked()
   return assembly
 }
 
@@ -134,7 +138,7 @@ export async function get(ctx: MockContext): Promise<AgendaModel> {
   const condominium = findCondominiumById(assembly.condominiumId)
   return {
     assemblyId: assembly.id,
-    editable: assembly.status === "DRAFT",
+    editable: agendaEditable(assembly.status),
     qualifiedMajorityPercent: condominium?.rules.qualifiedMajorityPercent ?? 70,
     items: itemsOf(assembly.id).map(toModel),
   }
@@ -142,7 +146,7 @@ export async function get(ctx: MockContext): Promise<AgendaModel> {
 
 // POST /assemblies/:id/agenda: adds at the end.
 export async function create(ctx: MockContext): Promise<IdResult> {
-  const assembly = await loadDraft(ctx)
+  const assembly = await loadEditable(ctx)
   const input = parseItem(await ctx.body<Record<string, unknown>>())
   const items = itemsOf(assembly.id)
   if (items.length >= MAX_AGENDA_ITEMS) {
@@ -156,7 +160,7 @@ export async function create(ctx: MockContext): Promise<IdResult> {
 
 // PUT /assemblies/:id/agenda/:itemId
 export async function update(ctx: MockContext): Promise<IdResult> {
-  const assembly = await loadDraft(ctx)
+  const assembly = await loadEditable(ctx)
   const input = parseItem(await ctx.body<Record<string, unknown>>())
   const item = itemsOf(assembly.id).find((i) => i.id === ctx.params.itemId)
   if (!item) throw Errors.agendaItemNotExists()
@@ -167,7 +171,7 @@ export async function update(ctx: MockContext): Promise<IdResult> {
 
 // DELETE /assemblies/:id/agenda/:itemId: renumbers the rest (D-024).
 export async function remove(ctx: MockContext): Promise<IdResult> {
-  const assembly = await loadDraft(ctx)
+  const assembly = await loadEditable(ctx)
   const id = ctx.params.itemId
   const items = itemsOf(assembly.id)
   if (!items.some((item) => item.id === id)) {
@@ -182,7 +186,7 @@ export async function remove(ctx: MockContext): Promise<IdResult> {
 
 // PUT /assemblies/:id/agenda/order: every item, once.
 export async function reorder(ctx: MockContext): Promise<IdResult> {
-  const assembly = await loadDraft(ctx)
+  const assembly = await loadEditable(ctx)
   const body = await ctx.body<{ itemIds?: unknown }>()
   const itemIds = Array.isArray(body.itemIds) ? body.itemIds.map(String) : []
   const items = itemsOf(assembly.id)
@@ -201,7 +205,7 @@ export async function reorder(ctx: MockContext): Promise<IdResult> {
 
 // POST /assemblies/:id/agenda/usual-items (F2-05): missing ones first.
 export async function addUsualItems(ctx: MockContext): Promise<IdResult> {
-  const assembly = await loadDraft(ctx)
+  const assembly = await loadEditable(ctx)
   const items = itemsOf(assembly.id)
   const present = new Set(items.map((item) => titleKey(item.title)))
   const missing = USUAL_AGENDA_ITEMS.filter(

@@ -17,7 +17,7 @@
 |---|---|---|---|
 | F2-01 | Crear asamblea: ordinaria o extraordinaria, modalidad presencial, fecha, hora y lugar | ✅ Hecho | PR #15 (D-022): se crea en borrador y se edita hasta convocarla; fecha y hora futuras, en hora de Colombia |
 | F2-02 | Estados de la asamblea: Borrador → Convocada → En registro → En curso → Suspendida → Finalizada | ✅ Hecho | PR #15 (D-022): máquina de estados completa en el dominio; la API expone Borrador → Convocada. Las transiciones de ejecución se usan en la Fase 3 |
-| F2-03 | Orden del día: puntos ordenados, indicando cuáles se someten a votación | ✅ Hecho | PR #20 (D-024): puntos numerados que se agregan, editan, reordenan y eliminan mientras la asamblea está en borrador |
+| F2-03 | Orden del día: puntos ordenados, indicando cuáles se someten a votación | ✅ Hecho | PR #20 (D-024): puntos numerados que se agregan, editan, reordenan y eliminan en borrador y, ya convocada, hasta que termine el primer punto |
 | F2-04 | Votación por punto: pregunta, opciones (SI / NO / Abstención en el MVP) y mayoría requerida (simple o calificada) | ✅ Hecho | PR #20 (D-024): la mayoría calificada muestra el porcentaje del reglamento (F1-11); se aplica al votar (Fase 3) |
 | F2-05 | Plantilla de puntos habituales: verificación del quórum, aprobación del orden del día, elección de presidente y secretario, comisión verificadora del acta | ✅ Hecho | PR #20 (D-024): el botón «Puntos habituales» los pone al inicio y omite los que ya están |
 | F2-06 | Convocatoria por correo con constancia de envío y validación de la antelación legal | ⬜ Pendiente | |
@@ -76,7 +76,9 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
   (al final), `PUT /:itemId`, `DELETE /:itemId` (renumera),
   `PUT /order` (todos los puntos, una sola vez) y `POST /usual-items`.
   Consultar exige `/asambleas/acceso`; cambiar, `/asambleas/editar`.
-- Errores: `Assembly.NotDraft`, `Assembly.AgendaItemNotExists`,
+- Se edita hasta que termine el primer punto de la asamblea (D-024); la
+  Fase 3 aplica ese corte cuando los puntos tengan estado.
+- Errores: `Assembly.AgendaLocked`, `Assembly.AgendaItemNotExists`,
   `Assembly.AgendaOrderMismatch`, `Assembly.AgendaTooLong` (máximo 50)
   y `Assembly.UsualItemsPresent`.
 - Pantalla `/asambleas/[id]`: datos de la asamblea con sus acciones y el
