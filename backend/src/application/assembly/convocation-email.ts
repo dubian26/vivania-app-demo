@@ -1,0 +1,69 @@
+import { escapeHtml } from '@/base/util/helper'
+import type { AgendaItem } from '@/domain/assembly/agenda-item'
+import type { Assembly } from '@/domain/assembly/assembly'
+
+const TYPE_NAMES = {
+  ORDINARY: 'ordinaria',
+  EXTRAORDINARY: 'extraordinaria',
+} as const
+
+const COLOMBIA = 'America/Bogota'
+
+const formatDate = (instant: Date) =>
+  new Intl.DateTimeFormat('es-CO', {
+    timeZone: COLOMBIA,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(instant)
+
+const formatTime = (instant: Date) =>
+  new Intl.DateTimeFormat('es-CO', {
+    timeZone: COLOMBIA,
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(instant)
+
+export interface ConvocationEmail {
+  subject: string
+  html: string
+}
+
+/** F2-06: notice of the assembly with its date, place and agenda. */
+export function convocationEmail(
+  condominiumName: string,
+  assembly: Assembly,
+  agenda: AgendaItem[],
+  ownerName: string,
+): ConvocationEmail {
+  const kind = TYPE_NAMES[assembly.type]
+  const name = escapeHtml(condominiumName)
+  const items = agenda
+    .map((item) => {
+      const vote = item.vote ? ' <i>(se vota)</i>' : ''
+      return `<li>${escapeHtml(item.title)}${vote}</li>`
+    })
+    .join('')
+  const agendaHtml = items
+    ? `<p><b>Orden del día</b></p><ol>${items}</ol>`
+    : ''
+
+  const html =
+    `<p>Hola, ${escapeHtml(ownerName)}:</p>` +
+    `<p>La administración de <b>${name}</b> convoca a la asamblea ` +
+    `general ${kind} de copropietarios (presencial).</p>` +
+    '<ul>' +
+    `<li><b>Fecha:</b> ${formatDate(assembly.scheduledAt)}</li>` +
+    `<li><b>Hora:</b> ${formatTime(assembly.scheduledAt)} ` +
+    '(hora de Colombia)</li>' +
+    `<li><b>Lugar:</b> ${escapeHtml(assembly.location)}</li>` +
+    '</ul>' +
+    agendaHtml +
+    '<p>Si no puedes asistir, puedes otorgar un poder a otra persona.</p>' +
+    '<p>Este correo es la constancia de la convocatoria (Ley 675 de ' +
+    '2001, art. 39).</p>'
+
+  const subject = `Convocatoria: asamblea ${kind} de ${condominiumName}`
+  return { subject, html }
+}

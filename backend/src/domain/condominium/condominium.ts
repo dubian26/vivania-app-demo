@@ -10,7 +10,14 @@ export interface CondominiumRules {
   maxProxiesPerPerson: number | null
   votingBasis: VotingBasis
   delinquentCanVote: boolean
+  // Minimum calendar days between the notice (convocatoria) and the
+  // assembly. Ley 675 art. 39 asks at least 15 for the ordinary one.
+  ordinaryNoticeDays: number
+  extraordinaryNoticeDays: number
 }
+
+/** Floor of art. 39 for the ordinary assembly. */
+export const LEGAL_ORDINARY_NOTICE_DAYS = 15
 
 export interface CondominiumCreate {
   id: string
@@ -38,6 +45,8 @@ export const DEFAULT_RULES: CondominiumRules = {
   maxProxiesPerPerson: null,
   votingBasis: 'COEFFICIENT',
   delinquentCanVote: true,
+  ordinaryNoticeDays: 15,
+  extraordinaryNoticeDays: 15,
 }
 
 export class Condominium {
@@ -81,6 +90,8 @@ export class Condominium {
       maxProxiesPerPerson,
       votingBasis,
       delinquentCanVote,
+      ordinaryNoticeDays,
+      extraordinaryNoticeDays,
       ...rest
     } = this.props
     return {
@@ -91,6 +102,8 @@ export class Condominium {
         maxProxiesPerPerson,
         votingBasis,
         delinquentCanVote,
+        ordinaryNoticeDays,
+        extraordinaryNoticeDays,
       },
     }
   }
@@ -102,6 +115,8 @@ export class Condominium {
       maxProxiesPerPerson: this.props.maxProxiesPerPerson,
       votingBasis: this.props.votingBasis,
       delinquentCanVote: this.props.delinquentCanVote,
+      ordinaryNoticeDays: this.props.ordinaryNoticeDays,
+      extraordinaryNoticeDays: this.props.extraordinaryNoticeDays,
     }
   }
 

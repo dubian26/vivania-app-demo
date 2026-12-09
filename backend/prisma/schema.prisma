@@ -65,6 +65,12 @@ enum AssemblyStatus {
   FINISHED
 }
 
+// F2-06 delivery of the notice e-mail to each owner (D-025).
+enum NoticeStatus {
+  SENT
+  FAILED
+}
+
 // F2-04 majority of a voted agenda item (D-024).
 enum MajorityType {
   SIMPLE
@@ -166,6 +172,9 @@ model Condominiums {
   maxProxiesPerPerson      Int?        @map("max_proxies_per_person")
   votingBasis              VotingBasis @default(COEFFICIENT) @map("voting_basis")
   delinquentCanVote        Boolean     @default(true) @map("delinquent_can_vote")
+  // F2-06: minimum calendar days of notice (Ley 675 art. 39), D-025.
+  ordinaryNoticeDays       Int         @default(15) @map("ordinary_notice_days")
+  extraordinaryNoticeDays  Int         @default(15) @map("extraordinary_notice_days")
   createdAt                DateTime    @default(now()) @map("created_at")
   updatedAt                DateTime    @updatedAt @map("updated_at")
 
@@ -248,6 +257,8 @@ model Assemblies {
 
   condominium Condominiums  @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
   agendaItems AgendaItems[]
+  rollUnits   AssemblyRollUnits[]
+  notices     AssemblyNotices[]
 
   @@index([condominiumId, scheduledAt])
 }
@@ -267,4 +278,58 @@ model AgendaItems {
   assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
 
   @@index([assemblyId, position])
+}
+
+// F2-09 roll frozen when convening (D-025): a copy of each active unit,
+// its coefficient and its owners at that moment. Later changes to units
+// do not alter the assembly.
+model AssemblyRollUnits {
+  id          String   @id @default(uuid())
+  assemblyId  String   @map("assembly_id")
+  unitId      String   @map("unit_id")
+  type        UnitType
+  tower       String   @db.VarChar(30)
+  number      String   @db.VarChar(20)
+  coefficient Decimal  @db.Decimal(9, 6)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  assembly Assemblies          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  owners   AssemblyRollOwners[]
+
+  @@unique([assemblyId, unitId])
+}
+
+// Owners who may vote for a frozen unit (D-018: the vote comes from the
+// owner link, not from the role).
+model AssemblyRollOwners {
+  id         String @id @default(uuid())
+  rollUnitId String @map("roll_unit_id")
+  userId     String @map("user_id")
+  fullName   String @map("full_name") @db.VarChar(101)
+  email      String @db.VarChar(100)
+
+  rollUnit AssemblyRollUnits @relation(fields: [rollUnitId], references: [id], onDelete: Cascade)
+
+  @@index([rollUnitId])
+  @@index([userId])
+}
+
+// F2-06 proof of the notice e-mail sent to each owner of the roll.
+model AssemblyNotices {
+  id         String       @id @default(uuid())
+  assemblyId String       @map("assembly_id")
+  userId     String       @map("user_id")
+  fullName   String       @map("full_name") @db.VarChar(101)
+  email      String       @db.VarChar(100)
+  status     NoticeStatus
+  // Id the e-mail provider gives to an accepted message.
+  messageId  String?      @map("message_id") @db.VarChar(200)
+  error      String?      @db.VarChar(300)
+  attempts   Int          @default(1)
+  sentAt     DateTime     @map("sent_at") @db.Timestamptz(3)
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+
+  @@unique([assemblyId, userId])
 }

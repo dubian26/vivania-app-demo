@@ -4,6 +4,9 @@ import {
 } from '@/application/assembly/create-assembly.command'
 import { ConveneAssemblyCommand } from '@/application/assembly/convene-assembly.command'
 import { GetAssemblyQuery } from '@/application/assembly/get-assembly.query'
+import { GetNoticesQuery } from '@/application/assembly/get-notices.query'
+import { GetRollQuery } from '@/application/assembly/get-roll.query'
+import { ResendNoticesCommand } from '@/application/assembly/resend-notices.command'
 import {
   SearchAssembliesQuery,
   type SearchAssembliesDTO,
@@ -50,10 +53,28 @@ export class AssemblyController {
     return this.mediator.send(new UpdateAssemblyCommand(req))
   }
 
-  /** Borrador -> Convocada. */
+  /** Borrador -> Convocada: freezes the roll and e-mails the owners. */
   @Post(':id/convene')
   @HttpCode(200)
   convene(@Param('id') id: string): Promise<IdResult> {
     return this.mediator.send(new ConveneAssemblyCommand(id))
+  }
+
+  /** F2-09: roll frozen when convening. */
+  @Get(':id/roll')
+  roll(@Param('id') id: string) {
+    return this.mediator.send(new GetRollQuery(id))
+  }
+
+  /** F2-06: proof of each notice e-mail. */
+  @Get(':id/notices')
+  notices(@Param('id') id: string) {
+    return this.mediator.send(new GetNoticesQuery(id))
+  }
+
+  @Post(':id/notices/resend')
+  @HttpCode(200)
+  resendNotices(@Param('id') id: string): Promise<IdResult> {
+    return this.mediator.send(new ResendNoticesCommand(id))
   }
 }
