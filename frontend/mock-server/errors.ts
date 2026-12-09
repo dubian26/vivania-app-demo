@@ -315,6 +315,38 @@ export const Errors = {
       "validation",
       "Assembly.InvalidTransition"
     ),
+  agendaLocked: () =>
+    new MockError(
+      "El orden del día ya no se puede cambiar: solo se modifica hasta " +
+        "que termine el primer punto de la asamblea.",
+      "validation",
+      "Assembly.AgendaLocked"
+    ),
+  agendaItemNotExists: () =>
+    new MockError(
+      "El punto no existe en el orden del día de esta asamblea.",
+      "validation",
+      "Assembly.AgendaItemNotExists"
+    ),
+  agendaOrderMismatch: () =>
+    new MockError(
+      "El nuevo orden debe incluir todos los puntos del orden del día, " +
+        "una sola vez.",
+      "validation",
+      "Assembly.AgendaOrderMismatch"
+    ),
+  agendaTooLong: (max: number) =>
+    new MockError(
+      `El orden del día admite máximo ${max} puntos.`,
+      "validation",
+      "Assembly.AgendaTooLong"
+    ),
+  usualItemsPresent: () =>
+    new MockError(
+      "Los puntos habituales ya están en el orden del día.",
+      "validation",
+      "Assembly.UsualItemsPresent"
+    ),
   notImplemented: (method: string, path: string) =>
     new MockError(
       `Endpoint ${method} ${path} no implementado en modo demo.`,

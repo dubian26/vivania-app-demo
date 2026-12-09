@@ -329,3 +329,31 @@ Requisitos: F2-01, F2-02.
 
 Requisitos: F0 (roles y permisos).
 
+## D-024
+
+**Orden del día: editable hasta que termine el primer punto** · 2026-12-08 · Vigente
+
+- El orden del día se arma en borrador y sigue editable después de
+  convocar: al iniciar la asamblea, esta puede decidir agregar, quitar o
+  reordenar puntos. Se permite hasta que termine el primer punto (pedido de
+  Dubian, 2026-12-08). La fecha, la hora y el lugar sí quedan fijos al
+  convocar (D-022).
+- Mientras los puntos no tengan estado (llegan en la Fase 3), solo una
+  asamblea finalizada bloquea el orden del día; la Fase 3 añade el bloqueo
+  al cerrar el primer punto. Error: `Assembly.AgendaLocked`.
+- Un punto se elimina de verdad (antes de terminar el primer punto no hay
+  votos) y los demás se renumeran. El orden se guarda completo: el cliente manda todos
+  los puntos en su nuevo orden.
+- Un punto se vota si tiene pregunta y mayoría. Las opciones son fijas en
+  el MVP (Sí, No, Abstención); opciones editables quedan para después.
+- La mayoría es simple o calificada. El porcentaje de la calificada no se
+  copia en el punto: se lee del reglamento (F1-11) y se aplica al votar
+  (Fase 3).
+- Los puntos habituales (verificación del quórum, aprobación del orden del
+  día, presidente y secretario, comisión verificadora del acta) se agregan
+  al inicio con un botón y se omiten los que ya están, comparando el
+  título sin tildes ni mayúsculas. El quórum no se vota; los demás, por
+  mayoría simple.
+- Máximo 50 puntos por asamblea.
+
+Requisitos: F2-03, F2-04, F2-05.

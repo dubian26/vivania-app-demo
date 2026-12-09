@@ -5,6 +5,7 @@ import type {
   AssemblyUpdateModel,
 } from "@/models/assembly-model"
 
+import type { AgendaItemSaveModel, AgendaModel } from "@/models/agenda-model"
 import { HttpClient, type HttpClientOptions } from "@/lib/http-client"
 import type { IdResult } from "@/models/id-result"
 import type { Result } from "@/models/result"
@@ -45,6 +46,58 @@ class AssemblyRepository extends HttpClient {
   // Borrador -> Convocada.
   async convene(id: string): Promise<IdResult | undefined> {
     const url = `/assemblies/${id}/convene`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  // Orden del día (F2-03, F2-04, F2-05).
+  async getAgenda(id: string): Promise<AgendaModel | undefined> {
+    const response = await this.http("GET", `/assemblies/${id}/agenda`, {
+      cache: "no-store",
+    })
+    return this.getData<AgendaModel>(response)
+  }
+
+  async createAgendaItem(
+    id: string,
+    payload: AgendaItemSaveModel
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/agenda`
+    const response = await this.http("POST", url, { body: payload })
+    return this.getData<IdResult>(response)
+  }
+
+  async updateAgendaItem(
+    id: string,
+    itemId: string,
+    payload: AgendaItemSaveModel
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/agenda/${itemId}`
+    const response = await this.http("PUT", url, { body: payload })
+    return this.getData<IdResult>(response)
+  }
+
+  async deleteAgendaItem(
+    id: string,
+    itemId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/agenda/${itemId}`
+    const response = await this.http("DELETE", url)
+    return this.getData<IdResult>(response)
+  }
+
+  async reorderAgenda(
+    id: string,
+    itemIds: string[]
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/agenda/order`
+    const response = await this.http("PUT", url, { body: { itemIds } })
+    return this.getData<IdResult>(response)
+  }
+
+  // F2-05: puts the usual items first.
+  async addUsualAgendaItems(id: string): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/agenda/usual-items`
     const response = await this.http("POST", url)
     return this.getData<IdResult>(response)
   }

@@ -4,7 +4,9 @@ import type {
   CondominiumRulesModel,
 } from "@/models/condominium-model"
 import type { RoleModel } from "@/models/role-model"
+import type { AgendaVote } from "@/models/agenda-model"
 import type { AssemblyModel } from "@/models/assembly-model"
+import { USUAL_AGENDA_ITEMS } from "./agenda-usual"
 import type { ResidentRelation, UnitType } from "@/models/unit-model"
 
 // Mirrors the backend Prisma seed migrations (roles, admin user, permissions).
@@ -12,7 +14,7 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 6
+export const MOCK_SEED_VERSION = 7
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
@@ -631,7 +633,7 @@ export const seedAssemblies = (): MockAssembly[] => {
   const scheduledAt = `${nextYear}-03-20T14:00:00.000Z`
   return [
     {
-      id: "e0000000-0000-4000-8000-000000000001",
+      id: DEMO_ASSEMBLY_ID,
       condominiumId: CONDO_ALMENDROS_ID,
       type: "ORDINARY",
       modality: "IN_PERSON",
@@ -643,4 +645,59 @@ export const seedAssemblies = (): MockAssembly[] => {
       updatedAt: ts,
     },
   ]
+}
+
+// F2-03/F2-04: agenda of the demo assembly. The usual items (F2-05) come
+// first, as the "Puntos habituales" button leaves them.
+export interface MockAgendaItem {
+  id: string
+  assemblyId: string
+  position: number
+  title: string
+  description: string | null
+  vote: AgendaVote | null
+  createdAt: string
+  updatedAt: string
+}
+
+const DEMO_ASSEMBLY_ID = "e0000000-0000-4000-8000-000000000001"
+
+const DEMO_AGENDA: Pick<MockAgendaItem, "title" | "description" | "vote">[] =
+  [
+    ...USUAL_AGENDA_ITEMS,
+    {
+      title: "Informe de gestión de la administración",
+      description: "Presenta la administradora. Incluye el estado de cartera.",
+      vote: null,
+    },
+    {
+      title: "Aprobación de los estados financieros",
+      description: null,
+      vote: {
+        question: "¿Aprueba los estados financieros con corte a diciembre?",
+        majority: "SIMPLE",
+      },
+    },
+    {
+      title: "Reforma del reglamento: uso de la piscina",
+      description: "Nuevo horario y aforo máximo por unidad.",
+      vote: {
+        question: "¿Aprueba la reforma al reglamento propuesta?",
+        majority: "QUALIFIED",
+      },
+    },
+    { title: "Proposiciones y varios", description: null, vote: null },
+  ]
+
+export const seedAgendaItems = (): MockAgendaItem[] => {
+  const ts = now()
+  return DEMO_AGENDA.map((item, index) => ({
+    ...item,
+    vote: item.vote ? { ...item.vote } : null,
+    id: `e1000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+    assemblyId: DEMO_ASSEMBLY_ID,
+    position: index + 1,
+    createdAt: ts,
+    updatedAt: ts,
+  }))
 }

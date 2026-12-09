@@ -1,3 +1,4 @@
+import * as agenda from "./handlers/agenda"
 import * as assemblies from "./handlers/assemblies"
 import * as auth from "./handlers/auth"
 import * as condominiums from "./handlers/condominiums"
@@ -100,6 +101,12 @@ define("GET", "/assemblies/:id", assemblies.get)
 define("POST", "/assemblies", assemblies.create)
 define("PUT", "/assemblies", assemblies.update)
 define("POST", "/assemblies/:id/convene", assemblies.convene)
+define("GET", "/assemblies/:id/agenda", agenda.get)
+define("POST", "/assemblies/:id/agenda", agenda.create)
+define("PUT", "/assemblies/:id/agenda/order", agenda.reorder)
+define("POST", "/assemblies/:id/agenda/usual-items", agenda.addUsualItems)
+define("PUT", "/assemblies/:id/agenda/:itemId", agenda.update)
+define("DELETE", "/assemblies/:id/agenda/:itemId", agenda.remove)
 
 const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS ?? 250)
 

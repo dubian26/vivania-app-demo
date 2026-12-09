@@ -2,19 +2,18 @@
 
 import { ScrollPagination } from "@/components/common/scroll-pagination"
 import { useAppContext } from "@/contexts/app-context"
-import { formatAssemblyDate, formatAssemblyTime } from "@/lib/assembly-schedule"
 import { cn } from "@/lib/utils"
 import {
   ASSEMBLY_MODALITY_LABELS,
-  ASSEMBLY_TYPE_LABELS,
   type AssemblyModel,
   type AssemblyStatus,
 } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { CalendarDays, Clock, MapPin } from "lucide-react"
+import Link from "next/link"
 import { useCallback, useRef, useState } from "react"
 import { AssemblyCardSkeleton } from "./assemblies-skeleton"
 import { AssemblyRowActions } from "./assembly-row-actions"
+import { AssemblySchedule, assemblyLabel } from "./assembly-schedule"
 import { AssemblyStatusBadge } from "./assembly-status-badge"
 
 const PAGE_SIZE = 20
@@ -23,9 +22,6 @@ const EMPTY_MESSAGE =
   "Aún no hay asambleas. Crea la primera con «Nueva asamblea»: queda en " +
   "borrador hasta que la convoques."
 const EMPTY_FILTERED_MESSAGE = "No hay asambleas en ese estado."
-
-export const assemblyLabel = (assembly: Pick<AssemblyModel, "type">) =>
-  `Asamblea ${ASSEMBLY_TYPE_LABELS[assembly.type].toLowerCase()}`
 
 interface Props {
   initialAssemblies: AssemblyModel[]
@@ -39,40 +35,34 @@ function AssemblyCard({ assembly }: { assembly: AssemblyModel }) {
   return (
     <li
       className={cn(
-        "flex items-start justify-between gap-3",
+        "relative flex items-start justify-between gap-3",
         "rounded-lg border border-border/70 bg-content p-3",
-        "transition-colors hover:bg-muted/40"
+        "transition-colors hover:bg-muted/40",
+        "has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/30"
       )}
     >
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm leading-5 font-medium">{label}</h2>
+          <h2 className="text-sm leading-5 font-medium">
+            <Link
+              href={`/asambleas/${assembly.id}`}
+              className={cn(
+                "underline-offset-4 hover:underline",
+                "after:absolute after:inset-0 after:content-['']",
+                "focus-visible:outline-none"
+              )}
+            >
+              {label}
+            </Link>
+          </h2>
           <AssemblyStatusBadge status={assembly.status} />
           <span className="text-xs text-muted-foreground">{modality}</span>
         </div>
-        <div
-          className={cn(
-            "flex flex-col gap-1 text-sm text-muted-foreground",
-            "sm:flex-row sm:flex-wrap sm:gap-x-4"
-          )}
-        >
-          <span className="flex items-center gap-1.5">
-            <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="first-letter:uppercase">
-              {formatAssemblyDate(assembly.scheduledAt)}
-            </span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Clock aria-hidden="true" className="size-3.5 shrink-0" />
-            {formatAssemblyTime(assembly.scheduledAt)}
-          </span>
-          <span className="flex min-w-0 items-center gap-1.5">
-            <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="truncate">{assembly.location}</span>
-          </span>
-        </div>
+        <AssemblySchedule assembly={assembly} />
       </div>
-      <AssemblyRowActions assembly={assembly} label={label} />
+      <div className="relative z-10">
+        <AssemblyRowActions assembly={assembly} label={label} />
+      </div>
     </li>
   )
 }

@@ -93,6 +93,15 @@ export class Assembly {
     return this.props.status === 'DRAFT'
   }
 
+  /**
+   * D-024: the assembly may still change its agenda when it opens, until
+   * the first item is finished. Phase 3 adds that check when items get a
+   * state; for now only a finished assembly locks it.
+   */
+  get agendaEditable() {
+    return this.props.status !== 'FINISHED'
+  }
+
   static create(data: AssemblyCreate): Assembly {
     const now = new Date()
     return new Assembly({

@@ -48,7 +48,7 @@ avance.
 |---|---|---|---|
 | [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | ✅ Completa | 14 ✅ |
 | [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | ✅ Completa | 16 ✅ · 1 ⏸️ |
-| [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | 🔄 En curso | 2 ✅ · 10 ⬜ |
+| [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | 🔄 En curso | 5 ✅ · 7 ⬜ |
 | [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ⬜ Pendiente | 14 ⬜ |
 | [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
 | [5 — Ampliaciones](fase-5-ampliaciones.md) | Funcionalidades posteriores al MVP | ⬜ Pendiente | 10 ⬜ |
@@ -70,9 +70,9 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 
 ## Próximos pasos
 
-1. Fase 2, tanda 2: orden del día, votación por punto y plantilla de
-   puntos habituales (F2-03, F2-04, F2-05). Las tandas y el diseño están
-   en [fase-2-preparacion-asamblea.md](fase-2-preparacion-asamblea.md).
+1. Fase 2, tanda 3: convocar con el padrón congelado y el correo con
+   constancia (F2-09, F2-06). Las tandas y el diseño están en
+   [fase-2-preparacion-asamblea.md](fase-2-preparacion-asamblea.md).
 
 ## Bitácora
 
@@ -97,3 +97,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-07 | Pantalla de asambleas: skeletons en lugar del indicador de carga (prueba antes de llevarlos a las demás pantallas) | PR #17 |
 | 2026-12-08 | Diálogos: el contenido ya no desborda el ancho en celular (miembros de la copropiedad) | PR #18 |
 | 2026-12-08 | Roles: lista responsive con columna de alcance y sin la fecha de actualización; roles renombrados a Webadmin y Administrador (D-023) | PR #19 |
+| 2026-12-08 | F2-03, F2-04 y F2-05: orden del día con votación por punto (simple o calificada) y puntos habituales; página de detalle de la asamblea (D-024) | PR #20 |
