@@ -29,6 +29,8 @@ const LAW_DEFAULTS: CondominiumRulesModel = {
   maxProxiesPerPerson: null,
   votingBasis: "COEFFICIENT",
   delinquentCanVote: true,
+  ordinaryNoticeDays: 15,
+  extraordinaryNoticeDays: 15,
 }
 
 const renderForm = () =>
@@ -110,6 +112,8 @@ describe("RulesForm", () => {
       maxProxiesPerPerson: 3,
       votingBasis: "UNIT",
       delinquentCanVote: true,
+      ordinaryNoticeDays: 15,
+      extraordinaryNoticeDays: 15,
     })
     expect(showMessage).toHaveBeenCalledWith("Guardado.")
   })
@@ -123,5 +127,17 @@ describe("RulesForm", () => {
       screen.queryByRole("button", { name: /guardar reglamento/i })
     ).not.toBeInTheDocument()
     expect(screen.getByText(/solo lectura/i)).toBeInTheDocument()
+  })
+
+  it("exige los 15 días de antelación de la ordinaria", async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    const ordinary = screen.getByLabelText(/antelación de la ordinaria/i)
+    await user.clear(ordinary)
+    await user.type(ordinary, "10")
+
+    expect(screen.getByText(/entre 15 y 90/i)).toBeVisible()
+    expect(saveButton()).toBeDisabled()
   })
 })

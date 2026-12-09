@@ -1,7 +1,8 @@
-import type {
-  CondominiumModel,
-  CondominiumRulesModel,
-  MemberModel,
+import {
+  LEGAL_ORDINARY_NOTICE_DAYS,
+  type CondominiumModel,
+  type CondominiumRulesModel,
+  type MemberModel,
 } from "@/models/condominium-model"
 import type { ErrorDetail } from "@/models/error-model"
 import type { IdResult } from "@/models/id-result"
@@ -310,6 +311,38 @@ function parseRules(body: Partial<CondominiumRulesModel>) {
     report("delinquentCanVote", "Indica si los morosos pueden votar")
   }
 
+  // Same messages as backend update-rules.schema.ts (D-025).
+  const ordinaryNoticeDays = Number(body.ordinaryNoticeDays)
+  if (!Number.isInteger(ordinaryNoticeDays)) {
+    report(
+      "ordinaryNoticeDays",
+      "La antelación de la ordinaria debe ser un número entero"
+    )
+  } else if (ordinaryNoticeDays < LEGAL_ORDINARY_NOTICE_DAYS) {
+    report(
+      "ordinaryNoticeDays",
+      "La ordinaria se convoca con al menos 15 días calendario " +
+        "(Ley 675, art. 39)"
+    )
+  } else if (ordinaryNoticeDays > 90) {
+    report(
+      "ordinaryNoticeDays",
+      "La antelación de la ordinaria no puede superar 90 días"
+    )
+  }
+  const extraordinaryNoticeDays = Number(body.extraordinaryNoticeDays)
+  if (!Number.isInteger(extraordinaryNoticeDays)) {
+    report(
+      "extraordinaryNoticeDays",
+      "La antelación de la extraordinaria debe ser un número entero"
+    )
+  } else if (extraordinaryNoticeDays < 1 || extraordinaryNoticeDays > 90) {
+    report(
+      "extraordinaryNoticeDays",
+      "La antelación de la extraordinaria debe estar entre 1 y 90 días"
+    )
+  }
+
   if (details.length > 0) throw Errors.validation(details)
 
   if (qualifiedMajorityPercent <= 50) {
@@ -323,6 +356,8 @@ function parseRules(body: Partial<CondominiumRulesModel>) {
     maxProxiesPerPerson,
     votingBasis: basis!,
     delinquentCanVote: body.delinquentCanVote!,
+    ordinaryNoticeDays,
+    extraordinaryNoticeDays,
   }
   return rules
 }

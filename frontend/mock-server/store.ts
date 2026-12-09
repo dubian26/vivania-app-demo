@@ -1,3 +1,4 @@
+import type { NoticeModel, RollUnitModel } from "@/models/convocation-model"
 import type { CondominiumModel } from "@/models/condominium-model"
 import type { PermissionModel } from "@/models/permission-model"
 import type { RoleModel } from "@/models/role-model"
@@ -41,6 +42,8 @@ export interface MockDb {
   unitResidents: MockUnitResident[]
   assemblies: MockAssembly[]
   agendaItems: MockAgendaItem[]
+  rollUnits: RollUnitModel[]
+  notices: NoticeModel[]
 }
 
 const createDb = (): MockDb => {
@@ -58,6 +61,8 @@ const createDb = (): MockDb => {
     unitResidents: seedUnitResidents(units),
     assemblies: seedAssemblies(),
     agendaItems: seedAgendaItems(),
+    rollUnits: [],
+    notices: [],
   }
 }
 

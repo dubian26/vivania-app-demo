@@ -39,6 +39,8 @@ function data(units: MyUnitModel[], ownedCoefficient: number): MyUnitsModel {
       maxProxiesPerPerson: null,
       votingBasis: "COEFFICIENT",
       delinquentCanVote: true,
+      ordinaryNoticeDays: 15,
+      extraordinaryNoticeDays: 15,
     },
     units,
     ownedCoefficient,
