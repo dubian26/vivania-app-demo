@@ -98,3 +98,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-08 | Diálogos: el contenido ya no desborda el ancho en celular (miembros de la copropiedad) | PR #18 |
 | 2026-12-08 | Roles: lista responsive con columna de alcance y sin la fecha de actualización; roles renombrados a Webadmin y Administrador (D-023) | PR #19 |
 | 2026-12-08 | F2-03, F2-04 y F2-05: orden del día con votación por punto (simple o calificada) y puntos habituales; página de detalle de la asamblea (D-024) | PR #20 |
+| 2026-12-10 | F2-02: roadmap de estados en el detalle de la asamblea (pasos completados, actual y pendientes, con el siguiente paso) | PR #22 |

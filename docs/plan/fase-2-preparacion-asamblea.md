@@ -16,7 +16,7 @@
 | ID | Requisito | Estado | Evidencia / notas |
 |---|---|---|---|
 | F2-01 | Crear asamblea: ordinaria o extraordinaria, modalidad presencial, fecha, hora y lugar | ✅ Hecho | PR #15 (D-022): se crea en borrador y se edita hasta convocarla; fecha y hora futuras, en hora de Colombia |
-| F2-02 | Estados de la asamblea: Borrador → Convocada → En registro → En curso → Suspendida → Finalizada | ✅ Hecho | PR #15 (D-022): máquina de estados completa en el dominio; la API expone Borrador → Convocada. Las transiciones de ejecución se usan en la Fase 3 |
+| F2-02 | Estados de la asamblea: Borrador → Convocada → En registro → En curso → Suspendida → Finalizada | ✅ Hecho | PR #15 (D-022): máquina de estados completa en el dominio; la API expone Borrador → Convocada. Las transiciones de ejecución se usan en la Fase 3. PR #22: roadmap de estados en el detalle |
 | F2-03 | Orden del día: puntos ordenados, indicando cuáles se someten a votación | ✅ Hecho | PR #20 (D-024): puntos numerados que se agregan, editan, reordenan y eliminan en borrador y, ya convocada, hasta que termine el primer punto |
 | F2-04 | Votación por punto: pregunta, opciones (SI / NO / Abstención en el MVP) y mayoría requerida (simple o calificada) | ✅ Hecho | PR #20 (D-024): la mayoría calificada muestra el porcentaje del reglamento (F1-11); se aplica al votar (Fase 3) |
 | F2-05 | Plantilla de puntos habituales: verificación del quórum, aprobación del orden del día, elección de presidente y secretario, comisión verificadora del acta | ✅ Hecho | PR #20 (D-024): el botón «Puntos habituales» los pone al inicio y omite los que ya están |
