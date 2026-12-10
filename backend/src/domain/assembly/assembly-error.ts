@@ -67,6 +67,30 @@ export class AssemblyError {
     )
   }
 
+  static DocumentNotExists() {
+    return new CustomError(
+      'El documento no existe en esta asamblea.',
+      'validation',
+      'Assembly.DocumentNotExists',
+    )
+  }
+
+  static TooManyDocuments(max: number) {
+    return new CustomError(
+      `La asamblea admite máximo ${max} documentos.`,
+      'validation',
+      'Assembly.TooManyDocuments',
+    )
+  }
+
+  static Finished() {
+    return new CustomError(
+      'La asamblea ya finalizó: no admite cambios.',
+      'validation',
+      'Assembly.Finished',
+    )
+  }
+
   static NoFailedNotices() {
     return new CustomError(
       'No hay convocatorias fallidas por reenviar.',

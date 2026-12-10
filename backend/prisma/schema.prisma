@@ -71,6 +71,21 @@ enum NoticeStatus {
   FAILED
 }
 
+// F2-08 life of a proxy (poder), D-026.
+enum ProxyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVOKED
+}
+
+// Who registered the proxy: the owner in the app or the administration
+// with the signed document.
+enum ProxyOrigin {
+  OWNER
+  ADMIN
+}
+
 // F2-04 majority of a voted agenda item (D-024).
 enum MajorityType {
   SIMPLE
@@ -259,6 +274,8 @@ model Assemblies {
   agendaItems AgendaItems[]
   rollUnits   AssemblyRollUnits[]
   notices     AssemblyNotices[]
+  documents   AssemblyDocuments[]
+  proxies     AssemblyProxies[]
 
   @@index([condominiumId, scheduledAt])
 }
@@ -332,4 +349,52 @@ model AssemblyNotices {
   assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
 
   @@unique([assemblyId, userId])
+}
+
+// F2-07 documents sent with the notice (financial statements, budget,
+// management report). The file lives in the private storage (D-026).
+model AssemblyDocuments {
+  id          String   @id @default(uuid())
+  assemblyId  String   @map("assembly_id")
+  title       String   @db.VarChar(150)
+  fileName    String   @map("file_name") @db.VarChar(120)
+  contentType String   @map("content_type") @db.VarChar(50)
+  size        Int
+  storageKey  String   @map("storage_key") @db.VarChar(200)
+  uploadedBy  String   @map("uploaded_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+
+  @@index([assemblyId])
+}
+
+// F2-08 proxy (poder): an owner of the frozen roll lets another person
+// represent them. The holder may be anyone (D-026).
+model AssemblyProxies {
+  id                  String      @id @default(uuid())
+  assemblyId          String      @map("assembly_id")
+  grantorUserId       String      @map("grantor_user_id")
+  grantorName         String      @map("grantor_name") @db.VarChar(101)
+  // Set when the holder's e-mail belongs to a Vivania user.
+  holderUserId        String?     @map("holder_user_id")
+  holderName          String      @map("holder_name") @db.VarChar(101)
+  holderDocument      String      @map("holder_document") @db.VarChar(15)
+  holderEmail         String      @map("holder_email") @db.VarChar(100)
+  status              ProxyStatus @default(PENDING)
+  origin              ProxyOrigin
+  // Signed proxy document, if any.
+  documentKey         String?     @map("document_key") @db.VarChar(200)
+  documentName        String?     @map("document_name") @db.VarChar(120)
+  documentContentType String?     @map("document_content_type") @db.VarChar(50)
+  reviewedBy          String?     @map("reviewed_by")
+  reviewedAt          DateTime?   @map("reviewed_at") @db.Timestamptz(3)
+  rejectReason        String?     @map("reject_reason") @db.VarChar(300)
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+
+  assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+
+  @@index([assemblyId])
+  @@index([assemblyId, grantorUserId])
 }

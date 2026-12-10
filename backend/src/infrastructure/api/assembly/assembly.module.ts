@@ -13,12 +13,28 @@ import { ConvocationService } from '@/application/assembly/convocation.service'
 import { GetNoticesHandler } from '@/application/assembly/get-notices.handler'
 import { GetRollHandler } from '@/application/assembly/get-roll.handler'
 import { ResendNoticesHandler } from '@/application/assembly/resend-notices.handler'
+import {
+  DeleteDocumentHandler,
+  DownloadDocumentHandler,
+  ListDocumentsHandler,
+  UploadDocumentHandler,
+} from '@/application/assembly/assembly-document.handlers'
+import {
+  DownloadProxyFileHandler,
+  GrantProxyHandler,
+  ListProxiesHandler,
+  ProxyRegistrar,
+  RegisterProxyHandler,
+  ReviewProxyHandler,
+  RevokeProxyHandler,
+} from '@/application/assembly/assembly-proxy.handlers'
 import { Module } from '@nestjs/common'
+import { AssemblyFilesController } from './assembly-files.controller'
 import { AgendaController } from './agenda.controller'
 import { AssemblyController } from './assembly.controller'
 
 @Module({
-  controllers: [AssemblyController, AgendaController],
+  controllers: [AssemblyController, AgendaController, AssemblyFilesController],
   providers: [
     SearchAssembliesHandler,
     GetAssemblyHandler,
@@ -35,6 +51,17 @@ import { AssemblyController } from './assembly.controller'
     GetRollHandler,
     GetNoticesHandler,
     ResendNoticesHandler,
+    ListDocumentsHandler,
+    UploadDocumentHandler,
+    DownloadDocumentHandler,
+    DeleteDocumentHandler,
+    ProxyRegistrar,
+    ListProxiesHandler,
+    RegisterProxyHandler,
+    GrantProxyHandler,
+    RevokeProxyHandler,
+    ReviewProxyHandler,
+    DownloadProxyFileHandler,
   ],
 })
 export class AssemblyModule {}
