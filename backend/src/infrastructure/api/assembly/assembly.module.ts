@@ -9,6 +9,10 @@ import { ReorderAgendaHandler } from '@/application/assembly/reorder-agenda.hand
 import { SearchAssembliesHandler } from '@/application/assembly/search-assemblies.handler'
 import { UpdateAgendaItemHandler } from '@/application/assembly/update-agenda-item.handler'
 import { UpdateAssemblyHandler } from '@/application/assembly/update-assembly.handler'
+import { ConvocationService } from '@/application/assembly/convocation.service'
+import { GetNoticesHandler } from '@/application/assembly/get-notices.handler'
+import { GetRollHandler } from '@/application/assembly/get-roll.handler'
+import { ResendNoticesHandler } from '@/application/assembly/resend-notices.handler'
 import { Module } from '@nestjs/common'
 import { AgendaController } from './agenda.controller'
 import { AssemblyController } from './assembly.controller'
@@ -27,6 +31,10 @@ import { AssemblyController } from './assembly.controller'
     DeleteAgendaItemHandler,
     ReorderAgendaHandler,
     AddUsualAgendaItemsHandler,
+    ConvocationService,
+    GetRollHandler,
+    GetNoticesHandler,
+    ResendNoticesHandler,
   ],
 })
 export class AssemblyModule {}

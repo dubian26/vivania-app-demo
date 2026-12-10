@@ -13,7 +13,14 @@ import { authorize, requireCondominiumId, requireContext } from "../access"
 import { Errors } from "../errors"
 import type { MockContext } from "../http"
 import type { MockAssembly } from "../seed"
-import { db } from "../store"
+import { db, findCondominiumById } from "../store"
+import {
+  buildRoll,
+  lastDayToConvene,
+  noticeDaysUntil,
+  recipientsOf,
+  sendNotices,
+} from "./convocation"
 import { paginate, readPage } from "../text"
 
 // Mirrors backend application/assembly/* and domain/assembly (F2-01,
@@ -170,7 +177,8 @@ export async function update(ctx: MockContext): Promise<IdResult> {
   return { id: assembly.id, message: "Asamblea actualizada con éxito." }
 }
 
-// POST /assemblies/:id/convene: Borrador -> Convocada.
+// POST /assemblies/:id/convene: Borrador -> Convocada. Checks the notice
+// days of the rules, freezes the roll and records the notices (D-025).
 export async function convene(ctx: MockContext): Promise<IdResult> {
   const condominiumId = await scopedRequest(ctx, "/asambleas/convocar")
   const assembly = findAssembly(condominiumId, ctx.params.id)
@@ -183,11 +191,35 @@ export async function convene(ctx: MockContext): Promise<IdResult> {
   const scheduledAt = new Date(assembly.scheduledAt)
   assertFuture(scheduledAt)
 
+  const rules = findCondominiumById(condominiumId)?.rules
+  const required =
+    assembly.type === "ORDINARY"
+      ? (rules?.ordinaryNoticeDays ?? 15)
+      : (rules?.extraordinaryNoticeDays ?? 15)
+  if (noticeDaysUntil(scheduledAt, new Date()) < required) {
+    const lastDay = lastDayToConvene(scheduledAt, required)
+    throw Errors.noticeTooShort(required, lastDay)
+  }
+
+  const roll = buildRoll(assembly)
+  if (roll.length === 0) throw Errors.emptyRoll()
+  const pending = roll.filter((unit) => unit.coefficient === 0).length
+  if (pending > 0) throw Errors.pendingCoefficients(pending)
+
   const ts = new Date().toISOString()
   assembly.status = "CONVENED"
   assembly.convenedAt = ts
   assembly.updatedAt = ts
+  db().rollUnits.push(...roll)
+  const recipients = recipientsOf(roll)
+  const notices = sendNotices(assembly.id, recipients)
   ctx.status = 200
 
-  return { id: assembly.id, message: "Asamblea convocada." }
+  const sent = notices.filter((n) => n.status === "SENT").length
+  return {
+    id: assembly.id,
+    message:
+      `Asamblea convocada. Convocatoria enviada a ${sent} de ` +
+      `${recipients.length} propietarios.`,
+  }
 }

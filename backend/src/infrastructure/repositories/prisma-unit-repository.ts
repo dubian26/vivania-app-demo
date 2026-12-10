@@ -7,6 +7,7 @@ import {
 } from '@/domain/unit/unit-resident'
 import {
   MyUnit,
+  RollSource,
   UnitRepository,
   UnitSearchModel,
   UnitSummary,
@@ -251,6 +252,37 @@ export class PrismaUnitRepository implements UnitRepository {
         })),
       }
     })
+  }
+
+  async listRollSources(condominiumId: string): Promise<RollSource[]> {
+    const records = await this.dbContext.client().units.findMany({
+      where: { condominiumId, active: true },
+      include: {
+        residents: {
+          where: { relation: 'OWNER', ...currentLinks() },
+          include: {
+            user: {
+              select: { firstName: true, lastName: true, email: true },
+            },
+          },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+      orderBy: [{ tower: 'asc' }, { number: 'asc' }, { id: 'asc' }],
+    })
+
+    return records.map((record) => ({
+      unitId: record.id,
+      type: record.type,
+      tower: record.tower,
+      number: record.number,
+      coefficient: Number(record.coefficient),
+      owners: record.residents.map((owner) => ({
+        userId: owner.userId,
+        fullName: `${owner.user.firstName} ${owner.user.lastName}`,
+        email: owner.user.email,
+      })),
+    }))
   }
 
   async listResidents(unitId: string): Promise<UnitResidentDetail[]> {

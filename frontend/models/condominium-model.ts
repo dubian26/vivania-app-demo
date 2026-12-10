@@ -14,7 +14,13 @@ export interface CondominiumRulesModel {
   maxProxiesPerPerson: number | null
   votingBasis: VotingBasis
   delinquentCanVote: boolean
+  // F2-06: minimum calendar days of notice (Ley 675 art. 39), D-025.
+  ordinaryNoticeDays: number
+  extraordinaryNoticeDays: number
 }
+
+// Floor of art. 39 for the ordinary assembly.
+export const LEGAL_ORDINARY_NOTICE_DAYS = 15
 
 export interface CondominiumModel {
   id: string

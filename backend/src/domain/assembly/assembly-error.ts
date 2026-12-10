@@ -39,6 +39,42 @@ export class AssemblyError {
     )
   }
 
+  static NoticeTooShort(days: number, lastDay: string) {
+    return new CustomError(
+      `El reglamento exige convocar con ${days} días calendario de ` +
+        `antelación: el último día para convocar era el ${lastDay}. ` +
+        'Cambia la fecha de la asamblea.',
+      'validation',
+      'Assembly.NoticeTooShort',
+    )
+  }
+
+  static PendingCoefficients(count: number) {
+    const units = count === 1 ? '1 unidad tiene' : `${count} unidades tienen`
+    return new CustomError(
+      `No se puede convocar: ${units} el coeficiente pendiente. ` +
+        'Recalcula los coeficientes antes de congelar el padrón.',
+      'validation',
+      'Assembly.PendingCoefficients',
+    )
+  }
+
+  static EmptyRoll() {
+    return new CustomError(
+      'No se puede convocar: la copropiedad no tiene unidades activas.',
+      'validation',
+      'Assembly.EmptyRoll',
+    )
+  }
+
+  static NoFailedNotices() {
+    return new CustomError(
+      'No hay convocatorias fallidas por reenviar.',
+      'validation',
+      'Assembly.NoFailedNotices',
+    )
+  }
+
   static AgendaLocked() {
     return new CustomError(
       'El orden del día ya no se puede cambiar: solo se modifica hasta ' +

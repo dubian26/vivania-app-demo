@@ -357,3 +357,29 @@ Requisitos: F0 (roles y permisos).
 - Máximo 50 puntos por asamblea.
 
 Requisitos: F2-03, F2-04, F2-05.
+
+## D-025
+
+**Convocar: antelación, padrón congelado y constancia por correo** · 2026-12-09 · Vigente
+
+- Antelación en el reglamento: la ordinaria exige al menos 15 días
+  calendario (Ley 675, art. 39) y la extraordinaria un valor configurable;
+  ambas 15 por defecto. Los días se cuentan en el calendario de Colombia
+  y no se deja convocar por debajo del mínimo.
+- Al convocar se congela el padrón: una copia de cada unidad activa (tipo,
+  torre, número, coeficiente) y de sus propietarios vigentes (D-018).
+  Cambios posteriores en unidades o personas no alteran la asamblea. Las
+  unidades sin propietario quedan en el padrón y cuentan en el
+  coeficiente total, pero nadie vota por ellas (salvo poder, tanda 4).
+- No se convoca con unidades de coeficiente pendiente (0 %, D-012).
+- La convocatoria va por correo a cada propietario, una vez aunque tenga
+  varias unidades. Se envía después de confirmar la convocatoria: un
+  correo que falla no la deshace. Cada envío deja constancia (enviado o
+  fallido, motivo, id del proveedor, intentos y hora) y los fallidos se
+  pueden reenviar mientras la asamblea está convocada.
+- La lista de constancias muestra correos, así que exige el permiso
+  `convocar`; el padrón se consulta con `acceso`.
+- Morosos: la copropiedad aún no registra la cartera; cuando exista, el
+  padrón marcará la unidad según `delinquentCanVote`.
+
+Requisitos: F2-06, F2-09.

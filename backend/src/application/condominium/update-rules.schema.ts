@@ -1,3 +1,4 @@
+import { LEGAL_ORDINARY_NOTICE_DAYS } from '@/domain/condominium/condominium'
 import { z } from 'zod'
 import type { UpdateRulesDTO } from './update-rules.command'
 
@@ -26,4 +27,18 @@ export const updateRulesSchema = z.object({
   delinquentCanVote: z.boolean({
     message: 'Indica si los morosos pueden votar',
   }),
+  ordinaryNoticeDays: z.coerce
+    .number()
+    .int('La antelación de la ordinaria debe ser un número entero')
+    .min(
+      LEGAL_ORDINARY_NOTICE_DAYS,
+      'La ordinaria se convoca con al menos 15 días calendario ' +
+        '(Ley 675, art. 39)',
+    )
+    .max(90, 'La antelación de la ordinaria no puede superar 90 días'),
+  extraordinaryNoticeDays: z.coerce
+    .number()
+    .int('La antelación de la extraordinaria debe ser un número entero')
+    .min(1, 'La antelación de la extraordinaria debe ser al menos 1 día')
+    .max(90, 'La antelación de la extraordinaria no puede superar 90 días'),
 }) satisfies z.ZodType<UpdateRulesDTO>

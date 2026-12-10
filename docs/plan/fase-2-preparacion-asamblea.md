@@ -5,7 +5,8 @@
 - Estado: 🔄 En curso
 - Decisiones: [D-001](decisiones.md#d-001), [D-003](decisiones.md#d-003),
   [D-004](decisiones.md#d-004), [D-008](decisiones.md#d-008),
-  [D-022](decisiones.md#d-022)
+  [D-022](decisiones.md#d-022), [D-024](decisiones.md#d-024),
+  [D-025](decisiones.md#d-025)
 - Depende de: F1-13 (roles de Operador de mesa y Moderador) y F1-14 (vista
   del propietario), ambos hechos en PR #10
 - Diseño detallado: en la sección [Diseño](#diseño) de este archivo (D-021)
@@ -20,10 +21,10 @@
 | F2-03 | Orden del día: puntos ordenados, indicando cuáles se someten a votación | ✅ Hecho | PR #20 (D-024): puntos numerados que se agregan, editan, reordenan y eliminan en borrador y, ya convocada, hasta que termine el primer punto |
 | F2-04 | Votación por punto: pregunta, opciones (SI / NO / Abstención en el MVP) y mayoría requerida (simple o calificada) | ✅ Hecho | PR #20 (D-024): la mayoría calificada muestra el porcentaje del reglamento (F1-11); se aplica al votar (Fase 3) |
 | F2-05 | Plantilla de puntos habituales: verificación del quórum, aprobación del orden del día, elección de presidente y secretario, comisión verificadora del acta | ✅ Hecho | PR #20 (D-024): el botón «Puntos habituales» los pone al inicio y omite los que ya están |
-| F2-06 | Convocatoria por correo con constancia de envío y validación de la antelación legal | ⬜ Pendiente | |
+| F2-06 | Convocatoria por correo con constancia de envío y validación de la antelación legal | ✅ Hecho | PR #21 (D-025): antelación del reglamento (15 días por defecto); un correo por propietario con su constancia (enviada o fallida, id del proveedor) y reenvío de las fallidas |
 | F2-07 | Documentos previos adjuntos a la convocatoria (estados financieros, presupuesto, informe de gestión) | ⬜ Pendiente | Definir almacenamiento de archivos |
 | F2-08 | Poderes: el propietario lo otorga desde la app o sube el documento; la administración lo aprueba o rechaza; se aplica el límite del reglamento | ⬜ Pendiente | |
-| F2-09 | Padrón congelado al convocar: unidades, coeficientes y quién puede votar por cada una | ⬜ Pendiente | Cambios posteriores en unidades no alteran la asamblea |
+| F2-09 | Padrón congelado al convocar: unidades, coeficientes y quién puede votar por cada una | ✅ Hecho | PR #21 (D-025): copia de las unidades activas y sus propietarios vigentes; cambios posteriores en unidades no alteran la asamblea |
 | F2-10 | QR personal firmado de cada asistente habilitado, válido solo para esa asamblea | ⬜ Pendiente | Base del check-in en mesa (D-004) |
 | F2-11 | Vista del propietario: asamblea, sus unidades, sus poderes y su QR | ⬜ Pendiente | |
 | F2-12 | PWA instalable (manifest y service worker) | ⬜ Pendiente | D-008 |
@@ -41,6 +42,7 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
 2. F2-03 + F2-04 + F2-05: orden del día, votación por punto y plantilla.
    ✅ PR #20
 3. F2-09 + F2-06: convocar (padrón congelado y correo con constancia).
+   ✅ PR #21
 4. F2-07 + F2-08: documentos previos y poderes.
 5. F2-10 + F2-11: QR personal y vista del propietario.
 6. F2-12: PWA instalable (sin dependencias; puede ir en cualquier momento).
@@ -62,8 +64,8 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
 - Pantalla `/asambleas` (menú Copropiedad): lista con filtro por estado,
   crear, editar el borrador y convocar con confirmación. El modo demo
   trae una asamblea ordinaria en borrador en Los Almendros.
-- Al convocar se enganchan después el padrón congelado (F2-09), el correo
-  y la validación de la antelación (F2-06).
+- Al convocar se valida la antelación, se congela el padrón (F2-09) y se
+  envía el correo (F2-06); ver la sección de convocatoria.
 
 ### Orden del día (F2-03, F2-04, F2-05)
 
@@ -86,15 +88,31 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
   puntos habituales). Las tarjetas de `/asambleas` llevan a esta página.
   El modo demo trae el orden del día completo de la asamblea de ejemplo.
 
+### Convocatoria (F2-06, F2-09)
+
+- Reglamento: `ordinaryNoticeDays` (mínimo 15, art. 39) y
+  `extraordinaryNoticeDays` (1 a 90), ambos 15 por defecto.
+- `POST /assemblies/:id/convene`: valida la antelación en días
+  calendario de Colombia (`Assembly.NoticeTooShort`), exige unidades
+  activas (`Assembly.EmptyRoll`) sin coeficiente pendiente
+  (`Assembly.PendingCoefficients`), y en una transacción pasa a Convocada
+  y congela el padrón (`AssemblyRollUnits` + `AssemblyRollOwners`).
+  Después envía un correo por propietario y guarda la constancia en
+  `AssemblyNotices`.
+- `GET /assemblies/:id/roll` (`/asambleas/acceso`),
+  `GET /assemblies/:id/notices` y `POST /assemblies/:id/notices/resend`
+  (`/asambleas/convocar`, porque muestran correos).
+- Pantalla: en el detalle de una asamblea convocada se ven la
+  convocatoria por correo (estado por propietario, reenviar fallidas) y
+  el padrón congelado. El modo demo no envía correos: registra cada uno
+  como enviado.
+
 ## Preguntas abiertas
 
 Respuestas acordadas el 2026-12-07; se registran como decisión cuando se
 construya su tanda:
 
-- Antelación mínima de la convocatoria: un campo del reglamento, con 15
-  días calendario por defecto para la ordinaria (Ley 675, art. 39) y un
-  valor configurable para la extraordinaria (también 15 por defecto). No
-  se deja convocar por debajo del mínimo. (Tanda 3)
+- Antelación mínima de la convocatoria: resuelta en D-025 (tanda 3).
 - Documentos adjuntos y poderes escaneados: Vercel Blob detrás de una
   interfaz de almacenamiento (disco local en desarrollo); solo PDF, JPG o
   PNG de hasta 10 MB. (Tanda 4)
