@@ -22,8 +22,8 @@
 | F2-04 | Votación por punto: pregunta, opciones (SI / NO / Abstención en el MVP) y mayoría requerida (simple o calificada) | ✅ Hecho | PR #20 (D-024): la mayoría calificada muestra el porcentaje del reglamento (F1-11); se aplica al votar (Fase 3) |
 | F2-05 | Plantilla de puntos habituales: verificación del quórum, aprobación del orden del día, elección de presidente y secretario, comisión verificadora del acta | ✅ Hecho | PR #20 (D-024): el botón «Puntos habituales» los pone al inicio y omite los que ya están |
 | F2-06 | Convocatoria por correo con constancia de envío y validación de la antelación legal | ✅ Hecho | PR #21 (D-025): antelación del reglamento (15 días por defecto); un correo por propietario con su constancia (enviada o fallida, id del proveedor) y reenvío de las fallidas |
-| F2-07 | Documentos previos adjuntos a la convocatoria (estados financieros, presupuesto, informe de gestión) | ⬜ Pendiente | Definir almacenamiento de archivos |
-| F2-08 | Poderes: el propietario lo otorga desde la app o sube el documento; la administración lo aprueba o rechaza; se aplica el límite del reglamento | ⬜ Pendiente | |
+| F2-07 | Documentos previos adjuntos a la convocatoria (estados financieros, presupuesto, informe de gestión) | ✅ Hecho | PR #23 (D-026): PDF, JPG o PNG de hasta 10 MB en almacenamiento privado; el correo de convocatoria lista sus títulos |
+| F2-08 | Poderes: el propietario lo otorga desde la app o sube el documento; la administración lo aprueba o rechaza; se aplica el límite del reglamento | ✅ Hecho | PR #23 (D-026): a cualquier persona (nombre, cédula y correo); pendiente → aprobado o rechazado; límite al aprobar. La pantalla del propietario llega con F2-11 |
 | F2-09 | Padrón congelado al convocar: unidades, coeficientes y quién puede votar por cada una | ✅ Hecho | PR #21 (D-025): copia de las unidades activas y sus propietarios vigentes; cambios posteriores en unidades no alteran la asamblea |
 | F2-10 | QR personal firmado de cada asistente habilitado, válido solo para esa asamblea | ⬜ Pendiente | Base del check-in en mesa (D-004) |
 | F2-11 | Vista del propietario: asamblea, sus unidades, sus poderes y su QR | ⬜ Pendiente | |
@@ -43,7 +43,7 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
    ✅ PR #20
 3. F2-09 + F2-06: convocar (padrón congelado y correo con constancia).
    ✅ PR #21
-4. F2-07 + F2-08: documentos previos y poderes.
+4. F2-07 + F2-08: documentos previos y poderes. ✅ PR #23
 5. F2-10 + F2-11: QR personal y vista del propietario.
 6. F2-12: PWA instalable (sin dependencias; puede ir en cualquier momento).
 
@@ -107,15 +107,44 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
   el padrón congelado. El modo demo no envía correos: registra cada uno
   como enviado.
 
+### Documentos y poderes (F2-07, F2-08)
+
+- Almacenamiento privado detrás de `FileStorage`: Vercel Blob cuando
+  existe `BLOB_READ_WRITE_TOKEN`, disco local (`FILE_STORAGE_DIR`) en
+  desarrollo. Las claves son
+  `condominiums/<id>/assemblies/<id>/(documents|proxies)/<id>` y nunca
+  salen en la API.
+- Subidas multipart: primero los campos de texto, luego el archivo. Solo
+  PDF, JPG o PNG (el tipo se lee de los primeros bytes) de hasta 10 MB:
+  `Upload.Missing`, `Upload.TooLarge`, `Upload.InvalidType`.
+- Tabla `AssemblyDocuments`: título (hasta 150), nombre del archivo,
+  tipo, tamaño y clave. API bajo `/assemblies/:id/documents`: `GET`,
+  `POST`, `GET /:docId/file` y `DELETE /:docId`. Consultar y descargar
+  exige `acceso`; adjuntar y borrar, `editar`, hasta que la asamblea
+  finaliza (`Assembly.Finished`); máximo 20 (`Assembly.TooManyDocuments`).
+- Tabla `AssemblyProxies`: otorgante (propietario del padrón congelado),
+  apoderado (nombre, cédula, correo y usuario si ya existe), estado
+  `PENDING | APPROVED | REJECTED | REVOKED`, origen `OWNER | ADMIN`,
+  documento firmado opcional y revisión (quién, cuándo, motivo).
+- API bajo `/assemblies/:id/proxies`: `GET` (con unidades y coeficiente
+  del otorgante y los propietarios que aún pueden otorgar), `POST`
+  (administración, `editar`), `POST /mine` y `DELETE /mine` (el
+  propietario otorga o revoca el suyo), `PUT /:proxyId/review`
+  (`editar`) y `GET /:proxyId/file` (`editar`).
+- Errores: `Proxy.Closed`, `Proxy.NotOwner`, `Proxy.AlreadyGranted`,
+  `Proxy.SelfGrant`, `Proxy.NotExists`, `Proxy.NotPending`,
+  `Proxy.NotActive`, `Proxy.LimitReached`, `Proxy.NoFile`.
+- Pantalla `/asambleas/[id]`: secciones «Documentos de la asamblea»
+  (adjuntar, descargar, eliminar) y, ya convocada, «Poderes» (registrar,
+  aprobar, rechazar con motivo y ver el poder firmado). En el modo demo
+  los archivos se guardan en Upstash Redis (o en memoria) y pesan hasta
+  4 MB por el límite de las funciones de Vercel.
+
 ## Preguntas abiertas
 
 Respuestas acordadas el 2026-12-07; se registran como decisión cuando se
 construya su tanda:
 
 - Antelación mínima de la convocatoria: resuelta en D-025 (tanda 3).
-- Documentos adjuntos y poderes escaneados: Vercel Blob detrás de una
-  interfaz de almacenamiento (disco local en desarrollo); solo PDF, JPG o
-  PNG de hasta 10 MB. (Tanda 4)
-- A quién se otorga el poder: a cualquier persona. Si es externa, se
-  registra con nombre, cédula y correo para recibir su QR; aplica el
-  límite de poderes del reglamento. (Tanda 4)
+- Documentos adjuntos y poderes escaneados: resuelta en D-026 (tanda 4).
+- A quién se otorga el poder: resuelta en D-026 (tanda 4).

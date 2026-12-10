@@ -6,6 +6,10 @@ import type {
 import type { RoleModel } from "@/models/role-model"
 import type { AgendaVote } from "@/models/agenda-model"
 import type { AssemblyModel } from "@/models/assembly-model"
+import type {
+  AssemblyDocumentModel,
+  ProxyModel,
+} from "@/models/assembly-files-model"
 import { USUAL_AGENDA_ITEMS } from "./agenda-usual"
 import type { ResidentRelation, UnitType } from "@/models/unit-model"
 
@@ -14,7 +18,7 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 8
+export const MOCK_SEED_VERSION = 9
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
@@ -626,6 +630,21 @@ export const seedUnitResidents = (units: MockUnit[]): MockUnitResident[] => {
 // months ahead, so the list is not empty.
 
 export type MockAssembly = AssemblyModel
+
+// F2-07: the file lives in mock-server/files.ts under storageKey.
+export type MockAssemblyDocument = AssemblyDocumentModel & {
+  storageKey: string
+}
+
+// F2-08: units and coefficient are read from the frozen roll.
+export type MockProxy = Omit<
+  ProxyModel,
+  "grantorUnits" | "grantorCoefficient" | "file"
+> & {
+  assemblyId: string
+  file: { key: string; name: string; contentType: string } | null
+  reviewedBy: string | null
+}
 
 export const seedAssemblies = (): MockAssembly[] => {
   const ts = now()

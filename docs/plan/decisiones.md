@@ -383,3 +383,30 @@ Requisitos: F2-03, F2-04, F2-05.
   padrón marcará la unidad según `delinquentCanVote`.
 
 Requisitos: F2-06, F2-09.
+
+## D-026
+
+**Documentos previos y poderes** · 2026-12-10 · Vigente
+
+- Archivos en almacenamiento privado detrás de una interfaz: Vercel Blob
+  en producción y disco local en desarrollo. Solo PDF, JPG o PNG de hasta
+  10 MB; el tipo se comprueba por el contenido, no por el nombre. Se
+  descargan a través de la API, que valida la copropiedad y el permiso.
+- Documentos de la asamblea: los adjunta y borra quien tiene `editar`
+  mientras la asamblea no ha finalizado (máximo 20); los consulta quien
+  tiene `acceso`. La convocatoria por correo lista sus títulos y remite a
+  Vivania para consultarlos.
+- Poderes: los otorga un propietario del padrón congelado (D-025) a
+  cualquier persona, identificada con nombre, cédula y correo; no a sí
+  mismo. Lo registra el propietario desde la app o la administración con
+  el documento firmado. Un propietario tiene a lo sumo un poder pendiente
+  o aprobado por asamblea; puede revocarlo y otorgar otro.
+- Todo poder empieza pendiente; la administración lo aprueba o lo
+  rechaza con motivo. El límite `maxProxiesPerPerson` del reglamento se
+  aplica al aprobar, contando los poderes aprobados del mismo apoderado
+  (mismo correo o cédula). Sin límite si el reglamento no lo fija.
+- Los poderes se registran y revisan mientras la asamblea está convocada
+  o en registro. El poder escaneado muestra datos personales: verlo exige
+  `editar`.
+
+Requisitos: F2-07, F2-08.

@@ -376,6 +376,96 @@ export const Errors = {
       "validation",
       "Assembly.UsualItemsPresent"
     ),
+  // F2-07/F2-08 (D-026): files and proxies.
+  uploadMissing: () =>
+    new MockError("Adjunta un archivo.", "validation", "Upload.Missing"),
+  uploadTooLarge: (mb: number) =>
+    new MockError(
+      `El archivo supera el máximo de ${mb} MB.`,
+      "validation",
+      "Upload.TooLarge"
+    ),
+  uploadInvalidType: () =>
+    new MockError(
+      "Solo se admiten archivos PDF, JPG o PNG.",
+      "validation",
+      "Upload.InvalidType"
+    ),
+  documentNotExists: () =>
+    new MockError(
+      "El documento no existe en esta asamblea.",
+      "validation",
+      "Assembly.DocumentNotExists"
+    ),
+  tooManyDocuments: (max: number) =>
+    new MockError(
+      `La asamblea admite máximo ${max} documentos.`,
+      "validation",
+      "Assembly.TooManyDocuments"
+    ),
+  assemblyFinished: () =>
+    new MockError(
+      "La asamblea ya finalizó: no admite cambios.",
+      "validation",
+      "Assembly.Finished"
+    ),
+  proxyClosed: () =>
+    new MockError(
+      "Los poderes se registran con la asamblea convocada y antes de que " +
+        "empiece.",
+      "validation",
+      "Proxy.Closed"
+    ),
+  proxyNotOwner: () =>
+    new MockError(
+      "Solo un propietario del padrón de la asamblea puede otorgar poder.",
+      "validation",
+      "Proxy.NotOwner"
+    ),
+  proxyAlreadyGranted: () =>
+    new MockError(
+      "Este propietario ya tiene un poder pendiente o aprobado para la " +
+        "asamblea. Revócalo o recházalo antes de registrar otro.",
+      "validation",
+      "Proxy.AlreadyGranted"
+    ),
+  proxySelfGrant: () =>
+    new MockError(
+      "El apoderado debe ser una persona distinta del propietario.",
+      "validation",
+      "Proxy.SelfGrant"
+    ),
+  proxyNotExists: () =>
+    new MockError(
+      "El poder no existe en esta asamblea.",
+      "validation",
+      "Proxy.NotExists"
+    ),
+  proxyNotPending: (status: string) =>
+    new MockError(
+      `El poder ya está ${status}.`,
+      "validation",
+      "Proxy.NotPending"
+    ),
+  proxyNotActive: () =>
+    new MockError(
+      "No tienes un poder pendiente o aprobado para revocar.",
+      "validation",
+      "Proxy.NotActive"
+    ),
+  proxyLimitReached: (max: number) =>
+    new MockError(
+      `El apoderado ya tiene ${max} poderes aprobados, el máximo que ` +
+        "permite el reglamento.",
+      "validation",
+      "Proxy.LimitReached"
+    ),
+  proxyNoFile: () =>
+    new MockError(
+      "Este poder no tiene documento adjunto.",
+      "validation",
+      "Proxy.NoFile"
+    ),
   notImplemented: (method: string, path: string) =>
     new MockError(
       `Endpoint ${method} ${path} no implementado en modo demo.`,

@@ -15,7 +15,7 @@ const REST_URL =
 const REST_TOKEN =
   process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN
 
-const KEY_PREFIX = `vivania:mock:seed-${MOCK_SEED_VERSION}`
+export const KEY_PREFIX = `vivania:mock:seed-${MOCK_SEED_VERSION}`
 const SNAPSHOT_KEY = `${KEY_PREFIX}:snapshot`
 const VERSION_KEY = `${KEY_PREFIX}:version`
 
@@ -47,7 +47,7 @@ async function redisFetch(path: string, body: unknown): Promise<unknown> {
   return payload
 }
 
-async function redis(command: RedisCommand): Promise<unknown> {
+export async function redis(command: RedisCommand): Promise<unknown> {
   const reply = (await redisFetch("", command)) as RedisReply
   if (reply.error) throw new Error(reply.error)
   return reply.result

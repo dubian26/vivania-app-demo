@@ -7,6 +7,12 @@ import type {
 
 import type { AgendaItemSaveModel, AgendaModel } from "@/models/agenda-model"
 import type { NoticesModel, RollModel } from "@/models/convocation-model"
+import type {
+  AssemblyDocumentModel,
+  ProxiesModel,
+  ProxyDecision,
+  ProxyHolderInput,
+} from "@/models/assembly-files-model"
 import { HttpClient, type HttpClientOptions } from "@/lib/http-client"
 import type { IdResult } from "@/models/id-result"
 import type { Result } from "@/models/result"
@@ -124,6 +130,116 @@ class AssemblyRepository extends HttpClient {
     const response = await this.http("POST", url)
     return this.getData<IdResult>(response)
   }
+
+  // F2-07: documents shared before the assembly.
+  async listDocuments(id: string): Promise<AssemblyDocumentModel[]> {
+    const response = await this.http("GET", `/assemblies/${id}/documents`, {
+      cache: "no-store",
+    })
+    return (await this.getData<AssemblyDocumentModel[]>(response)) ?? []
+  }
+
+  async uploadDocument(
+    id: string,
+    title: string,
+    file: File
+  ): Promise<IdResult | undefined> {
+    // Text fields go before the file: the API reads the parts in order.
+    const body = new FormData()
+    body.append("title", title)
+    body.append("file", file)
+    const url = `/assemblies/${id}/documents`
+    const response = await this.http("POST", url, { body })
+    return this.getData<IdResult>(response)
+  }
+
+  async deleteDocument(
+    id: string,
+    documentId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/documents/${documentId}`
+    const response = await this.http("DELETE", url)
+    return this.getData<IdResult>(response)
+  }
+
+  downloadDocument(id: string, documentId: string): Promise<Blob> {
+    return this.download(`/assemblies/${id}/documents/${documentId}/file`)
+  }
+
+  // F2-08: proxies (poderes).
+  async listProxies(id: string): Promise<ProxiesModel | undefined> {
+    const response = await this.http("GET", `/assemblies/${id}/proxies`, {
+      cache: "no-store",
+    })
+    return this.getData<ProxiesModel>(response)
+  }
+
+  /** The administration registers a proxy on behalf of an owner. */
+  async registerProxy(
+    id: string,
+    grantorUserId: string,
+    holder: ProxyHolderInput,
+    file: File | null
+  ): Promise<IdResult | undefined> {
+    const body = proxyForm(holder, file, grantorUserId)
+    const url = `/assemblies/${id}/proxies`
+    const response = await this.http("POST", url, { body })
+    return this.getData<IdResult>(response)
+  }
+
+  /** The signed-in owner grants their own proxy. */
+  async grantProxy(
+    id: string,
+    holder: ProxyHolderInput,
+    file: File | null
+  ): Promise<IdResult | undefined> {
+    const body = proxyForm(holder, file)
+    const url = `/assemblies/${id}/proxies/mine`
+    const response = await this.http("POST", url, { body })
+    return this.getData<IdResult>(response)
+  }
+
+  async revokeProxy(id: string): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/proxies/mine`
+    const response = await this.http("DELETE", url)
+    return this.getData<IdResult>(response)
+  }
+
+  async reviewProxy(
+    id: string,
+    proxyId: string,
+    decision: ProxyDecision,
+    reason: string | null = null
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/proxies/${proxyId}/review`
+    const body = { decision, reason }
+    const response = await this.http("PUT", url, { body })
+    return this.getData<IdResult>(response)
+  }
+
+  downloadProxyFile(id: string, proxyId: string): Promise<Blob> {
+    return this.download(`/assemblies/${id}/proxies/${proxyId}/file`)
+  }
+
+  private async download(url: string): Promise<Blob> {
+    const response = await this.http("GET", url, { cache: "no-store" })
+    if (!response.ok) await this.getData(response)
+    return response.blob()
+  }
+}
+
+function proxyForm(
+  holder: ProxyHolderInput,
+  file: File | null,
+  grantorUserId?: string
+) {
+  const body = new FormData()
+  if (grantorUserId) body.append("grantorUserId", grantorUserId)
+  body.append("holderName", holder.holderName)
+  body.append("holderDocument", holder.holderDocument)
+  body.append("holderEmail", holder.holderEmail)
+  if (file) body.append("file", file)
+  return body
 }
 
 export const createAssemblyRepo = (options: HttpClientOptions = {}) =>
