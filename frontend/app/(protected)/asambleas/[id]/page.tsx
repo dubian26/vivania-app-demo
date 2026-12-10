@@ -3,6 +3,7 @@ import { AgendaEditor } from "@/components/assemblies/agenda-editor"
 import { AssemblyNotices } from "@/components/assemblies/assembly-notices"
 import { AssemblyRoll } from "@/components/assemblies/assembly-roll"
 import { AssemblyDetailHeader } from "@/components/assemblies/assembly-detail-header"
+import { AssemblyRoadmap } from "@/components/assemblies/assembly-roadmap"
 import { SelectCondominiumCard } from "@/components/condominium/select-condominium-card"
 import { errorMessage, isCondominiumNotSelected } from "@/lib/condominium-page"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
@@ -47,6 +48,7 @@ export default async function AsambleaPage({ params }: Props) {
   return (
     <div className="flex w-full max-w-4xl flex-col gap-3">
       <AssemblyDetailHeader assembly={assembly} />
+      <AssemblyRoadmap assembly={assembly} agendaCount={agenda.items.length} />
       <AgendaEditor agenda={agenda} status={assembly.status} />
       {notices && (
         <AssemblyNotices
