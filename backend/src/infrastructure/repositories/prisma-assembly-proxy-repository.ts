@@ -1,8 +1,6 @@
 import { Injectable } from '@/base/util/injectable'
-import {
-  AssemblyProxy,
-  AssemblyProxyRepository,
-} from '@/domain/assembly/assembly-proxy'
+import { AssemblyProxy } from '@/domain/assembly/assembly-proxy'
+import { AssemblyProxyRepository } from '@/domain/assembly/assembly-proxy-repository'
 import { PrismaDbContext } from '@/infrastructure/repositories/prisma-db-context'
 import type { AssemblyProxies } from '@prisma/client'
 

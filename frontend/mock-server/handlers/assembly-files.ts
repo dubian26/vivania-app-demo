@@ -12,21 +12,12 @@ import {
   type RequestContext,
 } from "../access"
 import { Errors } from "../errors"
-import { deleteFile, getFile, MOCK_MAX_UPLOAD_BYTES, putFile } from "../files"
+import { deleteFile, getFile } from "../files"
 import type { MockContext } from "../http"
 import type { MockAssembly, MockProxy } from "../seed"
 import { db, findCondominiumById, findUserByEmail } from "../store"
-import type { ErrorDetail } from "@/models/error-model"
-
-type FieldErrors = Record<string, string>
-
-/** Throws a Schema.ValidationError with every failing property. */
-function validate(errors: FieldErrors) {
-  const details: ErrorDetail[] = Object.entries(errors).map(
-    ([property, message]) => ({ property, message })
-  )
-  if (details.length > 0) throw Errors.validation(details)
-}
+import { validate } from "../validate-fields"
+import { takeUpload } from "./uploads"
 
 // Mirrors backend assembly-document.handlers.ts and
 // assembly-proxy.handlers.ts (F2-07, F2-08, D-026).
@@ -39,12 +30,6 @@ const STATUS_NAMES: Record<ProxyStatus, string> = {
   REJECTED: "rechazado",
   REVOKED: "revocado",
 }
-const EXTENSIONS: Record<string, string> = {
-  "application/pdf": "pdf",
-  "image/jpeg": "jpg",
-  "image/png": "png",
-}
-
 interface Loaded {
   context: RequestContext
   assembly: MockAssembly
@@ -61,68 +46,15 @@ async function loadAssembly(ctx: MockContext, path?: string) {
   return { context, assembly } satisfies Loaded
 }
 
-// --- Uploads -----------------------------------------------------------
-
-interface Upload {
-  fields: Map<string, string>
-  file: File | null
-}
-
-async function readUpload(ctx: MockContext): Promise<Upload> {
-  const form = await ctx.request.formData()
-  const fields = new Map<string, string>()
-  let file: File | null = null
-  for (const [name, value] of form.entries()) {
-    if (typeof value === "string") fields.set(name, value)
-    else if (!file) file = value
-  }
-  return { fields, file }
-}
-
-const startsWith = (data: Uint8Array, bytes: number[]) =>
-  bytes.every((byte, i) => data[i] === byte)
-
-/** Real type from the first bytes, as the backend does. */
-function sniff(data: Uint8Array) {
-  if (startsWith(data, [0x25, 0x50, 0x44, 0x46])) return "application/pdf"
-  if (startsWith(data, [0xff, 0xd8, 0xff])) return "image/jpeg"
-  if (startsWith(data, [0x89, 0x50, 0x4e, 0x47])) return "image/png"
-  return null
-}
-
-async function checkUpload(file: File | null) {
-  if (!file || file.size === 0) throw Errors.uploadMissing()
-  if (file.size > MOCK_MAX_UPLOAD_BYTES) throw Errors.uploadTooLarge(4)
-  const data = new Uint8Array(await file.arrayBuffer())
-  const contentType = sniff(data)
-  if (!contentType) throw Errors.uploadInvalidType()
-  return { data, contentType }
-}
-
-export function cleanFileName(name: string, contentType: string) {
-  const base = name
-    .replace(/\.[^.]*$/, "")
-    .normalize("NFC")
-    .replace(/[^\p{L}\p{N} ._-]/gu, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 100)
-  return `${base || "archivo"}.${EXTENSIONS[contentType]}`
-}
-
 const fileResponse = (data: Uint8Array, contentType: string, name: string) =>
   new Response(new Blob([data as BlobPart], { type: contentType }), {
     headers: {
       "content-type": contentType,
-      "content-disposition":
-        `inline; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(name)}`,
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
     },
   })
-
-const storagePrefix = (assembly: MockAssembly) =>
-  `condominiums/${assembly.condominiumId}/assemblies/${assembly.id}`
 
 // --- Documents (F2-07) ---------------------------------------------------
 
@@ -159,36 +91,35 @@ export async function listDocuments(
     .map(toDocument)
 }
 
-// POST /assemblies/:id/documents (multipart: title, file)
-export async function uploadDocument(ctx: MockContext): Promise<IdResult> {
+// POST /assemblies/:id/documents { title, uploadKey }
+export async function addDocument(ctx: MockContext): Promise<IdResult> {
   const { context, assembly } = await loadAssembly(ctx, "/asambleas/editar")
-  const { fields, file } = await readUpload(ctx)
-  const title = (fields.get("title") ?? "").trim()
-  const errors: FieldErrors = {}
+  const body = await ctx.body<{ title?: string; uploadKey?: string }>()
+  const title = (body.title ?? "").trim()
+  const errors: Record<string, string> = {}
   if (title.length < 3) errors.title = "El título del documento es obligatorio"
   else if (title.length > 150) {
     errors.title = "El título del documento es demasiado largo"
   }
+  if (!body.uploadKey) errors.uploadKey = "Adjunta un archivo."
   validate(errors)
   if (assembly.status === "FINISHED") throw Errors.assemblyFinished()
-  const { data, contentType } = await checkUpload(file)
   if (documentsOf(assembly.id).length >= MAX_DOCUMENTS) {
     throw Errors.tooManyDocuments(MAX_DOCUMENTS)
   }
 
+  const file = takeUpload(context, body.uploadKey!)
   const id = crypto.randomUUID()
-  const storageKey = `${storagePrefix(assembly)}/documents/${id}`
-  await putFile(storageKey, { data, contentType })
   db().documents.push({
     id,
     assemblyId: assembly.id,
     title,
-    fileName: cleanFileName(file!.name, contentType),
-    contentType,
-    size: data.length,
+    fileName: file.fileName,
+    contentType: file.contentType,
+    size: file.size,
     uploadedBy: context.user.id,
     createdAt: new Date().toISOString(),
-    storageKey,
+    storageKey: file.storageKey,
   })
   return { id, message: "Documento adjuntado a la asamblea." }
 }
@@ -305,11 +236,19 @@ export async function listProxies(ctx: MockContext): Promise<ProxiesModel> {
   }
 }
 
-function holderOf(fields: Map<string, string>) {
-  const name = (fields.get("holderName") ?? "").trim()
-  const document = (fields.get("holderDocument") ?? "").trim()
-  const email = (fields.get("holderEmail") ?? "").trim().toLowerCase()
-  const errors: FieldErrors = {}
+interface ProxyBody {
+  grantorUserId?: string
+  holderName?: string
+  holderDocument?: string
+  holderEmail?: string
+  uploadKey?: string | null
+}
+
+function holderOf(body: ProxyBody) {
+  const name = (body.holderName ?? "").trim()
+  const document = (body.holderDocument ?? "").trim()
+  const email = (body.holderEmail ?? "").trim().toLowerCase()
+  const errors: Record<string, string> = {}
   if (name.length < 5) {
     errors.holderName = "El nombre del apoderado es obligatorio"
   } else if (name.length > 101) {
@@ -326,13 +265,13 @@ function holderOf(fields: Map<string, string>) {
 }
 
 async function register(
-  ctx: MockContext,
+  context: RequestContext,
+  body: ProxyBody,
   assembly: MockAssembly,
   grantorUserId: string,
   origin: MockProxy["origin"]
 ): Promise<IdResult> {
-  const { fields, file } = await readUpload(ctx)
-  const holder = holderOf(fields)
+  const holder = holderOf(body)
   assertOpen(assembly)
   const grantor = rollOwners(assembly.id).get(grantorUserId)
   if (!grantor) throw Errors.proxyNotOwner()
@@ -344,15 +283,17 @@ async function register(
   )
   if (active) throw Errors.proxyAlreadyGranted()
 
-  const id = crypto.randomUUID()
   let stored: MockProxy["file"] = null
-  if (file) {
-    const { data, contentType } = await checkUpload(file)
-    const key = `${storagePrefix(assembly)}/proxies/${id}`
-    await putFile(key, { data, contentType })
-    stored = { key, name: cleanFileName(file.name, contentType), contentType }
+  if (body.uploadKey) {
+    const file = takeUpload(context, body.uploadKey)
+    stored = {
+      key: file.storageKey,
+      name: file.fileName,
+      contentType: file.contentType,
+    }
   }
 
+  const id = crypto.randomUUID()
   const ts = new Date().toISOString()
   db().proxies.push({
     id,
@@ -373,16 +314,17 @@ async function register(
 
 // POST /assemblies/:id/proxies: the administration registers it.
 export async function registerProxy(ctx: MockContext): Promise<IdResult> {
-  const { assembly } = await loadAssembly(ctx, "/asambleas/editar")
-  const form = await ctx.request.clone().formData()
-  const grantorUserId = String(form.get("grantorUserId") ?? "")
-  return register(ctx, assembly, grantorUserId, "ADMIN")
+  const { context, assembly } = await loadAssembly(ctx, "/asambleas/editar")
+  const body = await ctx.body<ProxyBody>()
+  const grantorUserId = body.grantorUserId ?? ""
+  return register(context, body, assembly, grantorUserId, "ADMIN")
 }
 
 // POST /assemblies/:id/proxies/mine: the owner grants it.
 export async function grantProxy(ctx: MockContext): Promise<IdResult> {
   const { context, assembly } = await loadAssembly(ctx)
-  return register(ctx, assembly, context.user.id, "OWNER")
+  const body = await ctx.body<ProxyBody>()
+  return register(context, body, assembly, context.user.id, "OWNER")
 }
 
 // DELETE /assemblies/:id/proxies/mine
@@ -440,9 +382,7 @@ export async function reviewProxy(ctx: MockContext): Promise<IdResult> {
 // GET /assemblies/:id/proxies/:proxyId/file
 export async function downloadProxyFile(ctx: MockContext) {
   const { assembly } = await loadAssembly(ctx, "/asambleas/editar")
-  const proxy = proxiesOf(assembly.id).find(
-    (p) => p.id === ctx.params.proxyId
-  )
+  const proxy = proxiesOf(assembly.id).find((p) => p.id === ctx.params.proxyId)
   if (!proxy) throw Errors.proxyNotExists()
   if (!proxy.file) throw Errors.proxyNoFile()
   const file = await getFile(proxy.file.key)

@@ -13,28 +13,32 @@ import { ConvocationService } from '@/application/assembly/convocation.service'
 import { GetNoticesHandler } from '@/application/assembly/get-notices.handler'
 import { GetRollHandler } from '@/application/assembly/get-roll.handler'
 import { ResendNoticesHandler } from '@/application/assembly/resend-notices.handler'
-import {
-  DeleteDocumentHandler,
-  DownloadDocumentHandler,
-  ListDocumentsHandler,
-  UploadDocumentHandler,
-} from '@/application/assembly/assembly-document.handlers'
-import {
-  DownloadProxyFileHandler,
-  GrantProxyHandler,
-  ListProxiesHandler,
-  ProxyRegistrar,
-  RegisterProxyHandler,
-  ReviewProxyHandler,
-  RevokeProxyHandler,
-} from '@/application/assembly/assembly-proxy.handlers'
+import { AddDocumentHandler } from '@/application/assembly/add-document.handler'
+import { DeleteDocumentHandler } from '@/application/assembly/delete-document.handler'
+import { GetDocumentFileHandler } from '@/application/assembly/get-document-file.handler'
+import { GetProxyFileHandler } from '@/application/assembly/get-proxy-file.handler'
+import { GrantProxyHandler } from '@/application/assembly/grant-proxy.handler'
+import { ListDocumentsHandler } from '@/application/assembly/list-documents.handler'
+import { ListProxiesHandler } from '@/application/assembly/list-proxies.handler'
+import { ProxyRegistrar } from '@/application/assembly/proxy-registrar.service'
+import { RegisterProxyHandler } from '@/application/assembly/register-proxy.handler'
+import { ReviewProxyHandler } from '@/application/assembly/review-proxy.handler'
+import { RevokeProxyHandler } from '@/application/assembly/revoke-proxy.handler'
 import { Module } from '@nestjs/common'
-import { AssemblyFilesController } from './assembly-files.controller'
+import { UploadModule } from '../upload/upload.module'
+import { AssemblyDocumentController } from './assembly-document.controller'
+import { AssemblyProxyController } from './assembly-proxy.controller'
 import { AgendaController } from './agenda.controller'
 import { AssemblyController } from './assembly.controller'
 
 @Module({
-  controllers: [AssemblyController, AgendaController, AssemblyFilesController],
+  imports: [UploadModule],
+  controllers: [
+    AssemblyController,
+    AgendaController,
+    AssemblyDocumentController,
+    AssemblyProxyController,
+  ],
   providers: [
     SearchAssembliesHandler,
     GetAssemblyHandler,
@@ -52,8 +56,8 @@ import { AssemblyController } from './assembly.controller'
     GetNoticesHandler,
     ResendNoticesHandler,
     ListDocumentsHandler,
-    UploadDocumentHandler,
-    DownloadDocumentHandler,
+    AddDocumentHandler,
+    GetDocumentFileHandler,
     DeleteDocumentHandler,
     ProxyRegistrar,
     ListProxiesHandler,
@@ -61,7 +65,7 @@ import { AssemblyController } from './assembly.controller'
     GrantProxyHandler,
     RevokeProxyHandler,
     ReviewProxyHandler,
-    DownloadProxyFileHandler,
+    GetProxyFileHandler,
   ],
 })
 export class AssemblyModule {}

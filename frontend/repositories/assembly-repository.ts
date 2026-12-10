@@ -139,16 +139,14 @@ class AssemblyRepository extends HttpClient {
     return (await this.getData<AssemblyDocumentModel[]>(response)) ?? []
   }
 
-  async uploadDocument(
+  /** `uploadKey`: file already sent with FileUpload (/uploads). */
+  async addDocument(
     id: string,
     title: string,
-    file: File
+    uploadKey: string
   ): Promise<IdResult | undefined> {
-    // Text fields go before the file: the API reads the parts in order.
-    const body = new FormData()
-    body.append("title", title)
-    body.append("file", file)
     const url = `/assemblies/${id}/documents`
+    const body = { title, uploadKey }
     const response = await this.http("POST", url, { body })
     return this.getData<IdResult>(response)
   }
@@ -179,9 +177,9 @@ class AssemblyRepository extends HttpClient {
     id: string,
     grantorUserId: string,
     holder: ProxyHolderInput,
-    file: File | null
+    uploadKey: string | null
   ): Promise<IdResult | undefined> {
-    const body = proxyForm(holder, file, grantorUserId)
+    const body = { ...holder, grantorUserId, uploadKey }
     const url = `/assemblies/${id}/proxies`
     const response = await this.http("POST", url, { body })
     return this.getData<IdResult>(response)
@@ -191,9 +189,9 @@ class AssemblyRepository extends HttpClient {
   async grantProxy(
     id: string,
     holder: ProxyHolderInput,
-    file: File | null
+    uploadKey: string | null
   ): Promise<IdResult | undefined> {
-    const body = proxyForm(holder, file)
+    const body = { ...holder, uploadKey }
     const url = `/assemblies/${id}/proxies/mine`
     const response = await this.http("POST", url, { body })
     return this.getData<IdResult>(response)
@@ -226,20 +224,6 @@ class AssemblyRepository extends HttpClient {
     if (!response.ok) await this.getData(response)
     return response.blob()
   }
-}
-
-function proxyForm(
-  holder: ProxyHolderInput,
-  file: File | null,
-  grantorUserId?: string
-) {
-  const body = new FormData()
-  if (grantorUserId) body.append("grantorUserId", grantorUserId)
-  body.append("holderName", holder.holderName)
-  body.append("holderDocument", holder.holderDocument)
-  body.append("holderEmail", holder.holderEmail)
-  if (file) body.append("file", file)
-  return body
 }
 
 export const createAssemblyRepo = (options: HttpClientOptions = {}) =>

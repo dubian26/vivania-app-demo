@@ -9,16 +9,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
+import { FileUpload } from "@/components/common/file-upload"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useAppContext } from "@/contexts/app-context"
 import { useAsync } from "@/hooks/use-async"
-import { uploadProblem } from "@/models/assembly-files-model"
+import { useUploadedFile } from "@/hooks/use-uploaded-file"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { Loader2 } from "lucide-react"
 import { useState, type FormEvent } from "react"
-import { FileField } from "./file-field"
 
 interface Props {
   open: boolean
@@ -43,17 +43,20 @@ function DocumentUploadForm({
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
   const [title, setTitle] = useState("")
-  const [file, setFile] = useState<File | null>(null)
+  const upload = useUploadedFile()
 
   const trimmed = title.trim()
-  const isValid = trimmed.length >= 3 && uploadProblem(file) === null
+  const isValid = trimmed.length >= 3 && upload.key !== null
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    if (loading || !isValid || !file) return
+    if (loading || !isValid || !upload.key) return
     const repo = createAssemblyRepo()
-    const result = await run(repo.uploadDocument(assemblyId, trimmed, file))
+    const result = await run(
+      repo.addDocument(assemblyId, trimmed, upload.key)
+    )
     if (!result) return
+    upload.markUsed()
     showMessage(result.message)
     onOpenChange(false)
     onSaved()
@@ -83,14 +86,7 @@ function DocumentUploadForm({
             required
           />
         </div>
-        <FileField
-          id="document-file"
-          label="Archivo"
-          file={file}
-          disabled={loading}
-          required
-          onChange={setFile}
-        />
+        <FileUpload {...upload.bind} disabled={loading} />
 
         <DialogFooter>
           <Button
@@ -101,7 +97,10 @@ function DocumentUploadForm({
           >
             Cancelar
           </Button>
-          <Button type="submit" disabled={loading || !isValid}>
+          <Button
+            type="submit"
+            disabled={loading || upload.uploading || !isValid}
+          >
             {loading && (
               <Loader2 className="animate-spin" data-icon="inline-start" />
             )}

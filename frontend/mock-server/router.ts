@@ -7,6 +7,7 @@ import * as condominiums from "./handlers/condominiums"
 import * as permissions from "./handlers/permissions"
 import * as roles from "./handlers/roles"
 import * as units from "./handlers/units"
+import * as uploads from "./handlers/uploads"
 import * as users from "./handlers/users"
 import { Errors, MockError } from "./errors"
 import { parseCookies, type MockContext } from "./http"
@@ -112,8 +113,13 @@ define("PUT", "/assemblies/:id/agenda/order", agenda.reorder)
 define("POST", "/assemblies/:id/agenda/usual-items", agenda.addUsualItems)
 define("PUT", "/assemblies/:id/agenda/:itemId", agenda.update)
 define("DELETE", "/assemblies/:id/agenda/:itemId", agenda.remove)
+define("POST", "/uploads", uploads.chunk)
+define("GET", "/uploads/status", uploads.status)
+define("POST", "/uploads/finalize", uploads.finalize)
+define("DELETE", "/uploads", uploads.cancel)
+
 define("GET", "/assemblies/:id/documents", files.listDocuments)
-define("POST", "/assemblies/:id/documents", files.uploadDocument)
+define("POST", "/assemblies/:id/documents", files.addDocument)
 define("GET", "/assemblies/:id/documents/:docId/file", files.downloadDocument)
 define("DELETE", "/assemblies/:id/documents/:docId", files.deleteDocument)
 define("GET", "/assemblies/:id/proxies", files.listProxies)

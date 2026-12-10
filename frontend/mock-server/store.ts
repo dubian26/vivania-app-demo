@@ -18,6 +18,7 @@ import {
   type MockAssembly,
   type MockAssemblyDocument,
   type MockProxy,
+  type MockUpload,
   type MockMembership,
   type MockUnit,
   type MockUnitResident,
@@ -48,6 +49,7 @@ export interface MockDb {
   notices: NoticeModel[]
   documents: MockAssemblyDocument[]
   proxies: MockProxy[]
+  uploads: MockUpload[]
 }
 
 const createDb = (): MockDb => {
@@ -69,6 +71,7 @@ const createDb = (): MockDb => {
     notices: [],
     documents: [],
     proxies: [],
+    uploads: [],
   }
 }
 

@@ -391,6 +391,30 @@ export const Errors = {
       "validation",
       "Upload.InvalidType"
     ),
+  uploadChunkTooLarge: () =>
+    new MockError(
+      "Cada parte del archivo puede pesar hasta 2 MB.",
+      "validation",
+      "Upload.ChunkTooLarge"
+    ),
+  uploadOutOfOrder: (expected: number) =>
+    new MockError(
+      `La carga debe continuar desde el byte ${expected}.`,
+      "validation",
+      "Upload.OutOfOrder"
+    ),
+  uploadNotExists: () =>
+    new MockError(
+      "La carga del archivo no existe o ya se usó. Súbelo de nuevo.",
+      "validation",
+      "Upload.NotExists"
+    ),
+  uploadIncomplete: () =>
+    new MockError(
+      "El archivo aún no termina de subir.",
+      "validation",
+      "Upload.Incomplete"
+    ),
   documentNotExists: () =>
     new MockError(
       "El documento no existe en esta asamblea.",

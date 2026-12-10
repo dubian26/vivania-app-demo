@@ -9,6 +9,7 @@ import { PermissionModule } from './permission/permission.module'
 import { RepoModule } from './repo.module'
 import { RoleModule } from './role/role.module'
 import { UnitModule } from './unit/unit.module'
+import { UploadModule } from './upload/upload.module'
 import { UserModule } from './user/user.module'
 import { UtilModule } from './util.module'
 
@@ -21,6 +22,7 @@ import { UtilModule } from './util.module'
     PermissionModule,
     CondominiumModule,
     UnitModule,
+    UploadModule,
     AssemblyModule,
   ],
   providers: [

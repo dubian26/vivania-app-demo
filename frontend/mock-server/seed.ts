@@ -636,6 +636,22 @@ export type MockAssemblyDocument = AssemblyDocumentModel & {
   storageKey: string
 }
 
+// D-026: file sent in parts by FileUpload (backend table Uploads).
+export interface MockUpload {
+  id: string
+  condominiumId: string
+  userId: string
+  fileName: string
+  size: number
+  receivedBytes: number
+  parts: number[]
+  status: "UPLOADING" | "COMPLETED" | "USED"
+  contentType: string | null
+  storageKey: string | null
+  createdAt: string
+  updatedAt: string
+}
+
 // F2-08: units and coefficient are read from the frozen roll.
 export type MockProxy = Omit<
   ProxyModel,

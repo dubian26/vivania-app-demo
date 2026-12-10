@@ -1,8 +1,6 @@
 import { Injectable } from '@/base/util/injectable'
-import {
-  type AssemblyDocument,
-  AssemblyDocumentRepository,
-} from '@/domain/assembly/assembly-document'
+import type { AssemblyDocument } from '@/domain/assembly/assembly-document'
+import { AssemblyDocumentRepository } from '@/domain/assembly/assembly-document-repository'
 import { PrismaDbContext } from '@/infrastructure/repositories/prisma-db-context'
 
 @Injectable()

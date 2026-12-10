@@ -18,10 +18,8 @@ import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import { saveFile } from "@/lib/save-file"
 import { cn } from "@/lib/utils"
-import {
-  formatFileSize,
-  type AssemblyDocumentModel,
-} from "@/models/assembly-files-model"
+import type { AssemblyDocumentModel } from "@/models/assembly-files-model"
+import { formatFileSize } from "@/models/upload-model"
 import type { AssemblyStatus } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { Download, FileText, Loader2, Paperclip, Trash2 } from "lucide-react"

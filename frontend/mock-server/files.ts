@@ -9,8 +9,9 @@ export interface MockFile {
   contentType: string
 }
 
-// Vercel functions accept bodies of about 4.5 MB.
-export const MOCK_MAX_UPLOAD_BYTES = 4 * 1024 * 1024
+// Upstash takes requests of up to ~10 MB, so a file is saved in
+// segments of 1 MB (base64 grows it by a third).
+const SEGMENT_BYTES = 1024 * 1024
 
 const globalForFiles = globalThis as typeof globalThis & {
   __vivaniaMockFiles?: Map<string, MockFile>
@@ -23,20 +24,32 @@ export async function putFile(key: string, file: MockFile) {
     memory().set(key, file)
     return
   }
-  const value = JSON.stringify({
-    contentType: file.contentType,
-    data: Buffer.from(file.data).toString("base64"),
-  })
-  await redis(["SET", redisKey(key), value])
+  await deleteFile(key)
+  const segments = Math.max(1, Math.ceil(file.data.length / SEGMENT_BYTES))
+  for (let i = 0; i < segments; i++) {
+    const part = file.data.subarray(i * SEGMENT_BYTES, (i + 1) * SEGMENT_BYTES)
+    const data = Buffer.from(part).toString("base64")
+    await redis(["SET", `${redisKey(key)}:${i}`, data])
+  }
+  const head = JSON.stringify({ contentType: file.contentType, segments })
+  await redis(["SET", redisKey(key), head])
 }
 
 export async function getFile(key: string): Promise<MockFile | null> {
   if (!isPersistent) return memory().get(key) ?? null
   const raw = await redis(["GET", redisKey(key)])
   if (typeof raw !== "string") return null
-  const parsed = JSON.parse(raw) as { contentType: string; data: string }
-  const data = new Uint8Array(Buffer.from(parsed.data, "base64"))
-  return { data, contentType: parsed.contentType }
+  const head = JSON.parse(raw) as { contentType: string; segments: number }
+  const parts: Buffer[] = []
+  for (let i = 0; i < head.segments; i++) {
+    const data = await redis(["GET", `${redisKey(key)}:${i}`])
+    if (typeof data !== "string") return null
+    parts.push(Buffer.from(data, "base64"))
+  }
+  return {
+    data: new Uint8Array(Buffer.concat(parts)),
+    contentType: head.contentType,
+  }
 }
 
 export async function deleteFile(key: string) {
@@ -44,5 +57,12 @@ export async function deleteFile(key: string) {
     memory().delete(key)
     return
   }
-  await redis(["DEL", redisKey(key)])
+  const raw = await redis(["GET", redisKey(key)])
+  if (typeof raw !== "string") return
+  const { segments } = JSON.parse(raw) as { segments: number }
+  const keys = Array.from(
+    { length: segments },
+    (_, i) => `${redisKey(key)}:${i}`
+  )
+  await redis(["DEL", redisKey(key), ...keys])
 }

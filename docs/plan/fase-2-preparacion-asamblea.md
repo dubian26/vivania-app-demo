@@ -112,23 +112,36 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
 - Almacenamiento privado detrás de `FileStorage`: Vercel Blob cuando
   existe `BLOB_READ_WRITE_TOKEN`, disco local (`FILE_STORAGE_DIR`) en
   desarrollo. Las claves son
-  `condominiums/<id>/assemblies/<id>/(documents|proxies)/<id>` y nunca
-  salen en la API.
-- Subidas multipart: primero los campos de texto, luego el archivo. Solo
-  PDF, JPG o PNG (el tipo se lee de los primeros bytes) de hasta 10 MB:
-  `Upload.Missing`, `Upload.TooLarge`, `Upload.InvalidType`.
+  `condominiums/<id>/uploads/<id>/file` y nunca salen en la API.
+- Carga por partes (componente `FileUpload`): el navegador envía el
+  archivo en partes de 1 MB a `POST /uploads` (multipart: `fileName`,
+  `start`, `total`, `type` y luego el archivo). Tabla `Uploads` con
+  estado `UPLOADING → COMPLETED → USED`, bytes recibidos y partes. Con
+  `GET /uploads/status?fileName=&size=` se reanuda desde lo que ya tiene
+  el servidor; `POST /uploads/finalize` une las partes si faltó;
+  `DELETE /uploads?key=` (o `fileName` y `size`) cancela. Cada parte
+  debe empezar donde termina lo recibido (`Upload.OutOfOrder`) y pesar
+  hasta 2 MB (`Upload.ChunkTooLarge`).
+- Solo PDF, JPG o PNG de hasta 10 MB: la extensión se revisa en cada
+  parte y el tipo real por los primeros bytes al recibir la primera y al
+  unir el archivo (`Upload.Missing`, `Upload.TooLarge`,
+  `Upload.InvalidType`). La carga completa entrega una `key` que el
+  documento o el poder consumen una sola vez y solo su dueño en la misma
+  copropiedad (`Upload.NotExists`, `Upload.Incomplete`).
 - Tabla `AssemblyDocuments`: título (hasta 150), nombre del archivo,
   tipo, tamaño y clave. API bajo `/assemblies/:id/documents`: `GET`,
   `POST`, `GET /:docId/file` y `DELETE /:docId`. Consultar y descargar
   exige `acceso`; adjuntar y borrar, `editar`, hasta que la asamblea
   finaliza (`Assembly.Finished`); máximo 20 (`Assembly.TooManyDocuments`).
+  `POST` recibe JSON `{ title, uploadKey }`.
 - Tabla `AssemblyProxies`: otorgante (propietario del padrón congelado),
   apoderado (nombre, cédula, correo y usuario si ya existe), estado
   `PENDING | APPROVED | REJECTED | REVOKED`, origen `OWNER | ADMIN`,
   documento firmado opcional y revisión (quién, cuándo, motivo).
 - API bajo `/assemblies/:id/proxies`: `GET` (con unidades y coeficiente
   del otorgante y los propietarios que aún pueden otorgar), `POST`
-  (administración, `editar`), `POST /mine` y `DELETE /mine` (el
+  (administración, `editar`; JSON con apoderado, `grantorUserId` y
+  `uploadKey` opcional), `POST /mine` y `DELETE /mine` (el
   propietario otorga o revoca el suyo), `PUT /:proxyId/review`
   (`editar`) y `GET /:proxyId/file` (`editar`).
 - Errores: `Proxy.Closed`, `Proxy.NotOwner`, `Proxy.AlreadyGranted`,
@@ -137,8 +150,10 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
 - Pantalla `/asambleas/[id]`: secciones «Documentos de la asamblea»
   (adjuntar, descargar, eliminar) y, ya convocada, «Poderes» (registrar,
   aprobar, rechazar con motivo y ver el poder firmado). En el modo demo
-  los archivos se guardan en Upstash Redis (o en memoria) y pesan hasta
-  4 MB por el límite de las funciones de Vercel.
+  los archivos se guardan en Upstash Redis (o en memoria) en segmentos de
+  1 MB; como cada parte es una petición, también admite 10 MB en Vercel.
+- Pendiente: las cargas abandonadas en `UPLOADING` no se limpian solas;
+  hará falta una tarea periódica que borre las viejas y sus partes.
 
 ## Preguntas abiertas
 

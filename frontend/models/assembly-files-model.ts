@@ -1,36 +1,3 @@
-import { IS_MOCK_MODE } from "@/lib/constants"
-
-// F2-07/F2-08 (D-026): files of an assembly. Only PDF, JPG or PNG; the
-// backend checks the real type from the content.
-export const UPLOAD_ACCEPT = "application/pdf,image/jpeg,image/png"
-export const UPLOAD_CONTENT_TYPES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-]
-
-// Demo mode runs inside a Vercel function, whose request body is limited
-// to about 4.5 MB.
-export const MAX_UPLOAD_MB = IS_MOCK_MODE ? 4 : 10
-export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
-
-/** Message for a file the API would reject, or null when it is valid. */
-export function uploadProblem(file: File | null): string | null {
-  if (!file) return "Adjunta un archivo."
-  if (!UPLOAD_CONTENT_TYPES.includes(file.type)) {
-    return "Solo se admiten archivos PDF, JPG o PNG."
-  }
-  if (file.size > MAX_UPLOAD_BYTES) {
-    return `El archivo supera el máximo de ${MAX_UPLOAD_MB} MB.`
-  }
-  return null
-}
-
-export function formatFileSize(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`
-}
-
 // F2-07: documents shared with the owners before the assembly.
 export interface AssemblyDocumentModel {
   id: string

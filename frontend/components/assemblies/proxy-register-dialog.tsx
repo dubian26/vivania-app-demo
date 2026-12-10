@@ -17,20 +17,18 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
+import { FileUpload } from "@/components/common/file-upload"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useAppContext } from "@/contexts/app-context"
 import { useAsync } from "@/hooks/use-async"
+import { useUploadedFile } from "@/hooks/use-uploaded-file"
 import { formatCoefficient } from "@/lib/number-format"
-import {
-  uploadProblem,
-  type ProxyGrantorModel,
-} from "@/models/assembly-files-model"
+import type { ProxyGrantorModel } from "@/models/assembly-files-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { Loader2 } from "lucide-react"
 import { useState, type FormEvent } from "react"
-import { FileField } from "./file-field"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -67,7 +65,7 @@ function ProxyRegisterForm({
   const [name, setName] = useState("")
   const [document, setDocument] = useState("")
   const [email, setEmail] = useState("")
-  const [file, setFile] = useState<File | null>(null)
+  const upload = useUploadedFile()
 
   const grantor = grantors.find((item) => item.userId === grantorId)
   const holder = {
@@ -79,17 +77,17 @@ function ProxyRegisterForm({
     grantor !== undefined &&
     holder.holderName.length >= 5 &&
     /^\d{5,12}$/.test(holder.holderDocument) &&
-    EMAIL_PATTERN.test(holder.holderEmail) &&
-    (file === null || uploadProblem(file) === null)
+    EMAIL_PATTERN.test(holder.holderEmail)
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (loading || !isValid) return
     const repo = createAssemblyRepo()
     const result = await run(
-      repo.registerProxy(assemblyId, grantorId, holder, file)
+      repo.registerProxy(assemblyId, grantorId, holder, upload.key)
     )
     if (!result) return
+    upload.markUsed()
     showMessage(result.message)
     onOpenChange(false)
     onSaved()
@@ -177,13 +175,10 @@ function ProxyRegisterForm({
           </div>
         </fieldset>
 
-        <FileField
-          id="proxy-file"
-          label="Poder firmado (opcional)"
-          file={file}
-          disabled={loading}
-          onChange={setFile}
-        />
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">Poder firmado (opcional)</span>
+          <FileUpload {...upload.bind} disabled={loading} />
+        </div>
 
         <DialogFooter>
           <Button
@@ -194,7 +189,10 @@ function ProxyRegisterForm({
           >
             Cancelar
           </Button>
-          <Button type="submit" disabled={loading || !isValid}>
+          <Button
+            type="submit"
+            disabled={loading || upload.uploading || !isValid}
+          >
             {loading && (
               <Loader2 className="animate-spin" data-icon="inline-start" />
             )}

@@ -1,20 +1,16 @@
-import {
-  GrantProxyCommand,
-  GrantProxyHandler,
-  ProxyRegistrar,
-  RegisterProxyCommand,
-  RegisterProxyHandler,
-  ReviewProxyCommand,
-  ReviewProxyHandler,
-  RevokeProxyCommand,
-  RevokeProxyHandler,
-} from '@/application/assembly/assembly-proxy.handlers'
-import type { FileStorage } from '@/base/contracts/file-storage'
+import { GrantProxyCommand } from '@/application/assembly/grant-proxy.command'
+import { GrantProxyHandler } from '@/application/assembly/grant-proxy.handler'
+import { ProxyRegistrar } from '@/application/assembly/proxy-registrar.service'
+import { RegisterProxyCommand } from '@/application/assembly/register-proxy.command'
+import { RegisterProxyHandler } from '@/application/assembly/register-proxy.handler'
+import { ReviewProxyCommand } from '@/application/assembly/review-proxy.command'
+import { ReviewProxyHandler } from '@/application/assembly/review-proxy.handler'
+import { RevokeProxyCommand } from '@/application/assembly/revoke-proxy.command'
+import { RevokeProxyHandler } from '@/application/assembly/revoke-proxy.handler'
+import type { UploadService } from '@/application/upload/upload.service'
 import { Assembly, type AssemblyStatus } from '@/domain/assembly/assembly'
-import {
-  AssemblyProxy,
-  type AssemblyProxyRepository,
-} from '@/domain/assembly/assembly-proxy'
+import type { AssemblyProxy } from '@/domain/assembly/assembly-proxy'
+import type { AssemblyProxyRepository } from '@/domain/assembly/assembly-proxy-repository'
 import type { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import type { RollUnit } from '@/domain/assembly/assembly-roll'
 import type { AssemblyRollRepository } from '@/domain/assembly/assembly-roll-repository'
@@ -89,8 +85,13 @@ function setup(
 ) {
   const ctx = createTestContext()
   const proxies = new FakeProxies()
-  const put = jest.fn().mockResolvedValue(undefined)
-  const storage = { put } as unknown as FileStorage
+  const take = jest.fn().mockResolvedValue({
+    storageKey: 'condominiums/condo-1/uploads/u-1/file',
+    fileName: 'poder firmado.pdf',
+    contentType: 'application/pdf',
+    size: 24,
+  })
+  const uploads = { take } as unknown as UploadService
   const assemblies = {
     findById: jest.fn().mockResolvedValue(assembly(status)),
   } as unknown as AssemblyRepository
@@ -106,7 +107,7 @@ function setup(
     }),
   } as unknown as CondominiumRepository
   const repo = proxies as unknown as AssemblyProxyRepository
-  const registrar = new ProxyRegistrar(storage, rolls, repo, users)
+  const registrar = new ProxyRegistrar(rolls, repo, users, uploads)
   const allowed = {
     permissions: paths.map((path) => permission(path)),
     condominiumId: 'condo-1',
@@ -143,7 +144,7 @@ function setup(
     assemblies,
     repo,
   )
-  return { ...ctx, proxies, put, register, grant, review, revoke, allowed }
+  return { ...ctx, proxies, take, register, grant, review, revoke, allowed }
 }
 
 const registerFor = (s: ReturnType<typeof setup>, grantorUserId: string) =>
@@ -153,7 +154,7 @@ const registerFor = (s: ReturnType<typeof setup>, grantorUserId: string) =>
         assemblyId: ASSEMBLY,
         grantorUserId,
         ...holder,
-        file: null,
+        uploadKey: null,
       }),
     ),
   )
@@ -175,9 +176,9 @@ describe('proxies (F2-08)', () => {
     expect(result.message).toContain('pendiente')
   })
 
-  it('stores the signed document in the private storage', async () => {
+  it('keeps the signed document uploaded before', async () => {
     const s = setup()
-    const pdf = Buffer.concat([Buffer.from('%PDF'), Buffer.alloc(20)])
+    const uploadKey = '44444444-4444-4444-8444-444444444444'
 
     await s.run(s.allowed, () =>
       s.register.handle(
@@ -185,24 +186,17 @@ describe('proxies (F2-08)', () => {
           assemblyId: ASSEMBLY,
           grantorUserId: ANA,
           ...holder,
-          file: {
-            fileName: 'poder firmado.pdf',
-            contentType: 'application/pdf',
-            data: pdf,
-            truncated: false,
-          },
+          uploadKey,
         }),
       ),
     )
 
-    expect(s.put).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /^condominiums\/condo-1\/assemblies\/.+\/proxies\//,
-      ),
-      pdf,
-      'application/pdf',
-    )
-    expect(s.proxies.items[0].file?.name).toBe('poder firmado.pdf')
+    expect(s.take).toHaveBeenCalledWith(uploadKey)
+    expect(s.proxies.items[0].file).toEqual({
+      key: 'condominiums/condo-1/uploads/u-1/file',
+      name: 'poder firmado.pdf',
+      contentType: 'application/pdf',
+    })
   })
 
   it('rejects a grantor outside the roll and a second active proxy', async () => {
@@ -227,7 +221,7 @@ describe('proxies (F2-08)', () => {
             grantorUserId: ANA,
             ...holder,
             holderEmail: 'ANA@x.co',
-            file: null,
+            uploadKey: null,
           }),
         ),
       ),
@@ -246,7 +240,7 @@ describe('proxies (F2-08)', () => {
 
     await s.run(s.allowed, () =>
       s.grant.handle(
-        new GrantProxyCommand({ assemblyId: ASSEMBLY, ...holder, file: null }),
+        new GrantProxyCommand({ assemblyId: ASSEMBLY, ...holder, uploadKey: null }),
       ),
     )
     expect(s.proxies.items[0].toDB()).toMatchObject({

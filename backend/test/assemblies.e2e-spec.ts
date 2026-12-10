@@ -393,7 +393,33 @@ describe('Asambleas (e2e)', () => {
   })
 
   describe('documentos y poderes (F2-07, F2-08)', () => {
-    const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(64)])
+    // 2.5 MB: three parts of 1 MB, as the FileUpload component sends it.
+    const pdf = Buffer.alloc(Math.round(2.5 * 1024 * 1024), 7)
+    Buffer.from('%PDF-1.7\n').copy(pdf)
+    const CHUNK = 1024 * 1024
+
+    interface ChunkBody {
+      uploadedBytes: number
+      complete: boolean
+      key: string | null
+    }
+
+    /** Uploads a file in parts and returns its key. */
+    async function upload(token: string, file: Buffer, fileName: string) {
+      let body: ChunkBody | null = null
+      for (let start = 0; start < file.length; start += CHUNK) {
+        const response = await send('post', token, '/uploads')
+          .field('fileName', fileName)
+          .field('start', String(start))
+          .field('total', String(file.length))
+          .field('type', 'default')
+          .attach('file', file.subarray(start, start + CHUNK), fileName)
+          .expect(200)
+        body = response.body as ChunkBody
+      }
+      expect(body?.complete).toBe(true)
+      return body!.key!
+    }
 
     interface ProxiesBody {
       open: boolean
@@ -419,15 +445,22 @@ describe('Asambleas (e2e)', () => {
       const id = (created.body as { id: string }).id
       const url = `/assemblies/${id}/documents`
 
+      const uploadKey = await upload(token, pdf, 'estados.pdf')
       const uploaded = await send('post', token, url)
-        .field('title', 'Estados financieros 2026')
-        .attach('file', pdf, 'estados.pdf')
+        .send({ title: 'Estados financieros 2026', uploadKey })
         .expect(201)
       const docId = (uploaded.body as { id: string }).id
 
-      const fake = await send('post', token, url)
-        .field('title', 'Ejecutable')
-        .attach('file', Buffer.from('MZ\x90\x00 not a pdf'), 'virus.pdf')
+      // The key is used once; a disguised file is rejected by its content.
+      const again = await send('post', token, url)
+        .send({ title: 'Otra vez', uploadKey })
+      expectError(again, 'Upload.NotExists')
+      const exe = Buffer.from('MZ\x90\x00 not a pdf at all')
+      const fake = await send('post', token, '/uploads')
+        .field('fileName', 'virus.pdf')
+        .field('start', '0')
+        .field('total', String(exe.length))
+        .attach('file', exe, 'v.pdf')
       expectError(fake, 'Upload.InvalidType')
 
       const list = await send('get', token, url).expect(200)
@@ -480,24 +513,18 @@ describe('Asambleas (e2e)', () => {
 
       // The owner grants their own proxy from the app.
       const tokenOwner = await tokenFor(owner.email, alpha.id)
-      await send('post', tokenOwner, `${url}/mine`)
-        .field('holderName', holder.holderName)
-        .field('holderDocument', holder.holderDocument)
-        .field('holderEmail', holder.holderEmail)
-        .expect(201)
-      const again = await send('post', tokenOwner, `${url}/mine`)
-        .field('holderName', 'Otra Persona')
-        .field('holderDocument', '1234567')
-        .field('holderEmail', 'otra.e2e@example.com')
+      await send('post', tokenOwner, `${url}/mine`).send(holder).expect(201)
+      const again = await send('post', tokenOwner, `${url}/mine`).send({
+        holderName: 'Otra Persona',
+        holderDocument: '1234567',
+        holderEmail: 'otra.e2e@example.com',
+      })
       expectError(again, 'Proxy.AlreadyGranted')
 
       // The administration registers a signed proxy for the other owner.
+      const uploadKey = await upload(token, pdf, 'poder.pdf')
       await send('post', token, url)
-        .field('grantorUserId', second.id)
-        .field('holderName', holder.holderName)
-        .field('holderDocument', holder.holderDocument)
-        .field('holderEmail', holder.holderEmail)
-        .attach('file', pdf, 'poder.pdf')
+        .send({ grantorUserId: second.id, ...holder, uploadKey })
         .expect(201)
 
       const list = await send('get', token, url).expect(200)

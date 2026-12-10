@@ -196,6 +196,7 @@ model Condominiums {
   memberships Memberships[]
   units       Units[]
   assemblies  Assemblies[]
+  uploads     Uploads[]
 }
 
 model Memberships {
@@ -397,4 +398,33 @@ model AssemblyProxies {
 
   @@index([assemblyId])
   @@index([assemblyId, grantorUserId])
+}
+
+enum UploadStatus {
+  UPLOADING
+  COMPLETED
+  USED
+}
+
+// D-026: file sent by the FileUpload component in parts of up to 1 MB,
+// so a paused or cut upload resumes where it stopped. Parts and the final
+// file live in FileStorage; `parts` holds the start byte of each part.
+// A document or a proxy takes a COMPLETED upload and marks it USED.
+model Uploads {
+  id            String       @id @default(uuid())
+  condominiumId String       @map("condominium_id")
+  userId        String       @map("user_id")
+  fileName      String       @map("file_name") @db.VarChar(255)
+  size          Int
+  receivedBytes Int          @default(0) @map("received_bytes")
+  parts         Int[]
+  status        UploadStatus @default(UPLOADING)
+  contentType   String?      @map("content_type") @db.VarChar(50)
+  storageKey    String?      @map("storage_key") @db.VarChar(200)
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  condominium Condominiums @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+
+  @@index([userId, condominiumId, status])
 }
