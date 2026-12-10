@@ -315,6 +315,35 @@ export const Errors = {
       "validation",
       "Assembly.InvalidTransition"
     ),
+  noticeTooShort: (days: number, lastDay: string) =>
+    new MockError(
+      `El reglamento exige convocar con ${days} días calendario de ` +
+        `antelación: el último día para convocar era el ${lastDay}. ` +
+        "Cambia la fecha de la asamblea.",
+      "validation",
+      "Assembly.NoticeTooShort"
+    ),
+  pendingCoefficients: (count: number) =>
+    new MockError(
+      `No se puede convocar: ${
+        count === 1 ? "1 unidad tiene" : `${count} unidades tienen`
+      } el coeficiente pendiente. Recalcula los coeficientes antes de ` +
+        "congelar el padrón.",
+      "validation",
+      "Assembly.PendingCoefficients"
+    ),
+  emptyRoll: () =>
+    new MockError(
+      "No se puede convocar: la copropiedad no tiene unidades activas.",
+      "validation",
+      "Assembly.EmptyRoll"
+    ),
+  noFailedNotices: () =>
+    new MockError(
+      "No hay convocatorias fallidas por reenviar.",
+      "validation",
+      "Assembly.NoFailedNotices"
+    ),
   agendaLocked: () =>
     new MockError(
       "El orden del día ya no se puede cambiar: solo se modifica hasta " +

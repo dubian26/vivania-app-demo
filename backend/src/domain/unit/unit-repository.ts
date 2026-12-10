@@ -37,6 +37,16 @@ export interface MyUnit {
   others: UnitNeighbor[]
 }
 
+/** Active unit with its current owners, source of the roll (F2-09). */
+export interface RollSource {
+  unitId: string
+  type: UnitType
+  tower: string
+  number: string
+  coefficient: number
+  owners: { userId: string; fullName: string; email: string }[]
+}
+
 /** Every method is scoped by condominiumId (tenant isolation). */
 export abstract class UnitRepository {
   abstract findById(condominiumId: string, id: string): Promise<Unit | null>
@@ -64,6 +74,9 @@ export abstract class UnitRepository {
    * (no end date, or an end date that has not passed).
    */
   abstract listByUser(condominiumId: string, userId: string): Promise<MyUnit[]>
+
+  /** Active units and their current owners, ordered by tower and number. */
+  abstract listRollSources(condominiumId: string): Promise<RollSource[]>
 
   /** Every link of the unit, current and ended (history, F1-08). */
   abstract listResidents(unitId: string): Promise<UnitResidentDetail[]>

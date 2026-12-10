@@ -1,5 +1,6 @@
 import * as agenda from "./handlers/agenda"
 import * as assemblies from "./handlers/assemblies"
+import * as convocation from "./handlers/convocation"
 import * as auth from "./handlers/auth"
 import * as condominiums from "./handlers/condominiums"
 import * as permissions from "./handlers/permissions"
@@ -101,6 +102,9 @@ define("GET", "/assemblies/:id", assemblies.get)
 define("POST", "/assemblies", assemblies.create)
 define("PUT", "/assemblies", assemblies.update)
 define("POST", "/assemblies/:id/convene", assemblies.convene)
+define("GET", "/assemblies/:id/roll", convocation.roll)
+define("GET", "/assemblies/:id/notices", convocation.notices)
+define("POST", "/assemblies/:id/notices/resend", convocation.resend)
 define("GET", "/assemblies/:id/agenda", agenda.get)
 define("POST", "/assemblies/:id/agenda", agenda.create)
 define("PUT", "/assemblies/:id/agenda/order", agenda.reorder)

@@ -11,6 +11,7 @@ import { useAsync } from "@/hooks/use-async"
 import { parseDecimal, toDecimalInput } from "@/lib/number-format"
 import { cn } from "@/lib/utils"
 import {
+  LEGAL_ORDINARY_NOTICE_DAYS,
   VOTING_BASES,
   VOTING_BASIS_LABELS,
   type CondominiumRulesModel,
@@ -36,6 +37,19 @@ const BASIS_HINTS: Record<VotingBasis, string> = {
   COEFFICIENT:
     "Cada voto pesa según el coeficiente de las unidades representadas.",
   UNIT: "Cada unidad cuenta igual, sin importar su coeficiente.",
+}
+
+const ORDINARY_NOTICE_HINT =
+  "Días calendario entre la convocatoria y la asamblea. Ley 675, " +
+  "art. 39: al menos 15."
+const EXTRAORDINARY_NOTICE_HINT =
+  "La ley no fija un plazo; usa el de tu reglamento."
+
+const noticeError = (value: string, min: number) => {
+  const days = Number(value)
+  const valid =
+    value.trim() !== "" && Number.isInteger(days) && days >= min && days <= 90
+  return valid ? null : `Ingresa un número entero entre ${min} y 90.`
 }
 
 const twoDecimals = (value: number) =>
@@ -66,6 +80,15 @@ export function RulesForm({ rules, condominiumName }: Props) {
     rules.delinquentCanVote
   )
 
+  const [ordinaryDays, setOrdinaryDays] = useState(
+    String(rules.ordinaryNoticeDays)
+  )
+  const [extraordinaryDays, setExtraordinaryDays] = useState(
+    String(rules.extraordinaryNoticeDays)
+  )
+  const ordinaryError = noticeError(ordinaryDays, LEGAL_ORDINARY_NOTICE_DAYS)
+  const extraordinaryError = noticeError(extraordinaryDays, 1)
+
   const quorumValue = parseDecimal(quorum)
   const majorityValue = parseDecimal(majority)
   const proxiesValue = Number(maxProxies)
@@ -94,6 +117,8 @@ export function RulesForm({ rules, condominiumName }: Props) {
     quorumError ||
     majorityError ||
     proxiesError ||
+    ordinaryError ||
+    extraordinaryError ||
     quorumValue === null ||
     majorityValue === null
       ? null
@@ -103,6 +128,8 @@ export function RulesForm({ rules, condominiumName }: Props) {
           maxProxiesPerPerson: limitProxies ? proxiesValue : null,
           votingBasis,
           delinquentCanVote,
+          ordinaryNoticeDays: Number(ordinaryDays),
+          extraordinaryNoticeDays: Number(extraordinaryDays),
         }
 
   const isDirty =
@@ -213,6 +240,66 @@ export function RulesForm({ rules, condominiumName }: Props) {
             ))}
           </div>
         </fieldset>
+      </Card>
+
+      <Card className="flex flex-col gap-5 p-4 md:p-6">
+        <h2 className="text-base font-semibold">Convocatoria</h2>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="rules-ordinary-notice">
+              Antelación de la ordinaria (días)
+            </Label>
+            <Input
+              id="rules-ordinary-notice"
+              type="number"
+              min={LEGAL_ORDINARY_NOTICE_DAYS}
+              max={90}
+              step={1}
+              value={ordinaryDays}
+              onChange={(e) => setOrdinaryDays(e.target.value)}
+              aria-invalid={ordinaryError ? true : undefined}
+              aria-describedby="rules-ordinary-notice-hint"
+              disabled={disabled}
+            />
+            <p
+              id="rules-ordinary-notice-hint"
+              className={cn(
+                "text-xs",
+                ordinaryError ? "text-destructive" : "text-muted-foreground"
+              )}
+            >
+              {ordinaryError ?? ORDINARY_NOTICE_HINT}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="rules-extraordinary-notice">
+              Antelación de la extraordinaria (días)
+            </Label>
+            <Input
+              id="rules-extraordinary-notice"
+              type="number"
+              min={1}
+              max={90}
+              step={1}
+              value={extraordinaryDays}
+              onChange={(e) => setExtraordinaryDays(e.target.value)}
+              aria-invalid={extraordinaryError ? true : undefined}
+              aria-describedby="rules-extraordinary-notice-hint"
+              disabled={disabled}
+            />
+            <p
+              id="rules-extraordinary-notice-hint"
+              className={cn(
+                "text-xs",
+                extraordinaryError
+                  ? "text-destructive"
+                  : "text-muted-foreground"
+              )}
+            >
+              {extraordinaryError ?? EXTRAORDINARY_NOTICE_HINT}
+            </p>
+          </div>
+        </div>
       </Card>
 
       <Card className="flex flex-col gap-5 p-4 md:p-6">

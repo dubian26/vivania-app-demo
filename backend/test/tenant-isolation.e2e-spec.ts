@@ -242,6 +242,8 @@ describe('Aislamiento entre copropiedades (e2e)', () => {
         maxProxiesPerPerson: 2,
         votingBasis: 'UNIT',
         delinquentCanVote: false,
+        ordinaryNoticeDays: 20,
+        extraordinaryNoticeDays: 8,
       }
 
       await request(server())

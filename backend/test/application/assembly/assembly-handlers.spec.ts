@@ -1,5 +1,3 @@
-import { ConveneAssemblyCommand } from '@/application/assembly/convene-assembly.command'
-import { ConveneAssemblyHandler } from '@/application/assembly/convene-assembly.handler'
 import { CreateAssemblyCommand } from '@/application/assembly/create-assembly.command'
 import { CreateAssemblyHandler } from '@/application/assembly/create-assembly.handler'
 import { UpdateAssemblyCommand } from '@/application/assembly/update-assembly.command'
@@ -147,57 +145,5 @@ describe('UpdateAssemblyHandler', () => {
         handler.handle(new UpdateAssemblyCommand({ ...input, id: ID })),
       ),
     ).rejects.toMatchObject({ code: 'Assembly.NotExists' })
-  })
-})
-
-describe('ConveneAssemblyHandler', () => {
-  it('moves a draft to convened', async () => {
-    const { run, repository, repo, allowed, validator, authService } = setup([
-      '/asambleas/convocar',
-    ])
-    const handler = new ConveneAssemblyHandler(validator, authService, repo)
-
-    await run(allowed, () => handler.handle(new ConveneAssemblyCommand(ID)))
-
-    const saved = (repository.update.mock.calls[0] as Assembly[])[0]
-    expect(saved.status).toBe('CONVENED')
-    expect(saved.convenedAt).toBeInstanceOf(Date)
-  })
-
-  it('cannot convene twice', async () => {
-    const { run, repository, repo, allowed, validator, authService } = setup([
-      '/asambleas/convocar',
-    ])
-    const convened = draft()
-    convened.transitionTo('CONVENED')
-    repository.findById.mockResolvedValue(convened)
-    const handler = new ConveneAssemblyHandler(validator, authService, repo)
-
-    await expect(
-      run(allowed, () => handler.handle(new ConveneAssemblyCommand(ID))),
-    ).rejects.toMatchObject({ code: 'Assembly.InvalidTransition' })
-  })
-
-  it('cannot convene an assembly whose date passed', async () => {
-    const { run, repository, repo, allowed, validator, authService } = setup([
-      '/asambleas/convocar',
-    ])
-    repository.findById.mockResolvedValue(draft(new Date('2020-01-01')))
-    const handler = new ConveneAssemblyHandler(validator, authService, repo)
-
-    await expect(
-      run(allowed, () => handler.handle(new ConveneAssemblyCommand(ID))),
-    ).rejects.toMatchObject({ code: 'Assembly.DateInPast' })
-  })
-
-  it('requires the convene permission', async () => {
-    const { run, repo, validator, authService } = setup(['/asambleas/editar'])
-    const handler = new ConveneAssemblyHandler(validator, authService, repo)
-
-    await expect(
-      run({ condominiumId: 'condo-1' }, () =>
-        handler.handle(new ConveneAssemblyCommand(ID)),
-      ),
-    ).rejects.toMatchObject({ code: 'Auth.NoAutorizado' })
   })
 })

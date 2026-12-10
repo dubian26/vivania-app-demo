@@ -6,6 +6,7 @@ import type {
 } from "@/models/assembly-model"
 
 import type { AgendaItemSaveModel, AgendaModel } from "@/models/agenda-model"
+import type { NoticesModel, RollModel } from "@/models/convocation-model"
 import { HttpClient, type HttpClientOptions } from "@/lib/http-client"
 import type { IdResult } from "@/models/id-result"
 import type { Result } from "@/models/result"
@@ -46,6 +47,28 @@ class AssemblyRepository extends HttpClient {
   // Borrador -> Convocada.
   async convene(id: string): Promise<IdResult | undefined> {
     const url = `/assemblies/${id}/convene`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  // F2-09: roll frozen when convening.
+  async getRoll(id: string): Promise<RollModel | undefined> {
+    const response = await this.http("GET", `/assemblies/${id}/roll`, {
+      cache: "no-store",
+    })
+    return this.getData<RollModel>(response)
+  }
+
+  // F2-06: proof of each notice e-mail (needs /asambleas/convocar).
+  async getNotices(id: string): Promise<NoticesModel | undefined> {
+    const response = await this.http("GET", `/assemblies/${id}/notices`, {
+      cache: "no-store",
+    })
+    return this.getData<NoticesModel>(response)
+  }
+
+  async resendNotices(id: string): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/notices/resend`
     const response = await this.http("POST", url)
     return this.getData<IdResult>(response)
   }

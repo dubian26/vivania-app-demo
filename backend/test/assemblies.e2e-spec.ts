@@ -298,4 +298,90 @@ describe('Asambleas (e2e)', () => {
       )
     })
   })
+
+  describe('convocatoria (F2-06, F2-09)', () => {
+    interface RollBody {
+      frozenAt: string | null
+      totalCoefficient: number
+      totalUnits: number
+      unitsWithoutOwner: number
+      units: { number: string; coefficient: number; owners: unknown[] }[]
+    }
+    interface NoticesBody {
+      sent: number
+      failed: number
+      notices: { email: string; status: string; attempts: number }[]
+    }
+
+    it('congela el padrón y deja la constancia de cada correo', async () => {
+      await fixtures.owner(owner.id, alpha.units[0].id)
+      const token = await tokenFor(adminAlpha.email, alpha.id)
+      const created = await send('post', token, '/assemblies')
+        .send(payload)
+        .expect(201)
+      const id = (created.body as { id: string }).id
+
+      const draftRoll = await send('get', token, `/assemblies/${id}/roll`)
+        .expect(200)
+      expect((draftRoll.body as RollBody).totalUnits).toBe(0)
+
+      const convened = await send('post', token, `/assemblies/${id}/convene`)
+        .expect(200)
+      expect((convened.body as { message: string }).message).toContain(
+        'de 1 propietarios',
+      )
+
+      // A later change to the units does not alter the frozen roll.
+      await pool.query(
+        'UPDATE "Units" SET "coefficient" = 10 WHERE "id" = $1',
+        [alpha.units[0].id],
+      )
+      const roll = await send('get', token, `/assemblies/${id}/roll`)
+        .expect(200)
+      const rollBody = roll.body as RollBody
+      expect(rollBody.frozenAt).not.toBeNull()
+      expect(rollBody.totalCoefficient).toBe(100)
+      expect(rollBody.totalUnits).toBe(2)
+      expect(rollBody.unitsWithoutOwner).toBe(1)
+      expect(rollBody.units[0]).toMatchObject({ coefficient: 50 })
+      expect(rollBody.units[0].owners).toHaveLength(1)
+
+      // Without an e-mail provider the notice stays FAILED with its reason.
+      const url = `/assemblies/${id}/notices`
+      const notices = await send('get', token, url).expect(200)
+      const body = notices.body as NoticesBody
+      expect(body.failed + body.sent).toBe(1)
+      expect(body.notices[0].email).toBe(owner.email)
+
+      if (body.failed === 1) {
+        await send('post', token, `${url}/resend`).expect(200)
+        const again = await send('get', token, url).expect(200)
+        expect((again.body as NoticesBody).notices[0].attempts).toBe(2)
+      }
+
+      const tokenModerator = await tokenFor(moderator.email, alpha.id)
+      await send('get', tokenModerator, `/assemblies/${id}/roll`).expect(200)
+      expectError(
+        await send('get', tokenModerator, url),
+        'Auth.NoAutorizado',
+      )
+      await pool.query(
+        'UPDATE "Units" SET "coefficient" = 50 WHERE "id" = $1',
+        [alpha.units[0].id],
+      )
+    })
+
+    it('exige la antelación del reglamento', async () => {
+      const token = await tokenFor(adminAlpha.email, alpha.id)
+      const soon = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
+      const date = soon.toISOString().slice(0, 10)
+      const created = await send('post', token, '/assemblies')
+        .send({ ...payload, date })
+        .expect(201)
+      const id = (created.body as { id: string }).id
+
+      const response = await send('post', token, `/assemblies/${id}/convene`)
+      expectError(response, 'Assembly.NoticeTooShort')
+    })
+  })
 })

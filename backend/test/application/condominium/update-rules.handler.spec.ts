@@ -38,6 +38,8 @@ describe('UpdateRulesHandler', () => {
     maxProxiesPerPerson: 2,
     votingBasis: 'COEFFICIENT' as const,
     delinquentCanVote: true,
+    ordinaryNoticeDays: 15,
+    extraordinaryNoticeDays: 10,
   }
 
   it('updates the rules of the active condominium', async () => {
@@ -83,5 +85,17 @@ describe('UpdateRulesHandler', () => {
         ),
       ),
     ).rejects.toThrow()
+  })
+
+  it('keeps the ordinary notice at the 15 days of art. 39', async () => {
+    const { handler, run, allowed } = setup()
+
+    await expect(
+      run(allowed, () =>
+        handler.handle(
+          new UpdateRulesCommand({ ...rules, ordinaryNoticeDays: 10 }),
+        ),
+      ),
+    ).rejects.toThrow(/al menos 15 días/)
   })
 })

@@ -22,9 +22,9 @@ import { useState } from "react"
 import { AssemblyFormDialog } from "./assembly-form-dialog"
 
 const CONVENE_MESSAGE =
-  "Después de convocarla no podrás cambiar la fecha, la hora ni el " +
-  "lugar. El envío de la convocatoria por correo llegará en una próxima " +
-  "versión."
+  "Se congelará el padrón (unidades, coeficientes y propietarios) y se " +
+  "enviará la convocatoria por correo a cada propietario. Después no " +
+  "podrás cambiar la fecha, la hora ni el lugar."
 const NOT_DRAFT = "Solo se modifican asambleas en borrador"
 
 interface Props {
