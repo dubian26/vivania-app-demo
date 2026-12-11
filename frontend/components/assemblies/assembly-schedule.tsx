@@ -10,7 +10,11 @@ export const assemblyLabel = (assembly: Pick<AssemblyModel, "type">) =>
   `Asamblea ${ASSEMBLY_TYPE_LABELS[assembly.type].toLowerCase()}`
 
 // Date, time and place in Colombia time; shared with the detail page.
-export function AssemblySchedule({ assembly }: { assembly: AssemblyModel }) {
+export function AssemblySchedule({
+  assembly,
+}: {
+  assembly: Pick<AssemblyModel, "scheduledAt" | "location">
+}) {
   return (
     <div
       className={cn(

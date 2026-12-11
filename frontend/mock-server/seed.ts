@@ -18,7 +18,7 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 9
+export const MOCK_SEED_VERSION = 10
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
@@ -319,6 +319,9 @@ export const seedPermissions = (): PermissionModel[] => [
   ),
   perm("0009", "/mis-unidades", "Mis unidades", "MENU", "House", 0, "0006"),
   perm("0901", "/mis-unidades/acceso", "Acceso", "ACTION", "LogIn", 1, "0009"),
+  // F2-10/F2-11: owners and holders see their assemblies and their QR.
+  perm("0011", "/mis-asambleas", "Mis asambleas", "MENU", "QrCode", 0, "0006"),
+  perm("1101", "/mis-asambleas/acceso", "Acceso", "ACTION", "LogIn", 1, "0011"),
   // F2-01/F2-02: assemblies of the active condominium.
   perm("0010", "/asambleas", "Asambleas", "MENU", "CalendarCheck", 3, "0006"),
   perm("1001", "/asambleas/acceso", "Acceso", "ACTION", "LogIn", 1, "0010"),
@@ -332,8 +335,9 @@ export const seedPermissions = (): PermissionModel[] => [
 const ids = (suffixes: string[]) => suffixes.map((suffix) => P + suffix)
 
 const DASHBOARD = ids(["0002", "0201"])
-// F1-14: every condominium role sees "Mis unidades" (Copropiedad menu).
-const MY_UNITS = ids(["0006", "0009", "0901"])
+// F1-14: every condominium role sees "Mis unidades" (Copropiedad menu);
+// F2-11 adds "Mis asambleas".
+const MY_UNITS = ids(["0006", "0009", "0901", "0011", "1101"])
 const MEMBER = [...DASHBOARD, ...MY_UNITS]
 const CONDO_ADMIN = [
   ...MEMBER,

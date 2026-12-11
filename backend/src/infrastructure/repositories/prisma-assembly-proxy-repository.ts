@@ -59,6 +59,21 @@ export class PrismaAssemblyProxyRepository implements AssemblyProxyRepository {
     return records.map(toDomain)
   }
 
+  async listAssemblyIdsOfHolder(
+    userId: string,
+    email: string,
+  ): Promise<string[]> {
+    const records = await this.dbContext.client().assemblyProxies.findMany({
+      where: {
+        status: { in: ['PENDING', 'APPROVED'] },
+        OR: [{ holderUserId: userId }, { holderEmail: email.toLowerCase() }],
+      },
+      select: { assemblyId: true },
+      distinct: ['assemblyId'],
+    })
+    return records.map((record) => record.assemblyId)
+  }
+
   async findById(
     assemblyId: string,
     id: string,

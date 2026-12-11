@@ -52,6 +52,30 @@ export async function signToken(type: TokenType, user: UserInfoModel) {
   return { token: `${body}.${toBase64Url(new Uint8Array(signature))}`, seconds }
 }
 
+/**
+ * F2-10 (D-027): personal assembly pass shown as a QR. Its own "typ", so
+ * verifyToken never takes it as a session and the reverse.
+ */
+export async function signAssemblyPass(
+  assemblyId: string,
+  subject: string,
+  expiresAt: Date
+) {
+  const payload = {
+    typ: "assembly-qr",
+    asm: assemblyId,
+    sub: subject,
+    exp: Math.floor(expiresAt.getTime() / 1000),
+  }
+  const body = toBase64Url(encoder.encode(JSON.stringify(payload)))
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    await getKey(),
+    encoder.encode(body)
+  )
+  return `${body}.${toBase64Url(new Uint8Array(signature))}`
+}
+
 /** Returns the user when the token is valid, unexpired and of the given type. */
 export async function verifyToken(
   token: string,

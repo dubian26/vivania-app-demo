@@ -1,3 +1,4 @@
+import { EmailService } from '@/base/contracts/email-service'
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
@@ -13,6 +14,8 @@ import {
   PROXY_STATUSES_OPEN,
   reviewProxySchema,
 } from './assembly-proxy.schema'
+import { AttendeeQrService } from './attendee-qr.service'
+import { proxyApprovedEmail } from './proxy-approved-email'
 import type { ReviewProxyCommand } from './review-proxy.command'
 
 /**
@@ -28,6 +31,8 @@ export class ReviewProxyHandler
     private readonly assemblyRepository: AssemblyRepository,
     private readonly condominiumRepository: CondominiumRepository,
     private readonly proxyRepository: AssemblyProxyRepository,
+    private readonly qrService: AttendeeQrService,
+    private readonly emailService: EmailService,
   ) { }
 
   async handle(request: ReviewProxyCommand): Promise<IdResult> {
@@ -67,6 +72,31 @@ export class ReviewProxyHandler
 
     proxy.approve(reviewer)
     await this.proxyRepository.update(proxy)
+
+    // F2-10: the holder gets the link to their QR. A failed e-mail does
+    // not undo the approval; the holder with an account sees it in the
+    // app too.
+    const { holder } = proxy
+    const { token } = this.qrService.issue(
+      assembly,
+      holder.userId
+        ? { kind: 'user', userId: holder.userId }
+        : { kind: 'holder', document: holder.document },
+    )
+    const qrUrl = new URL(
+      `/asistencia/${token}`,
+      process.env.FRONTEND_URL || 'http://localhost:5173',
+    )
+    const email = proxyApprovedEmail(
+      condominium.name,
+      assembly,
+      holder.name,
+      proxy.toDB().grantorName,
+      qrUrl.toString(),
+    )
+    await this.emailService
+      .send(holder.email, email.subject, email.html)
+      .catch(() => undefined)
     return { id: proxy.id, message: 'Poder aprobado.' }
   }
 }

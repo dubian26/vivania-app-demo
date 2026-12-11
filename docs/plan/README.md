@@ -9,7 +9,7 @@ Este documento es la fuente de verdad de la planeación. Cada fase tiene su
 propio archivo con los requisitos numerados; aquí se lleva el tablero de
 avance.
 
-- Última actualización: 2026-12-07
+- Última actualización: 2026-12-11
 - Rama principal: `main`
 
 ## Cómo usar este plan
@@ -48,7 +48,7 @@ avance.
 |---|---|---|---|
 | [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | ✅ Completa | 14 ✅ |
 | [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | ✅ Completa | 16 ✅ · 1 ⏸️ |
-| [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | 🔄 En curso | 9 ✅ · 3 ⬜ |
+| [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | 🔄 En curso | 11 ✅ · 1 ⬜ |
 | [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ⬜ Pendiente | 14 ⬜ |
 | [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
 | [5 — Ampliaciones](fase-5-ampliaciones.md) | Funcionalidades posteriores al MVP | ⬜ Pendiente | 10 ⬜ |
@@ -70,8 +70,8 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 
 ## Próximos pasos
 
-1. Fase 2, tanda 5: QR personal y vista del propietario (F2-10, F2-11), que incluye la pantalla
-   donde el propietario otorga su poder. Las tandas y el diseño están en
+1. Fase 2, tanda 6: PWA instalable (F2-12). Con ella cierra la Fase 2.
+   Las tandas y el diseño están en
    [fase-2-preparacion-asamblea.md](fase-2-preparacion-asamblea.md).
 
 ## Bitácora
@@ -101,3 +101,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-09 | F2-06 y F2-09: convocar con antelación del reglamento, padrón congelado y constancia de cada correo (D-025) | PR #21 |
 | 2026-12-10 | F2-02: roadmap de estados en el detalle de la asamblea (pasos completados, actual y pendientes, con el siguiente paso) | PR #22 |
 | 2026-12-10 | F2-07 y F2-08: documentos previos de la asamblea y poderes con aprobación y límite del reglamento (D-026) | PR #23 |
+| 2026-12-11 | F2-10 y F2-11: QR personal firmado por asamblea y vista «Mis asambleas» del propietario y del apoderado (D-027) | PR #27 |

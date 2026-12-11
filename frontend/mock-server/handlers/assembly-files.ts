@@ -23,7 +23,7 @@ import { takeUpload } from "./uploads"
 // assembly-proxy.handlers.ts (F2-07, F2-08, D-026).
 
 const MAX_DOCUMENTS = 20
-const OPEN_STATUSES = ["CONVENED", "REGISTRATION"]
+export const OPEN_STATUSES = ["CONVENED", "REGISTRATION"]
 const STATUS_NAMES: Record<ProxyStatus, string> = {
   PENDING: "pendiente",
   APPROVED: "aprobado",
@@ -46,7 +46,11 @@ async function loadAssembly(ctx: MockContext, path?: string) {
   return { context, assembly } satisfies Loaded
 }
 
-const fileResponse = (data: Uint8Array, contentType: string, name: string) =>
+export const fileResponse = (
+  data: Uint8Array,
+  contentType: string,
+  name: string
+) =>
   new Response(new Blob([data as BlobPart], { type: contentType }), {
     headers: {
       "content-type": contentType,
@@ -158,7 +162,7 @@ interface RollOwner extends ProxyGrantorModel {
 }
 
 /** Owners of the frozen roll with their units and summed coefficient. */
-function rollOwners(assemblyId: string) {
+export function rollOwners(assemblyId: string) {
   const owners = new Map<string, RollOwner>()
   const units = db().rollUnits.filter((u) => u.assemblyId === assemblyId)
   for (const unit of units) {

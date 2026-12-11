@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Pool } from 'pg'
 import request from 'supertest'
+import { AttendeeQrService } from '@/application/assembly/attendee-qr.service'
 
 import {
   cookieValue,
@@ -576,6 +577,85 @@ describe('Asambleas (e2e)', () => {
         'UPDATE "Condominiums" SET "max_proxies_per_person" = NULL WHERE "id" = $1',
         [alpha.id],
       )
+    })
+
+    interface MineBody {
+      units: { number: string; coefficient: number }[]
+      coefficient: number
+      documents: { id: string }[]
+      grantedProxy: { status: string } | null
+      qr: { token: string } | null
+      noQrReason: string | null
+    }
+
+    it('muestra al propietario su asamblea y su QR personal', async () => {
+      await fixtures.owner(owner.id, alpha.units[0].id)
+      const token = await tokenFor(adminAlpha.email, alpha.id)
+      const id = await convened(token)
+      const uploadKey = await upload(token, pdf, 'presupuesto.pdf')
+      await send('post', token, `/assemblies/${id}/documents`)
+        .send({ title: 'Presupuesto', uploadKey })
+        .expect(201)
+
+      const tokenOwner = await tokenFor(owner.email, alpha.id)
+      const list = await send('get', tokenOwner, '/assemblies/mine')
+        .expect(200)
+      expect((list.body as { id: string }[]).map((a) => a.id)).toContain(id)
+
+      const mine = await send('get', tokenOwner, `/assemblies/${id}/mine`)
+        .expect(200)
+      const body = mine.body as MineBody
+      expect(body.units).toEqual([
+        expect.objectContaining({ number: alpha.units[0].number }),
+      ])
+      expect(body.coefficient).toBe(50)
+      expect(new AttendeeQrService().verify(body.qr!.token)).toEqual({
+        assemblyId: id,
+        subject: { kind: 'user', userId: owner.id },
+      })
+      const docUrl =
+        `/assemblies/${id}/mine/documents/${body.documents[0].id}/file`
+      const file = await send('get', tokenOwner, docUrl).buffer(true).expect(200)
+      expect(Buffer.compare(file.body as Buffer, pdf)).toBe(0)
+
+      // Neither someone outside the roll nor another condominium.
+      const tokenModerator = await tokenFor(moderator.email, alpha.id)
+      expectError(
+        await send('get', tokenModerator, `/assemblies/${id}/mine`),
+        'Assembly.NotExists',
+      )
+      expectError(
+        await send('get', tokenModerator, docUrl),
+        'Assembly.NotExists',
+      )
+      const tokenBeta = await tokenFor(adminBeta.email, beta.id)
+      expectError(
+        await send('get', tokenBeta, `/assemblies/${id}/mine`),
+        'Assembly.NotExists',
+      )
+
+      // An approved proxy moves the QR to the holder.
+      const proxies = `/assemblies/${id}/proxies`
+      await send('post', tokenOwner, `${proxies}/mine`)
+        .send({
+          holderName: 'Marta Ruiz',
+          holderDocument: '52123456',
+          holderEmail: 'marta.qr.e2e@example.com',
+        })
+        .expect(201)
+      const listed = await send('get', token, proxies).expect(200)
+      const proxyId = (listed.body as ProxiesBody).proxies[0].id
+      await send('put', token, `${proxies}/${proxyId}/review`)
+        .send({ decision: 'APPROVE' })
+        .expect(200)
+      const delegated = await send('get', tokenOwner, `/assemblies/${id}/mine`)
+        .expect(200)
+      expect(delegated.body as MineBody).toMatchObject({
+        grantedProxy: { status: 'APPROVED' },
+        qr: null,
+        noQrReason: 'DELEGATED',
+      })
+      await send('delete', tokenOwner, `${proxies}/mine`).expect(200)
     })
   })
 })
