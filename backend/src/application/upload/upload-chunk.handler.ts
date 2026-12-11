@@ -69,7 +69,7 @@ export class UploadChunkHandler
       throw UploadError.OutOfOrder(upload.receivedBytes)
     }
     // Reject a disguised file from its first bytes, before storing it.
-    if (input.start === 0 && !sniffUploadType(chunk.data)) {
+    if (input.start === 0 && !sniffUploadType(chunk.data, input.fileName)) {
       throw UploadError.InvalidType()
     }
 

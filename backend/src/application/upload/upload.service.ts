@@ -42,7 +42,7 @@ export class UploadService {
     const data = Buffer.concat(parts)
     if (data.length !== upload.size) throw UploadError.Incomplete()
 
-    const type = sniffUploadType(data)
+    const type = sniffUploadType(data, upload.fileName)
     if (!type) {
       await this.discard(upload)
       throw UploadError.InvalidType()
@@ -57,15 +57,8 @@ export class UploadService {
    * Takes a completed upload of the current user in the active
    * condominium and marks it used, so it is referenced only once.
    */
-  async take(key: string): Promise<UploadedFile> {
-    const condominiumId = this.authService.requireCondominiumId()
-    const upload = await this.uploadRepository.findById(condominiumId, key)
-    const userId = this.authService.currentUser().id
-    if (!upload || upload.userId !== userId || upload.status === 'USED') {
-      throw UploadError.NotExists()
-    }
-    if (upload.status !== 'COMPLETED') throw UploadError.Incomplete()
-
+  async take(key: string, types: UploadType[]): Promise<UploadedFile> {
+    const upload = await this.findCompleted(key, types)
     upload.use()
     await this.uploadRepository.update(upload)
     const contentType = upload.contentType!
@@ -75,6 +68,30 @@ export class UploadService {
       contentType,
       size: upload.size,
     }
+  }
+
+  /**
+   * Reads a completed upload of the current user without using it, for
+   * files that are processed and not kept (e.g. the units CSV). Call
+   * `discard` once the work is done.
+   */
+  async read(key: string, types: UploadType[]) {
+    const upload = await this.findCompleted(key, types)
+    const stored = await this.fileStorage.get(upload.storageKey!)
+    if (!stored) throw UploadError.NotExists()
+    return { upload, data: stored.data }
+  }
+
+  private async findCompleted(key: string, types: UploadType[]) {
+    const condominiumId = this.authService.requireCondominiumId()
+    const upload = await this.uploadRepository.findById(condominiumId, key)
+    const userId = this.authService.currentUser().id
+    if (!upload || upload.userId !== userId || upload.status === 'USED') {
+      throw UploadError.NotExists()
+    }
+    if (upload.status !== 'COMPLETED') throw UploadError.Incomplete()
+    if (!types.includes(upload.contentType!)) throw UploadError.InvalidType()
+    return upload
   }
 
   /** Removes an upload that will not be used, with its parts or file. */

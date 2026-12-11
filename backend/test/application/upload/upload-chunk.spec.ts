@@ -1,3 +1,4 @@
+import { CSV_TYPES, DOCUMENT_TYPES } from '@/base/models/upload'
 import { CancelUploadCommand } from '@/application/upload/cancel-upload.command'
 import { CancelUploadHandler } from '@/application/upload/cancel-upload.handler'
 import { GetUploadStatusQuery } from '@/application/upload/get-upload-status.query'
@@ -169,17 +170,33 @@ describe('uploads in parts (D-026)', () => {
     const key = done.key!
 
     await expect(
-      s.as(() => s.service.take(key), 'other-user'),
+      s.as(() => s.service.take(key, DOCUMENT_TYPES), 'other-user'),
     ).rejects.toMatchObject({ code: 'Upload.NotExists' })
-    const file = await s.as(() => s.service.take(key))
+    const file = await s.as(() => s.service.take(key, DOCUMENT_TYPES))
     expect(file).toMatchObject({
       fileName: 'acta.pdf',
       contentType: 'application/pdf',
       size: 1000,
     })
-    await expect(s.as(() => s.service.take(key))).rejects.toMatchObject({
+    await expect(s.as(() => s.service.take(key, DOCUMENT_TYPES))).rejects.toMatchObject({
       code: 'Upload.NotExists',
     })
+  })
+
+  it('keeps each kind of file for its use', async () => {
+    const s = setup()
+    const text = Buffer.from('tipo;numero;coeficiente\nCasa;1;100\n')
+    const done = await s.send(text, 0, MB, 'unidades.csv')
+    const key = done.key!
+
+    await expect(
+      s.as(() => s.service.take(key, DOCUMENT_TYPES)),
+    ).rejects.toMatchObject({ code: 'Upload.InvalidType' })
+    const read = await s.as(() => s.service.read(key, CSV_TYPES))
+    expect(read.data.toString()).toBe(text.toString())
+    await s.service.discard(read.upload)
+    expect(s.uploads.items.size).toBe(0)
+    expect(s.storage.files.size).toBe(0)
   })
 
   it('cancels an upload and removes its parts', async () => {

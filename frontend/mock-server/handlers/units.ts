@@ -22,7 +22,9 @@ import {
   requireContext,
   type RequestContext,
 } from "../access"
+import { parseCsv, toUnitRows } from "@/lib/csv"
 import { Errors } from "../errors"
+import { CSV_TYPES, readUpload } from "./uploads"
 import type { MockContext } from "../http"
 import { findOrInvite, invitationMessage } from "../invite"
 import {
@@ -532,6 +534,21 @@ export async function deactivate(ctx: MockContext): Promise<IdResult> {
   return { id: unit.id, message: "Unidad inactivada con éxito." }
 }
 
+function readCsvRows(data: Uint8Array): unknown[] {
+  const text = new TextDecoder().decode(data)
+  const file = toUnitRows(parseCsv(text))
+  if (file.missingColumns.length > 0) {
+    const missing = file.missingColumns.join(", ")
+    throw Errors.invalidImport([
+      {
+        property: "archivo",
+        message: `Faltan columnas obligatorias: ${missing}.`,
+      },
+    ])
+  }
+  return file.rows
+}
+
 function assertImportSize(rows: unknown) {
   if (!Array.isArray(rows) || rows.length === 0) {
     const message = "El archivo no contiene filas"
@@ -587,11 +604,19 @@ function parseImportRows(rows: unknown[]): UnitInput[] {
 // POST /units/import — all-or-nothing upsert by (tower, number).
 export async function importUnits(ctx: MockContext): Promise<UnitImportResult> {
   ctx.status = 200
-  const condominiumId = await scopedRequest(ctx, "/unidades/importar")
-  const { rows } = await ctx.body<{ rows?: unknown[] }>()
+  const context = await requireContext(ctx)
+  const condominiumId = scoped(context, "/unidades/importar")
+  const { uploadKey } = await ctx.body<{ uploadKey?: string }>()
+  if (!uploadKey) {
+    const message = "Adjunta el archivo CSV."
+    throw Errors.validation([{ property: "uploadKey", message }])
+  }
 
+  // The CSV comes through /uploads (FileUpload), as in the backend.
+  const file = await readUpload(context, uploadKey, CSV_TYPES)
+  const rows = readCsvRows(file.data)
   assertImportSize(rows)
-  const parsed = parseImportRows(rows!)
+  const parsed = parseImportRows(rows)
 
   // Final sum = active units not present in the file + every imported row.
   const existing = unitsOf(condominiumId)
@@ -629,6 +654,9 @@ export async function importUnits(ctx: MockContext): Promise<UnitImportResult> {
     })
     created++
   }
+
+  // The CSV is not kept; with errors it stays so the user can retry.
+  await file.release()
 
   const message =
     `Importación completada: ${created} unidades creadas y ` +

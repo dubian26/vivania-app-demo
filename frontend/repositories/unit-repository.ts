@@ -4,7 +4,6 @@ import type {
   RecalculateCoefficientsResult,
   UnitCreateModel,
   UnitImportResult,
-  UnitImportRow,
   UnitModel,
   UnitResidentCreateModel,
   UnitResidentEndModel,
@@ -65,10 +64,11 @@ class UnitRepository extends HttpClient {
     return this.getData<IdResult>(response)
   }
 
-  // All-or-nothing upsert by (tower, number).
-  async import(rows: UnitImportRow[]): Promise<UnitImportResult | undefined> {
+  // All-or-nothing upsert by (tower, number) from a CSV sent first with
+  // FileUpload; the server reads the file again.
+  async import(uploadKey: string): Promise<UnitImportResult | undefined> {
     const response = await this.http("POST", "/units/import", {
-      body: { rows },
+      body: { uploadKey },
     })
     return this.getData<UnitImportResult>(response)
   }

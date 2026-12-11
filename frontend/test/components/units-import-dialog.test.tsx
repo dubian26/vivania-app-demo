@@ -1,16 +1,43 @@
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { UnitsImportDialog } from "@/components/units/units-import-dialog"
 import { CustomError } from "@/lib/custom-error"
 import { UNITS_TEMPLATE_CSV } from "@/lib/csv"
 import { renderWithApp } from "./app-render"
 
 const mocks = vi.hoisted(() => ({ import: vi.fn() }))
+const uploads = vi.hoisted(() => ({
+  uploadChunk: vi.fn(),
+  getStatus: vi.fn(),
+  finalize: vi.fn(),
+  cancel: vi.fn(),
+}))
 
 vi.mock("@/repositories/unit-repository", () => ({
   createUnitRepo: () => mocks,
 }))
+vi.mock("@/repositories/upload-repository", () => ({
+  createUploadRepo: () => uploads,
+}))
+
+const UPLOAD_KEY = "11111111-1111-4111-8111-111111111111"
+
+beforeEach(() => {
+  mocks.import.mockReset()
+  uploads.getStatus.mockResolvedValue({ uploadedBytes: 0, complete: false })
+  uploads.cancel.mockResolvedValue({ id: UPLOAD_KEY, message: "" })
+  uploads.uploadChunk.mockImplementation(
+    async (chunk: { fileName: string; total: number }) => ({
+      fileName: chunk.fileName,
+      uploadedBytes: chunk.total,
+      total: chunk.total,
+      complete: true,
+      key: UPLOAD_KEY,
+      type: "",
+    })
+  )
+})
 
 const csvFile = (content: string, name = "unidades.csv") =>
   new File([content], name, { type: "text/csv" })
@@ -28,7 +55,8 @@ const renderDialog = () => {
   return { ...view, onOpenChange, onImported }
 }
 
-const fileInput = () => screen.getByLabelText(/archivo csv/i)
+const fileInput = () =>
+  document.querySelector<HTMLInputElement>("input[type=file]")!
 
 const normalizeSpaces = (text: string | null) =>
   (text ?? "").replace(/\s/g, " ")
@@ -57,6 +85,7 @@ describe("UnitsImportDialog", () => {
     await user.upload(fileInput(), csvFile("x", "unidades.xlsx"))
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/\.csv/)
+    expect(uploads.uploadChunk).not.toHaveBeenCalled()
     expect(
       screen.getByRole("button", { name: /importar\s+unidades/i })
     ).toBeDisabled()
@@ -89,8 +118,9 @@ describe("UnitsImportDialog", () => {
     )
 
     await waitFor(() => expect(onImported).toHaveBeenCalled())
-    const rows = mocks.import.mock.calls[0][0] as { number: string }[]
-    expect(rows.map((row) => row.number)).toEqual(["101", "102", "P-01"])
+    // The CSV went through FileUpload; the import sends only its key.
+    expect(uploads.uploadChunk).toHaveBeenCalledTimes(1)
+    expect(mocks.import).toHaveBeenCalledWith(UPLOAD_KEY)
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(showMessage).toHaveBeenCalledWith("3 unidades importadas.")
   })

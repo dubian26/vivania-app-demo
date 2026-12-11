@@ -437,6 +437,34 @@ describe('Asambleas (e2e)', () => {
       return id
     }
 
+    it('importa unidades desde un CSV subido por partes', async () => {
+      const token = await tokenFor(adminBeta.email, beta.id)
+      const header = 'tipo;torre;numero;area;coeficiente'
+      const csv = (line: string) => Buffer.from(`${header}\n${line}\n`)
+
+      const pdfKey = await upload(token, pdf, 'acta.pdf')
+      const notCsv = await send('post', token, '/units/import')
+        .send({ uploadKey: pdfKey })
+        .expect(422)
+      expect(notCsv.body.code).toBe('Upload.InvalidType')
+
+      const badKey = await upload(token, csv('Castillo;;X;;1'), 'u.csv')
+      const bad = await send('post', token, '/units/import')
+        .send({ uploadKey: badKey })
+        .expect(422)
+      expect(bad.body.code).toBe('Unit.InvalidImport')
+
+      const key = await upload(token, csv('Apartamento;;ASB-1;60;50'), 'u.csv')
+      const done = await send('post', token, '/units/import')
+        .send({ uploadKey: key })
+        .expect(200)
+      expect(done.body).toMatchObject({ created: 0, updated: 1 })
+      const again = await send('post', token, '/units/import')
+        .send({ uploadKey: key })
+        .expect(422)
+      expect(again.body.code).toBe('Upload.NotExists')
+    })
+
     it('sube, descarga y borra un documento previo', async () => {
       const token = await tokenFor(adminAlpha.email, alpha.id)
       const created = await send('post', token, '/assemblies')

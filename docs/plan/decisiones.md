@@ -397,6 +397,12 @@ Requisitos: F2-06, F2-09.
   carga completa devuelve una llave que el documento o el poder consumen
   una sola vez; el servidor valida orden, tamaño y tipo en cada parte.
   Así el modo demo en Vercel también acepta 10 MB.
+- Regla: todo cargue de archivos de Vivania usa `FileUpload`. El CSV de
+  unidades también: se sube por partes (CSV = nombre .csv y texto plano),
+  el navegador muestra la vista previa y la importación recibe la llave;
+  el servidor lee el archivo de nuevo y lo borra al importar. Cada uso
+  acepta solo sus tipos (documentos y poderes: PDF/JPG/PNG; unidades:
+  CSV).
 - Documentos de la asamblea: los adjunta y borra quien tiene `editar`
   mientras la asamblea no ha finalizado (máximo 20); los consulta quien
   tiene `acceso`. La convocatoria por correo lista sus títulos y remite a
