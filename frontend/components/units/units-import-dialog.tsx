@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog"
 
 import { Button } from "@/components/ui/button"
+import { FileDropzone } from "@/components/common/file-dropzone"
 import { useAppContext } from "@/contexts/app-context"
 import { CustomError } from "@/lib/custom-error"
 import { parseCsv, toUnitRows, UNITS_TEMPLATE_CSV } from "@/lib/csv"
@@ -22,7 +23,7 @@ import {
 } from "@/models/unit-model"
 import { createUnitRepo } from "@/repositories/unit-repository"
 import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react"
-import { useId, useState, type ChangeEvent } from "react"
+import { useState } from "react"
 import { cn } from "@/lib/utils"
 
 const MAX_ROWS = 2000
@@ -52,7 +53,6 @@ interface PanelProps {
 // Bulk load from a CSV saved from Excel. The server validates every row and
 // applies all-or-nothing, upserting by (tower, number).
 function ImportPanel({ onOpenChange, onImported }: PanelProps) {
-  const inputId = useId()
   const { showError, showMessage } = useAppContext()
   const [fileName, setFileName] = useState<string | null>(null)
   const [rows, setRows] = useState<UnitImportRow[]>([])
@@ -67,9 +67,7 @@ function ImportPanel({ onOpenChange, onImported }: PanelProps) {
   }
   const total = rows.reduce((sum, row) => sum + coefficientOf(row), 0)
 
-  const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ""
+  const handleFiles = async ([file]: File[]) => {
     setRows([])
     setServerErrors([])
     setProblem(null)
@@ -157,43 +155,26 @@ function ImportPanel({ onOpenChange, onImported }: PanelProps) {
         </DialogDescription>
       </DialogHeader>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <label
-          htmlFor={inputId}
-          className={cn(
-            "flex flex-1 cursor-pointer items-center gap-3 rounded-lg",
-            "border border-dashed border-primary/40 p-4",
-            "transition-colors",
-            "focus-within:ring-3 focus-within:ring-ring/30",
-            "hover:bg-primary/5"
+      <FileDropzone
+        accept={[".csv"]}
+        icon={FileSpreadsheet}
+        label="Haz clic para elegir o arrastra el archivo CSV aquí"
+        hint={`Separado por punto y coma o coma · máx. ${MAX_ROWS} filas`}
+        onFiles={handleFiles}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-sm text-muted-foreground">
+          {fileName ? (
+            <>
+              Archivo:{" "}
+              <span className="font-medium text-foreground">{fileName}</span>
+            </>
+          ) : (
+            "¿No tienes el archivo? Descarga la plantilla."
           )}
-        >
-          <FileSpreadsheet
-            className="size-8 shrink-0 text-primary"
-            aria-hidden="true"
-          />
-          <span className="grid min-w-0">
-            <span className="truncate text-sm font-medium">
-              {fileName ?? "Seleccionar archivo CSV"}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              Separado por punto y coma o coma · máx. {MAX_ROWS} filas
-            </span>
-          </span>
-          <input
-            id={inputId}
-            type="file"
-            accept=".csv,text/csv"
-            className="sr-only"
-            onChange={handleFile}
-          />
-        </label>
-        <Button
-          type="button"
-          variant="outline"
-          className="sm:self-center"
-          onClick={downloadTemplate}
-        >
+        </p>
+        <Button type="button" variant="outline" onClick={downloadTemplate}>
           <Download data-icon="inline-start" />
           Plantilla
         </Button>

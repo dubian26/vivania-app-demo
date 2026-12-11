@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select"
 
 import { Button } from "@/components/ui/button"
+import { FileDropzone } from "@/components/common/file-dropzone"
 import { useChunkedUpload } from "@/hooks/use-chunked-upload"
 import { cn } from "@/lib/utils"
 import {
@@ -28,17 +29,8 @@ import {
   Pause,
   Play,
   Trash2,
-  UploadCloud,
 } from "lucide-react"
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type DragEvent,
-  type KeyboardEvent,
-} from "react"
+import { useEffect, useState } from "react"
 
 const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"]
 
@@ -86,9 +78,6 @@ export function FileUpload({
     pauseUpload,
     updateFileType,
   } = useChunkedUpload({ onFileCompleted, onFileRemoved })
-  const inputRef = useRef<HTMLInputElement>(null)
-  const hintId = useId()
-  const [dragging, setDragging] = useState(false)
   const [rejected, setRejected] = useState<string[]>([])
   const full = files.length >= maxFiles
   const blocked = disabled || full
@@ -116,73 +105,16 @@ export function FileUpload({
     if (autoStart) ids.forEach((id) => void startUpload(id))
   }
 
-  const handleSelect = (event: ChangeEvent<HTMLInputElement>) => {
-    accept(Array.from(event.target.files ?? []))
-    event.target.value = ""
-  }
-
-  const handleDrop = (event: DragEvent) => {
-    event.preventDefault()
-    setDragging(false)
-    accept(Array.from(event.dataTransfer.files))
-  }
-
-  const handleKey = (event: KeyboardEvent) => {
-    if (event.key !== "Enter" && event.key !== " ") return
-    event.preventDefault()
-    inputRef.current?.click()
-  }
-
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       {!full && (
-        <div
-          role="button"
-          tabIndex={disabled ? -1 : 0}
-          aria-disabled={disabled}
-          aria-describedby={hintId}
-          onClick={() => !disabled && inputRef.current?.click()}
-          onKeyDown={handleKey}
-          onDragOver={(event) => {
-            event.preventDefault()
-            if (!disabled) setDragging(true)
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-          className={cn(
-            "group flex cursor-pointer flex-col items-center gap-2",
-            "rounded-xl border-2 border-dashed border-border p-6",
-            "text-center transition-colors outline-none",
-            "hover:border-primary focus-visible:border-primary",
-            "focus-visible:ring-3 focus-visible:ring-ring/30",
-            dragging && "border-primary bg-primary/5",
-            disabled && "pointer-events-none opacity-50"
-          )}
-        >
-          <input
-            ref={inputRef}
-            type="file"
-            className="hidden"
-            multiple={maxFiles > 1}
-            accept={acceptedExtensions.join(",")}
-            onChange={handleSelect}
-            disabled={disabled}
-          />
-          <span
-            className={cn(
-              "rounded-full bg-primary/10 p-2.5 text-primary",
-              "transition-transform group-hover:scale-110"
-            )}
-          >
-            <UploadCloud aria-hidden="true" className="size-6" />
-          </span>
-          <span className="text-sm font-medium">
-            Haz clic para elegir o arrastra el archivo aquí
-          </span>
-          <span id={hintId} className="text-xs text-muted-foreground">
-            {acceptedExtensions.join(", ")} · máximo {maxSizeMB} MB
-          </span>
-        </div>
+        <FileDropzone
+          accept={acceptedExtensions}
+          multiple={maxFiles > 1}
+          disabled={disabled}
+          hint={`${acceptedExtensions.join(", ")} · máximo ${maxSizeMB} MB`}
+          onFiles={accept}
+        />
       )}
 
       {rejected.length > 0 && (
