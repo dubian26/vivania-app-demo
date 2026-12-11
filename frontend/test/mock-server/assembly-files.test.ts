@@ -258,3 +258,13 @@ describe("Documentos y poderes en el modo demo", () => {
     expect(word.status).toBe(422)
   })
 })
+
+describe("Datos guardados antes de las cargas por partes", () => {
+  it("una copia sin la lista de cargas la recibe vacía", async () => {
+    const { exportDb, importDb } = await import("@/mock-server/store")
+    const old: Partial<ReturnType<typeof exportDb>> = { ...exportDb() }
+    delete old.uploads
+    importDb(old as ReturnType<typeof exportDb>)
+    expect(db().uploads).toEqual([])
+  })
+})

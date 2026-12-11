@@ -28,7 +28,7 @@ const renderDialog = () => {
   return { ...view, onOpenChange, onImported }
 }
 
-const fileInput = () => screen.getByLabelText(/seleccionar archivo csv/i)
+const fileInput = () => screen.getByLabelText(/archivo csv/i)
 
 const normalizeSpaces = (text: string | null) =>
   (text ?? "").replace(/\s/g, " ")
