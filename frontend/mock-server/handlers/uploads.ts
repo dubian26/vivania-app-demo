@@ -21,39 +21,21 @@ import { validate } from "../validate-fields"
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 const MAX_CHUNK_BYTES = 2 * 1024 * 1024
-const EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png", ".csv"]
+const EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"]
 const FILE_EXTENSIONS: Record<string, string> = {
   "application/pdf": "pdf",
   "image/jpeg": "jpg",
   "image/png": "png",
-  "text/csv": "csv",
 }
-
-/** What a document or a proxy may reference. */
-export const DOCUMENT_TYPES = ["application/pdf", "image/jpeg", "image/png"]
-/** What the units import reads. */
-export const CSV_TYPES = ["text/csv"]
-
-/** Plain text: no control bytes other than tab and line breaks. */
-const isText = (data: Uint8Array) =>
-  data
-    .subarray(0, 64 * 1024)
-    .every((b) => b >= 0x20 || b === 0x09 || b === 0x0a || b === 0x0d)
 
 const startsWith = (data: Uint8Array, bytes: number[]) =>
   bytes.every((byte, i) => data[i] === byte)
 
-/**
- * Real type from the first bytes, as the backend does. A CSV has no
- * signature: it must be named .csv and be plain text.
- */
-export function sniff(data: Uint8Array, fileName: string) {
+/** Real type from the first bytes, as the backend does. */
+export function sniff(data: Uint8Array) {
   if (startsWith(data, [0x25, 0x50, 0x44, 0x46])) return "application/pdf"
   if (startsWith(data, [0xff, 0xd8, 0xff])) return "image/jpeg"
   if (startsWith(data, [0x89, 0x50, 0x4e, 0x47])) return "image/png"
-  if (fileName.toLowerCase().endsWith(".csv") && isText(data)) {
-    return "text/csv"
-  }
   return null
 }
 
@@ -128,7 +110,7 @@ async function assemble(upload: MockUpload) {
     offset += chunk.length
   }
   if (data.length !== upload.size) throw Errors.uploadIncomplete()
-  const contentType = sniff(data, upload.fileName)
+  const contentType = sniff(data)
   if (!contentType) {
     await removeUpload(upload)
     throw Errors.uploadInvalidType()
@@ -145,7 +127,11 @@ async function assemble(upload: MockUpload) {
   })
 }
 
-function findCompleted(context: RequestContext, key: string, types: string[]) {
+/**
+ * Takes a completed upload of the user and marks it used (documents and
+ * proxies), as the backend UploadService.take does.
+ */
+export function takeUpload(context: RequestContext, key: string) {
   const upload = db().uploads.find(
     (u) => u.id === key && u.condominiumId === context.condominiumId
   )
@@ -154,20 +140,6 @@ function findCompleted(context: RequestContext, key: string, types: string[]) {
   }
   if (upload.status === "USED") throw Errors.uploadNotExists()
   if (upload.status !== "COMPLETED") throw Errors.uploadIncomplete()
-  if (!types.includes(upload.contentType!)) throw Errors.uploadInvalidType()
-  return upload
-}
-
-/**
- * Takes a completed upload of the user and marks it used (documents and
- * proxies), as the backend UploadService.take does.
- */
-export function takeUpload(
-  context: RequestContext,
-  key: string,
-  types = DOCUMENT_TYPES
-) {
-  const upload = findCompleted(context, key, types)
   upload.status = "USED"
   const contentType = upload.contentType!
   return {
@@ -178,21 +150,10 @@ export function takeUpload(
   }
 }
 
-/**
- * Reads a completed upload without using it (the units CSV); `release`
- * removes it once the work is done, as UploadService.read and discard.
- */
-export async function readUpload(
-  context: RequestContext,
-  key: string,
-  types: string[]
-) {
-  const upload = findCompleted(context, key, types)
-  const file = await getFile(upload.storageKey!)
-  if (!file) throw Errors.uploadNotExists()
-  return { data: file.data, release: () => removeUpload(upload) }
-}
+// ---------------------------------------------------------------------------
+// Endpoints
 
+// POST /uploads (multipart: fileName, start, total, type, file)
 export async function chunk(ctx: MockContext): Promise<UploadChunkResult> {
   const { condominiumId, userId } = await scope(ctx)
   const form = await ctx.request.formData()
@@ -240,7 +201,7 @@ export async function chunk(ctx: MockContext): Promise<UploadChunkResult> {
   if (start > upload.receivedBytes) {
     throw Errors.uploadOutOfOrder(upload.receivedBytes)
   }
-  if (start === 0 && !sniff(data, fileName)) throw Errors.uploadInvalidType()
+  if (start === 0 && !sniff(data)) throw Errors.uploadInvalidType()
 
   await putFile(partKey(upload, start), {
     data,

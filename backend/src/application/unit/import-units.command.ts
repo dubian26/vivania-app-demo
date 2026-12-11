@@ -11,9 +11,8 @@ export interface ImportUnitRow {
   coefficient: number | string
 }
 
-/** The CSV goes first through /uploads (FileUpload). */
 export interface ImportUnitsDTO {
-  uploadKey: string
+  rows: ImportUnitRow[]
 }
 
 export interface ImportUnitsResult {

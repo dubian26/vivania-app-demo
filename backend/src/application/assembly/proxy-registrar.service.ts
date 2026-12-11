@@ -1,4 +1,3 @@
-import { DOCUMENT_TYPES } from '@/base/models/upload'
 import { UploadService } from '@/application/upload/upload.service'
 import { IdResult } from '@/base/models/id-result'
 import { Injectable } from '@/base/util/injectable'
@@ -62,7 +61,7 @@ export class ProxyRegistrar {
 
     let file: ProxyFile | null = null
     if (input.uploadKey) {
-      const uploaded = await this.uploadService.take(input.uploadKey, DOCUMENT_TYPES)
+      const uploaded = await this.uploadService.take(input.uploadKey)
       file = {
         key: uploaded.storageKey,
         name: uploaded.fileName,

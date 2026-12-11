@@ -259,32 +259,6 @@ describe("Documentos y poderes en el modo demo", () => {
   })
 })
 
-describe("Importación de unidades desde un CSV subido", () => {
-  it("lee el archivo de /uploads y lo descarta al terminar", async () => {
-    const jose = await login(JOSE)
-    const unit = db().units.find(
-      (u) => u.condominiumId === CONDO_ALMENDROS_ID && u.active
-    )!
-    const coefficient = String(unit.coefficient).replace(".", ",")
-    const csv = new TextEncoder().encode(
-      "tipo;torre;numero;area;coeficiente\n" +
-        `Apartamento;${unit.tower};${unit.number};;${coefficient}\n`
-    )
-
-    const pdf = await upload(jose, PDF, "acta.pdf")
-    const notCsv = await call(jose, "POST", "/units/import", {
-      uploadKey: pdf.body.key,
-    })
-    expect(notCsv.body.code).toBe("Upload.InvalidType")
-
-    const sent = await upload(jose, csv, "unidades.csv")
-    const uploadKey = sent.body.key as string
-    const done = await call(jose, "POST", "/units/import", { uploadKey })
-    expect(done.body).toMatchObject({ created: 0, updated: 1 })
-    expect(db().uploads.some((u) => u.id === uploadKey)).toBe(false)
-  })
-})
-
 describe("Datos guardados antes de las cargas por partes", () => {
   it("una copia sin la lista de cargas la recibe vacía", async () => {
     const { exportDb, importDb } = await import("@/mock-server/store")

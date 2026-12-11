@@ -11,11 +11,9 @@ import { RecalculateCoefficientsHandler } from '@/application/unit/recalculate-c
 import { SearchUnitsHandler } from '@/application/unit/search-units.handler'
 import { UpdateUnitHandler } from '@/application/unit/update-unit.handler'
 import { Module } from '@nestjs/common'
-import { UploadModule } from '../upload/upload.module'
 import { UnitController } from './unit.controller'
 
 @Module({
-  imports: [UploadModule],
   controllers: [UnitController],
   providers: [
     SearchUnitsHandler,

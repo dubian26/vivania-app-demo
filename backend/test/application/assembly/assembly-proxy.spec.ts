@@ -1,4 +1,3 @@
-import { DOCUMENT_TYPES } from '@/base/models/upload'
 import { GrantProxyCommand } from '@/application/assembly/grant-proxy.command'
 import { GrantProxyHandler } from '@/application/assembly/grant-proxy.handler'
 import { ProxyRegistrar } from '@/application/assembly/proxy-registrar.service'
@@ -192,7 +191,7 @@ describe('proxies (F2-08)', () => {
       ),
     )
 
-    expect(s.take).toHaveBeenCalledWith(uploadKey, DOCUMENT_TYPES)
+    expect(s.take).toHaveBeenCalledWith(uploadKey)
     expect(s.proxies.items[0].file).toEqual({
       key: 'condominiums/condo-1/uploads/u-1/file',
       name: 'poder firmado.pdf',

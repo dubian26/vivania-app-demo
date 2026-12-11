@@ -10,9 +10,7 @@ import {
 } from "@/components/ui/dialog"
 
 import { Button } from "@/components/ui/button"
-import { FileUpload } from "@/components/common/file-upload"
-import { useUploadedFile } from "@/hooks/use-uploaded-file"
-import type { UploadFileModel } from "@/models/upload-model"
+import { FileDropzone } from "@/components/common/file-dropzone"
 import { useAppContext } from "@/contexts/app-context"
 import { CustomError } from "@/lib/custom-error"
 import { parseCsv, toUnitRows, UNITS_TEMPLATE_CSV } from "@/lib/csv"
@@ -24,8 +22,8 @@ import {
   type UnitType,
 } from "@/models/unit-model"
 import { createUnitRepo } from "@/repositories/unit-repository"
-import { Download, Loader2, Upload } from "lucide-react"
-import { useRef, useState } from "react"
+import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react"
+import { useState } from "react"
 import { cn } from "@/lib/utils"
 
 const MAX_ROWS = 2000
@@ -56,8 +54,7 @@ interface PanelProps {
 // applies all-or-nothing, upserting by (tower, number).
 function ImportPanel({ onOpenChange, onImported }: PanelProps) {
   const { showError, showMessage } = useAppContext()
-  const upload = useUploadedFile()
-  const previewed = useRef<File | null>(null)
+  const [fileName, setFileName] = useState<string | null>(null)
   const [rows, setRows] = useState<UnitImportRow[]>([])
   const [problem, setProblem] = useState<string | null>(null)
   const [serverErrors, setServerErrors] = useState<ErrorDetail[]>([])
@@ -70,15 +67,19 @@ function ImportPanel({ onOpenChange, onImported }: PanelProps) {
   }
   const total = rows.reduce((sum, row) => sum + coefficientOf(row), 0)
 
-  // The browser reads the chosen CSV for the preview while FileUpload
-  // sends it; the server reads the uploaded copy again on import.
-  const preview = async (file: File | null) => {
-    if (file === previewed.current) return
-    previewed.current = file
+  const handleFiles = async ([file]: File[]) => {
     setRows([])
     setServerErrors([])
     setProblem(null)
     if (!file) return
+
+    setFileName(file.name)
+    if (!/\.(csv|txt)$/i.test(file.name)) {
+      setProblem(
+        "El archivo debe ser .csv. En Excel usa Archivo › Guardar como › CSV."
+      )
+      return
+    }
 
     const parsed = toUnitRows(parseCsv(await file.text()))
     if (parsed.missingColumns.length > 0) {
@@ -98,24 +99,14 @@ function ImportPanel({ onOpenChange, onImported }: PanelProps) {
     setRows(parsed.rows)
   }
 
-  const handleFilesChange = (files: UploadFileModel[]) => {
-    upload.bind.onFilesChange?.(files)
-    void preview(files[0]?.file ?? null)
-  }
-
-  const canImport =
-    rows.length > 0 && !problem && upload.key !== null && !upload.uploading
-
   const handleImport = async () => {
-    if (!canImport || importing) return
+    if (rows.length === 0 || importing) return
     setImporting(true)
     setServerErrors([])
     try {
       const unitRepo = createUnitRepo()
-      const result = await unitRepo.import(upload.key!)
+      const result = await unitRepo.import(rows)
       if (!result) return
-      // The server already discarded the CSV.
-      upload.markUsed()
       showMessage(result.message)
       onOpenChange(false)
       onImported()
@@ -164,16 +155,24 @@ function ImportPanel({ onOpenChange, onImported }: PanelProps) {
         </DialogDescription>
       </DialogHeader>
 
-      <FileUpload
-        {...upload.bind}
-        acceptedExtensions={[".csv"]}
-        disabled={importing}
-        onFilesChange={handleFilesChange}
+      <FileDropzone
+        accept={[".csv"]}
+        icon={FileSpreadsheet}
+        label="Haz clic para elegir o arrastra el archivo CSV aquí"
+        hint={`Separado por punto y coma o coma · máx. ${MAX_ROWS} filas`}
+        onFiles={handleFiles}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 truncate text-sm text-muted-foreground">
-          Separado por punto y coma o coma · máx. {MAX_ROWS} filas
+          {fileName ? (
+            <>
+              Archivo:{" "}
+              <span className="font-medium text-foreground">{fileName}</span>
+            </>
+          ) : (
+            "¿No tienes el archivo? Descarga la plantilla."
+          )}
         </p>
         <Button type="button" variant="outline" onClick={downloadTemplate}>
           <Download data-icon="inline-start" />
@@ -294,7 +293,7 @@ function ImportPanel({ onOpenChange, onImported }: PanelProps) {
         <Button
           type="button"
           onClick={handleImport}
-          disabled={!canImport || importing}
+          disabled={rows.length === 0 || importing}
         >
           {importing ? (
             <Loader2 className="animate-spin" data-icon="inline-start" />

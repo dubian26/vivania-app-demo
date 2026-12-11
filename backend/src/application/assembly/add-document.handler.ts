@@ -1,4 +1,3 @@
-import { DOCUMENT_TYPES } from '@/base/models/upload'
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
@@ -44,7 +43,7 @@ export class AddDocumentHandler
       throw AssemblyError.TooManyDocuments(MAX_ASSEMBLY_DOCUMENTS)
     }
 
-    const file = await this.uploadService.take(input.uploadKey, DOCUMENT_TYPES)
+    const file = await this.uploadService.take(input.uploadKey)
     const id = randomUUID()
     await this.documentRepository.insert({
       id,

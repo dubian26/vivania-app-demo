@@ -13,14 +13,7 @@ import type {
   ImportUnitsCommand,
   ImportUnitsResult,
 } from './import-units.command'
-import {
-  importRowsSchema,
-  importUnitRowSchema,
-  importUnitsSchema,
-} from './import-units.schema'
-import { parseCsv, toUnitRows } from './units-csv'
-import { UploadService } from '@/application/upload/upload.service'
-import { CSV_TYPES } from '@/base/models/upload'
+import { importUnitRowSchema, importUnitsSchema } from './import-units.schema'
 import { COEFFICIENT_TOLERANCE } from './unit.schema'
 
 type ParsedRow = z.infer<typeof importUnitRowSchema>
@@ -44,7 +37,6 @@ export class ImportUnitsHandler
     private readonly authService: AuthService,
     private readonly unitRepository: UnitRepository,
     private readonly txManager: TxManager,
-    private readonly uploadService: UploadService,
   ) { }
 
   async handle(request: ImportUnitsCommand): Promise<ImportUnitsResult> {
@@ -52,15 +44,8 @@ export class ImportUnitsHandler
     // condominium.
     const condominiumId = this.authService.requireCondominiumId()
     this.authService.authorizedTo('/unidades/importar')
-    const { uploadKey } = this.validator.parse(
-      importUnitsSchema,
-      request.input,
-    )
-    const { upload, data } = await this.uploadService.read(
-      uploadKey,
-      CSV_TYPES,
-    )
-    const rows = this.readRows(data)
+    const { rows } = this.validator.parse(importUnitsSchema, request.input)
+
     const parsed = this.parseRows(rows)
 
     const existing = await this.unitRepository.listAll(condominiumId)
@@ -108,9 +93,6 @@ export class ImportUnitsHandler
       }
     })
 
-    // The CSV is not kept; with errors it stays so the user can retry.
-    await this.uploadService.discard(upload)
-
     return {
       created,
       updated,
@@ -119,21 +101,6 @@ export class ImportUnitsHandler
         `Importación completada: ${created} unidades creadas y ` +
         `${updated} actualizadas.`,
     }
-  }
-
-  private readRows(data: Buffer): unknown[] {
-    const file = toUnitRows(parseCsv(data.toString('utf8')))
-    if (file.missingColumns.length > 0) {
-      throw UnitError.InvalidImport([
-        {
-          property: 'archivo',
-          message:
-            'Faltan columnas obligatorias: ' +
-            `${file.missingColumns.join(', ')}.`,
-        },
-      ])
-    }
-    return this.validator.parse(importRowsSchema, { rows: file.rows }).rows
   }
 
   private parseRows(rows: unknown[]): ParsedRow[] {
