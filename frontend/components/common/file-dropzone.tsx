@@ -12,6 +12,20 @@ import {
   type ReactNode,
 } from "react"
 
+const MIME_TYPES: Record<string, string> = {
+  ".csv": "text/csv",
+  ".pdf": "application/pdf",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+}
+
+/** Extensions plus their MIME types: some phones match only one of them. */
+const acceptList = (extensions: string[]) => {
+  const mimes = extensions.map((ext) => MIME_TYPES[ext]).filter(Boolean)
+  return [...new Set([...extensions, ...mimes])].join(",")
+}
+
 export interface FileDropzoneProps {
   /** Extensions with dot, for the input `accept`. */
   accept: string[]
@@ -42,6 +56,7 @@ export function FileDropzone({
   className,
 }: FileDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const inputId = useId()
   const hintId = useId()
   const [dragging, setDragging] = useState(false)
 
@@ -66,12 +81,14 @@ export function FileDropzone({
   }
 
   return (
-    <div
+    // A <label> opens the picker natively: Safari on iPhone may ignore a
+    // click() sent by script to a hidden input.
+    <label
+      htmlFor={inputId}
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled}
       aria-describedby={hintId}
-      onClick={() => !disabled && inputRef.current?.click()}
       onKeyDown={handleKey}
       onDragOver={(event) => {
         event.preventDefault()
@@ -92,11 +109,13 @@ export function FileDropzone({
     >
       <input
         ref={inputRef}
+        id={inputId}
         type="file"
-        className="hidden"
-        aria-label={typeof label === "string" ? label : undefined}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
         multiple={multiple}
-        accept={accept.join(",")}
+        accept={acceptList(accept)}
         onChange={handleSelect}
         disabled={disabled}
       />
@@ -112,6 +131,6 @@ export function FileDropzone({
       <span id={hintId} className="text-xs text-muted-foreground">
         {hint}
       </span>
-    </div>
+    </label>
   )
 }
