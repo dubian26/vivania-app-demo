@@ -5,6 +5,7 @@ import { IdResult } from '@/base/models/id-result'
 import { AuthService } from '@/base/util/auth-service'
 import { uuidCheck } from '@/base/util/zod-custom-schemas'
 import { Injectable } from '@/base/util/injectable'
+import { AssemblyDocumentRepository } from '@/domain/assembly/assembly-document-repository'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { canTransition } from '@/domain/assembly/assembly'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
@@ -41,6 +42,7 @@ export class ConveneAssemblyHandler
     private readonly agendaRepository: AgendaRepository,
     private readonly rollRepository: AssemblyRollRepository,
     private readonly convocationService: ConvocationService,
+    private readonly documentRepository: AssemblyDocumentRepository,
   ) { }
 
   async handle(request: ConveneAssemblyCommand): Promise<IdResult> {
@@ -95,10 +97,12 @@ export class ConveneAssemblyHandler
     // it stays as FAILED and can be sent again.
     const recipients = rollRecipients(roll)
     const agenda = await this.agendaRepository.listByAssembly(assembly.id)
+    const documents = await this.documentRepository.listByAssembly(assembly.id)
     const notices = await this.convocationService.send({
       condominiumName: condominium.name,
       assembly,
       agenda,
+      documents: documents.map((document) => document.title),
       recipients,
     })
     await this.rollRepository.saveNotices(notices)

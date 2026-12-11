@@ -1,0 +1,15 @@
+/** F2-07: document sent with the notice (D-026). */
+export interface AssemblyDocument {
+  id: string
+  assemblyId: string
+  title: string
+  fileName: string
+  contentType: string
+  size: number
+  storageKey: string
+  uploadedBy: string
+  createdAt: Date
+}
+
+/** Enough for any assembly; keeps the screen usable. */
+export const MAX_ASSEMBLY_DOCUMENTS = 20

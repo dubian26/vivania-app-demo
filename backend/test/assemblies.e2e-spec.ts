@@ -1,4 +1,7 @@
 import { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Pool } from 'pg'
 import request from 'supertest'
 
@@ -77,7 +80,10 @@ describe('Asambleas (e2e)', () => {
     location: 'Salón comunal',
   }
 
+  const storageDir = mkdtempSync(join(tmpdir(), 'vivania-e2e-'))
+
   beforeAll(async () => {
+    process.env.FILE_STORAGE_DIR = storageDir
     pool = createPool()
     fixtures = new Fixtures(pool)
     alpha = await fixtures.condominium('ASA', 2)
@@ -99,6 +105,7 @@ describe('Asambleas (e2e)', () => {
     await app?.close()
     await fixtures?.cleanup()
     await pool?.end()
+    rmSync(storageDir, { recursive: true, force: true })
   })
 
   it('crea, edita y convoca una asamblea', async () => {
@@ -382,6 +389,193 @@ describe('Asambleas (e2e)', () => {
 
       const response = await send('post', token, `/assemblies/${id}/convene`)
       expectError(response, 'Assembly.NoticeTooShort')
+    })
+  })
+
+  describe('documentos y poderes (F2-07, F2-08)', () => {
+    // 2.5 MB: three parts of 1 MB, as the FileUpload component sends it.
+    const pdf = Buffer.alloc(Math.round(2.5 * 1024 * 1024), 7)
+    Buffer.from('%PDF-1.7\n').copy(pdf)
+    const CHUNK = 1024 * 1024
+
+    interface ChunkBody {
+      uploadedBytes: number
+      complete: boolean
+      key: string | null
+    }
+
+    /** Uploads a file in parts and returns its key. */
+    async function upload(token: string, file: Buffer, fileName: string) {
+      let body: ChunkBody | null = null
+      for (let start = 0; start < file.length; start += CHUNK) {
+        const response = await send('post', token, '/uploads')
+          .field('fileName', fileName)
+          .field('start', String(start))
+          .field('total', String(file.length))
+          .field('type', 'default')
+          .attach('file', file.subarray(start, start + CHUNK), fileName)
+          .expect(200)
+        body = response.body as ChunkBody
+      }
+      expect(body?.complete).toBe(true)
+      return body!.key!
+    }
+
+    interface ProxiesBody {
+      open: boolean
+      maxProxiesPerPerson: number
+      availableGrantors: { userId: string }[]
+      proxies: { id: string; status: string; origin: string }[]
+    }
+
+    async function convened(token: string) {
+      const created = await send('post', token, '/assemblies')
+        .send(payload)
+        .expect(201)
+      const id = (created.body as { id: string }).id
+      await send('post', token, `/assemblies/${id}/convene`).expect(200)
+      return id
+    }
+
+    it('sube, descarga y borra un documento previo', async () => {
+      const token = await tokenFor(adminAlpha.email, alpha.id)
+      const created = await send('post', token, '/assemblies')
+        .send(payload)
+        .expect(201)
+      const id = (created.body as { id: string }).id
+      const url = `/assemblies/${id}/documents`
+
+      const uploadKey = await upload(token, pdf, 'estados.pdf')
+      const uploaded = await send('post', token, url)
+        .send({ title: 'Estados financieros 2026', uploadKey })
+        .expect(201)
+      const docId = (uploaded.body as { id: string }).id
+
+      // The key is used once; a disguised file is rejected by its content.
+      const again = await send('post', token, url)
+        .send({ title: 'Otra vez', uploadKey })
+      expectError(again, 'Upload.NotExists')
+      const exe = Buffer.from('MZ\x90\x00 not a pdf at all')
+      const fake = await send('post', token, '/uploads')
+        .field('fileName', 'virus.pdf')
+        .field('start', '0')
+        .field('total', String(exe.length))
+        .attach('file', exe, 'v.pdf')
+      expectError(fake, 'Upload.InvalidType')
+
+      const list = await send('get', token, url).expect(200)
+      expect(list.body).toEqual([
+        expect.objectContaining({
+          title: 'Estados financieros 2026',
+          fileName: 'estados.pdf',
+          contentType: 'application/pdf',
+        }),
+      ])
+      expect(JSON.stringify(list.body)).not.toContain('condominiums/')
+
+      // The moderator reads the documents but cannot change them.
+      const tokenModerator = await tokenFor(moderator.email, alpha.id)
+      const file = await send('get', tokenModerator, `${url}/${docId}/file`)
+        .buffer(true)
+        .expect(200)
+      expect(file.headers['content-type']).toBe('application/pdf')
+      expect(Buffer.compare(file.body as Buffer, pdf)).toBe(0)
+      expectError(
+        await send('delete', tokenModerator, `${url}/${docId}`),
+        'Auth.NoAutorizado',
+      )
+
+      // Another condominium does not see it.
+      const tokenBeta = await tokenFor(adminBeta.email, beta.id)
+      expectError(
+        await send('get', tokenBeta, `${url}/${docId}/file`),
+        'Assembly.NotExists',
+      )
+
+      await send('delete', token, `${url}/${docId}`).expect(200)
+      const empty = await send('get', token, url).expect(200)
+      expect(empty.body).toEqual([])
+    })
+
+    it('registra, revisa y limita los poderes', async () => {
+      await fixtures.owner(owner.id, alpha.units[0].id)
+      const second = await fixtures.user('asm-owner-2')
+      await fixtures.membership(second.id, alpha.id, ROLE_OWNER)
+      await fixtures.owner(second.id, alpha.units[1].id)
+      const token = await tokenFor(adminAlpha.email, alpha.id)
+      const id = await convened(token)
+      const url = `/assemblies/${id}/proxies`
+      const holder = {
+        holderName: 'Marta Ruiz',
+        holderDocument: '52123456',
+        holderEmail: 'marta.e2e@example.com',
+      }
+
+      // The owner grants their own proxy from the app.
+      const tokenOwner = await tokenFor(owner.email, alpha.id)
+      await send('post', tokenOwner, `${url}/mine`).send(holder).expect(201)
+      const again = await send('post', tokenOwner, `${url}/mine`).send({
+        holderName: 'Otra Persona',
+        holderDocument: '1234567',
+        holderEmail: 'otra.e2e@example.com',
+      })
+      expectError(again, 'Proxy.AlreadyGranted')
+
+      // The administration registers a signed proxy for the other owner.
+      const uploadKey = await upload(token, pdf, 'poder.pdf')
+      await send('post', token, url)
+        .send({ grantorUserId: second.id, ...holder, uploadKey })
+        .expect(201)
+
+      const list = await send('get', token, url).expect(200)
+      const body = list.body as ProxiesBody
+      expect(body.open).toBe(true)
+      expect(body.availableGrantors).toHaveLength(0)
+      expect(body.proxies.map((p) => p.origin).sort()).toEqual([
+        'ADMIN',
+        'OWNER',
+      ])
+
+      const [adminProxy, ownerProxy] = [
+        body.proxies.find((p) => p.origin === 'ADMIN')!,
+        body.proxies.find((p) => p.origin === 'OWNER')!,
+      ]
+      const file = await send('get', token, `${url}/${adminProxy.id}/file`)
+        .buffer(true)
+        .expect(200)
+      expect(Buffer.compare(file.body as Buffer, pdf)).toBe(0)
+
+      // The rules allow one proxy per holder: the second approval fails.
+      await pool.query(
+        'UPDATE "Condominiums" SET "max_proxies_per_person" = 1 WHERE "id" = $1',
+        [alpha.id],
+      )
+      const review = (proxyId: string, decision: string) =>
+        send('put', token, `${url}/${proxyId}/review`).send({ decision })
+      await review(ownerProxy.id, 'APPROVE').expect(200)
+      expectError(await review(adminProxy.id, 'APPROVE'), 'Proxy.LimitReached')
+      await send('put', token, `${url}/${adminProxy.id}/review`)
+        .send({ decision: 'REJECT', reason: 'Excede el límite' })
+        .expect(200)
+
+      // The owner cannot review, and can revoke their own proxy.
+      expectError(await review(adminProxy.id, 'APPROVE'), 'Proxy.NotPending')
+      expectError(
+        await send('put', tokenOwner, `${url}/${ownerProxy.id}/review`).send({
+          decision: 'REJECT',
+        }),
+        'Auth.NoAutorizado',
+      )
+      await send('delete', tokenOwner, `${url}/mine`).expect(200)
+      const final = await send('get', token, url).expect(200)
+      const statuses = (final.body as ProxiesBody).proxies
+        .map((p) => `${p.origin}:${p.status}`)
+        .sort()
+      expect(statuses).toEqual(['ADMIN:REJECTED', 'OWNER:REVOKED'])
+      await pool.query(
+        'UPDATE "Condominiums" SET "max_proxies_per_person" = NULL WHERE "id" = $1',
+        [alpha.id],
+      )
     })
   })
 })

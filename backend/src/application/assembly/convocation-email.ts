@@ -25,6 +25,16 @@ const formatTime = (instant: Date) =>
     minute: '2-digit',
   }).format(instant)
 
+/** F2-07: titles of the documents, read in Vivania. */
+const documentsHtml = (documents: string[]) => {
+  if (documents.length === 0) return ''
+  const items = documents.map((title) => `<li>${escapeHtml(title)}</li>`)
+  return (
+    '<p><b>Documentos de la asamblea</b> (consúltalos en Vivania)</p>' +
+    `<ul>${items.join('')}</ul>`
+  )
+}
+
 export interface ConvocationEmail {
   subject: string
   html: string
@@ -36,6 +46,7 @@ export function convocationEmail(
   assembly: Assembly,
   agenda: AgendaItem[],
   ownerName: string,
+  documents: string[] = [],
 ): ConvocationEmail {
   const kind = TYPE_NAMES[assembly.type]
   const name = escapeHtml(condominiumName)
@@ -60,6 +71,7 @@ export function convocationEmail(
     `<li><b>Lugar:</b> ${escapeHtml(assembly.location)}</li>` +
     '</ul>' +
     agendaHtml +
+    documentsHtml(documents) +
     '<p>Si no puedes asistir, puedes otorgar un poder a otra persona.</p>' +
     '<p>Este correo es la constancia de la convocatoria (Ley 675 de ' +
     '2001, art. 39).</p>'

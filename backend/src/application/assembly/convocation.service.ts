@@ -17,6 +17,8 @@ export interface ConvocationInput {
   assembly: Assembly
   agenda: AgendaItem[]
   recipients: RollOwner[]
+  /** F2-07: titles of the documents of the assembly. */
+  documents?: string[]
   /** Earlier notices of these owners (resend keeps their id). */
   previous?: Map<string, AssemblyNotice>
 }
@@ -47,6 +49,7 @@ export class ConvocationService {
       input.assembly,
       input.agenda,
       owner.fullName,
+      input.documents,
     )
     const receipt = await this.emailService
       .send(owner.email, subject, html)

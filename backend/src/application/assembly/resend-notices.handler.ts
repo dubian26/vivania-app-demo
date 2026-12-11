@@ -4,6 +4,7 @@ import { IdResult } from '@/base/models/id-result'
 import { AuthService } from '@/base/util/auth-service'
 import { Injectable } from '@/base/util/injectable'
 import { uuidCheck } from '@/base/util/zod-custom-schemas'
+import { AssemblyDocumentRepository } from '@/domain/assembly/assembly-document-repository'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
@@ -25,6 +26,7 @@ export class ResendNoticesHandler
     private readonly agendaRepository: AgendaRepository,
     private readonly rollRepository: AssemblyRollRepository,
     private readonly convocationService: ConvocationService,
+    private readonly documentRepository: AssemblyDocumentRepository,
   ) { }
 
   async handle(request: ResendNoticesCommand): Promise<IdResult> {
@@ -50,10 +52,12 @@ export class ResendNoticesHandler
     )
     if (!condominium) throw CondominiumError.NotExists()
     const agenda = await this.agendaRepository.listByAssembly(assembly.id)
+    const documents = await this.documentRepository.listByAssembly(assembly.id)
     const resent = await this.convocationService.send({
       condominiumName: condominium.name,
       assembly,
       agenda,
+      documents: documents.map((document) => document.title),
       recipients: failed.map(({ userId, fullName, email }) => ({
         userId,
         fullName,

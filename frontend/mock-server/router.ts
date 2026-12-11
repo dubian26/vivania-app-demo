@@ -1,11 +1,13 @@
 import * as agenda from "./handlers/agenda"
 import * as assemblies from "./handlers/assemblies"
+import * as files from "./handlers/assembly-files"
 import * as convocation from "./handlers/convocation"
 import * as auth from "./handlers/auth"
 import * as condominiums from "./handlers/condominiums"
 import * as permissions from "./handlers/permissions"
 import * as roles from "./handlers/roles"
 import * as units from "./handlers/units"
+import * as uploads from "./handlers/uploads"
 import * as users from "./handlers/users"
 import { Errors, MockError } from "./errors"
 import { parseCookies, type MockContext } from "./http"
@@ -111,6 +113,25 @@ define("PUT", "/assemblies/:id/agenda/order", agenda.reorder)
 define("POST", "/assemblies/:id/agenda/usual-items", agenda.addUsualItems)
 define("PUT", "/assemblies/:id/agenda/:itemId", agenda.update)
 define("DELETE", "/assemblies/:id/agenda/:itemId", agenda.remove)
+define("POST", "/uploads", uploads.chunk)
+define("GET", "/uploads/status", uploads.status)
+define("POST", "/uploads/finalize", uploads.finalize)
+define("DELETE", "/uploads", uploads.cancel)
+
+define("GET", "/assemblies/:id/documents", files.listDocuments)
+define("POST", "/assemblies/:id/documents", files.addDocument)
+define("GET", "/assemblies/:id/documents/:docId/file", files.downloadDocument)
+define("DELETE", "/assemblies/:id/documents/:docId", files.deleteDocument)
+define("GET", "/assemblies/:id/proxies", files.listProxies)
+define("POST", "/assemblies/:id/proxies", files.registerProxy)
+define("POST", "/assemblies/:id/proxies/mine", files.grantProxy)
+define("DELETE", "/assemblies/:id/proxies/mine", files.revokeProxy)
+define("PUT", "/assemblies/:id/proxies/:proxyId/review", files.reviewProxy)
+define(
+  "GET",
+  "/assemblies/:id/proxies/:proxyId/file",
+  files.downloadProxyFile
+)
 
 const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS ?? 250)
 
@@ -206,8 +227,11 @@ async function handleRoute(
     }
 
     const result = await route.handler(ctx)
+    // A file download answers with its own Response.
     const response =
-      result === null || result === undefined
+      result instanceof Response
+        ? result
+        : result === null || result === undefined
         ? new Response(null, { status: 204 })
         : Response.json(result, {
             status: ctx.status ?? (method === "POST" ? 201 : 200),

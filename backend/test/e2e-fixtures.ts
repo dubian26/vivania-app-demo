@@ -1,5 +1,6 @@
 import { AppModule } from '@/infrastructure/api/app.module'
 import cookie from '@fastify/cookie'
+import multipart from '@fastify/multipart'
 import { Test } from '@nestjs/testing'
 import bcrypt from 'bcryptjs'
 import { randomUUID } from 'node:crypto'
@@ -35,6 +36,7 @@ export async function createApp(): Promise<NestFastifyApplication> {
     new FastifyAdapter(),
   )
   await app.register(cookie as never)
+  await app.register(multipart as never)
   await app.init()
   await app.getHttpAdapter().getInstance().ready()
   return app

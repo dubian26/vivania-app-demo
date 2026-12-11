@@ -7,6 +7,12 @@ import type {
 
 import type { AgendaItemSaveModel, AgendaModel } from "@/models/agenda-model"
 import type { NoticesModel, RollModel } from "@/models/convocation-model"
+import type {
+  AssemblyDocumentModel,
+  ProxiesModel,
+  ProxyDecision,
+  ProxyHolderInput,
+} from "@/models/assembly-files-model"
 import { HttpClient, type HttpClientOptions } from "@/lib/http-client"
 import type { IdResult } from "@/models/id-result"
 import type { Result } from "@/models/result"
@@ -123,6 +129,100 @@ class AssemblyRepository extends HttpClient {
     const url = `/assemblies/${id}/agenda/usual-items`
     const response = await this.http("POST", url)
     return this.getData<IdResult>(response)
+  }
+
+  // F2-07: documents shared before the assembly.
+  async listDocuments(id: string): Promise<AssemblyDocumentModel[]> {
+    const response = await this.http("GET", `/assemblies/${id}/documents`, {
+      cache: "no-store",
+    })
+    return (await this.getData<AssemblyDocumentModel[]>(response)) ?? []
+  }
+
+  /** `uploadKey`: file already sent with FileUpload (/uploads). */
+  async addDocument(
+    id: string,
+    title: string,
+    uploadKey: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/documents`
+    const body = { title, uploadKey }
+    const response = await this.http("POST", url, { body })
+    return this.getData<IdResult>(response)
+  }
+
+  async deleteDocument(
+    id: string,
+    documentId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/documents/${documentId}`
+    const response = await this.http("DELETE", url)
+    return this.getData<IdResult>(response)
+  }
+
+  downloadDocument(id: string, documentId: string): Promise<Blob> {
+    return this.download(`/assemblies/${id}/documents/${documentId}/file`)
+  }
+
+  // F2-08: proxies (poderes).
+  async listProxies(id: string): Promise<ProxiesModel | undefined> {
+    const response = await this.http("GET", `/assemblies/${id}/proxies`, {
+      cache: "no-store",
+    })
+    return this.getData<ProxiesModel>(response)
+  }
+
+  /** The administration registers a proxy on behalf of an owner. */
+  async registerProxy(
+    id: string,
+    grantorUserId: string,
+    holder: ProxyHolderInput,
+    uploadKey: string | null
+  ): Promise<IdResult | undefined> {
+    const body = { ...holder, grantorUserId, uploadKey }
+    const url = `/assemblies/${id}/proxies`
+    const response = await this.http("POST", url, { body })
+    return this.getData<IdResult>(response)
+  }
+
+  /** The signed-in owner grants their own proxy. */
+  async grantProxy(
+    id: string,
+    holder: ProxyHolderInput,
+    uploadKey: string | null
+  ): Promise<IdResult | undefined> {
+    const body = { ...holder, uploadKey }
+    const url = `/assemblies/${id}/proxies/mine`
+    const response = await this.http("POST", url, { body })
+    return this.getData<IdResult>(response)
+  }
+
+  async revokeProxy(id: string): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/proxies/mine`
+    const response = await this.http("DELETE", url)
+    return this.getData<IdResult>(response)
+  }
+
+  async reviewProxy(
+    id: string,
+    proxyId: string,
+    decision: ProxyDecision,
+    reason: string | null = null
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/proxies/${proxyId}/review`
+    const body = { decision, reason }
+    const response = await this.http("PUT", url, { body })
+    return this.getData<IdResult>(response)
+  }
+
+  downloadProxyFile(id: string, proxyId: string): Promise<Blob> {
+    return this.download(`/assemblies/${id}/proxies/${proxyId}/file`)
+  }
+
+  private async download(url: string): Promise<Blob> {
+    const response = await this.http("GET", url, { cache: "no-store" })
+    if (!response.ok) await this.getData(response)
+    return response.blob()
   }
 }
 

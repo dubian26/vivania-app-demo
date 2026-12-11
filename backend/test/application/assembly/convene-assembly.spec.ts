@@ -4,6 +4,7 @@ import { ConvocationService } from '@/application/assembly/convocation.service'
 import { ResendNoticesCommand } from '@/application/assembly/resend-notices.command'
 import { ResendNoticesHandler } from '@/application/assembly/resend-notices.handler'
 import type { TxManager } from '@/base/contracts/tx-manager'
+import type { AssemblyDocumentRepository } from '@/domain/assembly/assembly-document-repository'
 import type { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { Assembly, type AssemblyType } from '@/domain/assembly/assembly'
 import type { AssemblyRepository } from '@/domain/assembly/assembly-repository'
@@ -76,6 +77,9 @@ function setup(paths = ['/asambleas/convocar']) {
     ]),
   }
   const agenda = { listByAssembly: jest.fn().mockResolvedValue([]) }
+  const documents = {
+    listByAssembly: jest.fn().mockResolvedValue([{ title: 'Presupuesto' }]),
+  }
   const roll = {
     insertRoll: jest.fn().mockResolvedValue(undefined),
     saveNotices: jest.fn().mockResolvedValue(undefined),
@@ -100,6 +104,7 @@ function setup(paths = ['/asambleas/convocar']) {
     agenda as unknown as AgendaRepository,
     roll as unknown as AssemblyRollRepository,
     convocation,
+    documents as unknown as AssemblyDocumentRepository,
   )
   const resend = new ResendNoticesHandler(
     ctx.validator,
@@ -109,6 +114,7 @@ function setup(paths = ['/asambleas/convocar']) {
     agenda as unknown as AgendaRepository,
     roll as unknown as AssemblyRollRepository,
     convocation,
+    documents as unknown as AssemblyDocumentRepository,
   )
   const allowed = {
     permissions: paths.map((path) => permission(path)),
@@ -136,6 +142,8 @@ describe('ConveneAssemblyHandler', () => {
     expect(roll.every((u) => u.assemblyId === ID)).toBe(true)
 
     expect(s.email.send).toHaveBeenCalledTimes(2)
+    const html = (s.email.send.mock.calls[0] as string[])[2]
+    expect(html).toContain('Presupuesto')
     const notices = (s.roll.saveNotices.mock.calls[0] as AssemblyNotice[][])[0]
     expect(notices.map((n) => [n.email, n.status, n.messageId])).toEqual([
       ['ana@x.co', 'SENT', 'msg-1'],
