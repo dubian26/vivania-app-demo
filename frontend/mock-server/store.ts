@@ -101,6 +101,12 @@ export function exportDb(): MockDbSnapshot {
   return { ...current, rolePermissions, otpSentAt }
 }
 
+let lists: string[] | null = null
+const listKeys = () =>
+  (lists ??= Object.entries(createDb())
+    .filter(([, value]) => Array.isArray(value))
+    .map(([key]) => key))
+
 export function importDb(snapshot: MockDbSnapshot) {
   const rolePermissions = new Map<string, Set<string>>()
   for (const [roleId, ids] of Object.entries(snapshot.rolePermissions))
@@ -108,7 +114,16 @@ export function importDb(snapshot: MockDbSnapshot) {
 
   const otpEntries = Object.entries(snapshot.otpSentAt)
   const otpSentAt = new Map(otpEntries)
-  globalForDb.__vivaniaMockDb = { ...snapshot, rolePermissions, otpSentAt }
+  // A snapshot saved before a list existed (e.g. uploads) gets it empty.
+  const empty = Object.fromEntries(
+    listKeys().map((key) => [key, []])
+  ) as Partial<MockDbSnapshot>
+  globalForDb.__vivaniaMockDb = {
+    ...empty,
+    ...snapshot,
+    rolePermissions,
+    otpSentAt,
+  }
 }
 
 export const findUserByEmail = (email: string) =>
