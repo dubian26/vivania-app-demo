@@ -444,3 +444,29 @@ Requisitos: F2-07, F2-08.
   recibe `Assembly.NotExists`.
 
 Requisitos: F2-10, F2-11.
+
+## D-028
+
+**PWA instalable, sin datos privados en caché** · 2026-12-12 · Vigente
+
+- Vivania se instala como aplicación desde el navegador (manifest de
+  Next.js en `app/manifest.ts`, íconos normales y «maskable», ícono de
+  inicio para iPhone). Abre en `/dashboard` a pantalla completa; sin
+  sesión el layout protegido lleva a `/login`.
+- El service worker (`public/sw.js`) guarda solo archivos públicos: los
+  de `/_next/static` (llevan hash), los íconos y la página
+  `/offline.html`. Las páginas con sesión y las respuestas de `/api` y
+  `/mock-api` nunca se guardan, porque son datos privados y el celular
+  puede ser compartido. Sin conexión, una página muestra «Sin conexión».
+- Excepción: el pase público `/asistencia/<token>` (D-027) se guarda en
+  el celular al abrirlo, para mostrar el QR en la entrada aunque no haya
+  señal. El token ya está en el enlace del correo.
+- Instalar: en Chrome, Edge y Android se usa el aviso nativo del
+  navegador; en iPhone y iPad se muestran los pasos de Safari
+  (Compartir → Agregar a inicio). Entradas: «Instalar aplicación» en el
+  menú del usuario y una invitación que se puede cerrar en «Mis
+  asambleas». Ya instalada, no se ofrece.
+- Las notificaciones push quedan para F5-05; la cámara para leer QR
+  llega con la mesa de registro (Fase 3) y no requiere la instalación.
+
+Requisitos: F2-12.

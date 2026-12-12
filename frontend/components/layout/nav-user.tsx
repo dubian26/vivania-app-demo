@@ -1,10 +1,6 @@
 "use client"
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 import {
   DropdownMenu,
@@ -29,11 +25,14 @@ import {
   ChevronsUpDownIcon,
   LogOutIcon,
   MoonIcon,
-  SunIcon
+  SmartphoneIcon,
+  SunIcon,
 } from "lucide-react"
 
 import { ProfileFormDialog } from "@/components/layout/profile-form-dialog"
+import { InstallAppDialog } from "@/components/pwa/install-app-dialog"
 import { useAsync } from "@/hooks/use-async"
+import { useInstallApp } from "@/hooks/use-install-app"
 import { UserInfoModel } from "@/models/user-info-model"
 import { createUserRepo } from "@/repositories/user-repository"
 import { useTheme } from "next-themes"
@@ -50,6 +49,7 @@ export function NavUser({ user }: Props) {
   const { isMobile } = useSidebar()
   const { run, loading } = useAsync()
   const { resolvedTheme, setTheme } = useTheme()
+  const installApp = useInstallApp()
   const isDark = resolvedTheme === "dark"
   const fullName = `${user.firstName} ${user.lastName}`
   const avatarIniciales = `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`
@@ -118,6 +118,12 @@ export function NavUser({ user }: Props) {
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
+              {installApp.canInstall && (
+                <DropdownMenuItem onClick={installApp.install}>
+                  <SmartphoneIcon />
+                  Instalar aplicación
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={handleToggleTheme}>
                 {isDark ? <SunIcon /> : <MoonIcon />}
                 {isDark ? "Modo claro" : "Modo oscuro"}
@@ -139,6 +145,11 @@ export function NavUser({ user }: Props) {
         open={profileOpen}
         user={user}
         onOpenChange={setProfileOpen}
+      />
+      <InstallAppDialog
+        open={installApp.helpOpen}
+        mode={installApp.mode}
+        onOpenChange={installApp.setHelpOpen}
       />
     </>
   )
