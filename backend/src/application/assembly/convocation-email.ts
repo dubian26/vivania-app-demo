@@ -2,14 +2,14 @@ import { escapeHtml } from '@/base/util/helper'
 import type { AgendaItem } from '@/domain/assembly/agenda-item'
 import type { Assembly } from '@/domain/assembly/assembly'
 
-const TYPE_NAMES = {
+export const TYPE_NAMES = {
   ORDINARY: 'ordinaria',
   EXTRAORDINARY: 'extraordinaria',
 } as const
 
 const COLOMBIA = 'America/Bogota'
 
-const formatDate = (instant: Date) =>
+export const formatDate = (instant: Date) =>
   new Intl.DateTimeFormat('es-CO', {
     timeZone: COLOMBIA,
     weekday: 'long',
@@ -18,7 +18,7 @@ const formatDate = (instant: Date) =>
     year: 'numeric',
   }).format(instant)
 
-const formatTime = (instant: Date) =>
+export const formatTime = (instant: Date) =>
   new Intl.DateTimeFormat('es-CO', {
     timeZone: COLOMBIA,
     hour: 'numeric',

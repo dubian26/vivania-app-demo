@@ -14,6 +14,10 @@ import type {
   ProxyHolderInput,
 } from "@/models/assembly-files-model"
 import { HttpClient, type HttpClientOptions } from "@/lib/http-client"
+import type {
+  MyAssemblyItemModel,
+  MyAssemblyModel,
+} from "@/models/my-assembly-model"
 import type { IdResult } from "@/models/id-result"
 import type { Result } from "@/models/result"
 
@@ -217,6 +221,25 @@ class AssemblyRepository extends HttpClient {
 
   downloadProxyFile(id: string, proxyId: string): Promise<Blob> {
     return this.download(`/assemblies/${id}/proxies/${proxyId}/file`)
+  }
+
+  // F2-11: assemblies where the person owns a unit or holds a proxy.
+  async listMine(): Promise<MyAssemblyItemModel[]> {
+    const response = await this.http("GET", "/assemblies/mine", {
+      cache: "no-store",
+    })
+    return (await this.getData<MyAssemblyItemModel[]>(response)) ?? []
+  }
+
+  async getMine(id: string): Promise<MyAssemblyModel | undefined> {
+    const response = await this.http("GET", `/assemblies/${id}/mine`, {
+      cache: "no-store",
+    })
+    return this.getData<MyAssemblyModel>(response)
+  }
+
+  downloadMyDocument(id: string, documentId: string): Promise<Blob> {
+    return this.download(`/assemblies/${id}/mine/documents/${documentId}/file`)
   }
 
   private async download(url: string): Promise<Blob> {

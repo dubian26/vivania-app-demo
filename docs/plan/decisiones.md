@@ -415,3 +415,32 @@ Requisitos: F2-06, F2-09.
   `editar`.
 
 Requisitos: F2-07, F2-08.
+
+## D-027
+
+**QR personal y vista del propietario** · 2026-12-11 · Vigente
+
+- Cada persona tiene un QR por asamblea, firmado por el servidor. Está
+  habilitada si es propietaria del padrón congelado (D-025) y no delegó
+  con un poder aprobado, o si es apoderada con al menos un poder
+  aprobado. Quien delegó no tiene QR: lo tiene su apoderado.
+- El QR es un JWT con su propia llave (`QR_SECRET`; si falta, se deriva
+  de `JWT_SECRET` con HMAC), audiencia `vivania:assembly-qr`, la
+  asamblea (`asm`) y la persona (`user:<id>` o `doc:<cédula>` si el
+  apoderado no tiene cuenta). Vence 7 días después de la fecha de la
+  asamblea. Un token de sesión nunca vale como QR ni al revés.
+- El QR se muestra mientras la asamblea está convocada, en registro, en
+  curso o suspendida; al finalizar ya no se muestra.
+- Al aprobar un poder, el apoderado recibe un correo con el enlace
+  público `/asistencia/<token>`, que dibuja su QR sin iniciar sesión
+  (sirve a quien no tiene cuenta en Vivania). Si el correo falla, la
+  aprobación se mantiene.
+- «Mis asambleas» (permiso `/mis-asambleas/acceso`, para todo rol de
+  copropiedad y el Webadmin): lista las asambleas convocadas en las que
+  la persona es propietaria o apoderada, y el detalle muestra su QR, sus
+  unidades con el coeficiente total, el poder que otorgó (otorgar o
+  revocar mientras se reciben poderes), los poderes que recibió, el
+  orden del día y los documentos para descargar. Quien no participa
+  recibe `Assembly.NotExists`.
+
+Requisitos: F2-10, F2-11.

@@ -28,6 +28,7 @@ export type PermissionPath =
   | "/reglamento/acceso"
   | "/reglamento/editar"
   | "/mis-unidades/acceso"
+  | "/mis-asambleas/acceso"
   | "/asambleas/acceso"
   | "/asambleas/nuevo"
   | "/asambleas/editar"

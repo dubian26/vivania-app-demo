@@ -1,6 +1,7 @@
 import * as agenda from "./handlers/agenda"
 import * as assemblies from "./handlers/assemblies"
 import * as files from "./handlers/assembly-files"
+import * as mine from "./handlers/my-assemblies"
 import * as convocation from "./handlers/convocation"
 import * as auth from "./handlers/auth"
 import * as condominiums from "./handlers/condominiums"
@@ -100,6 +101,13 @@ define("POST", "/units/:id/residents", units.addResident)
 define("PATCH", "/units/:id/residents/:residentId/end", units.endResident)
 
 define("GET", "/assemblies/search", assemblies.search)
+define("GET", "/assemblies/mine", mine.listMine)
+define("GET", "/assemblies/:id/mine", mine.getMine)
+define(
+  "GET",
+  "/assemblies/:id/mine/documents/:docId/file",
+  mine.downloadMyDocument
+)
 define("GET", "/assemblies/:id", assemblies.get)
 define("POST", "/assemblies", assemblies.create)
 define("PUT", "/assemblies", assemblies.update)
@@ -232,10 +240,10 @@ async function handleRoute(
       result instanceof Response
         ? result
         : result === null || result === undefined
-        ? new Response(null, { status: 204 })
-        : Response.json(result, {
-            status: ctx.status ?? (method === "POST" ? 201 : 200),
-          })
+          ? new Response(null, { status: 204 })
+          : Response.json(result, {
+              status: ctx.status ?? (method === "POST" ? 201 : 200),
+            })
 
     for (const cookie of setCookies)
       response.headers.append("set-cookie", cookie)

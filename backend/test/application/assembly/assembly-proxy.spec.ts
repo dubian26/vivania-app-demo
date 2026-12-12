@@ -7,7 +7,9 @@ import { ReviewProxyCommand } from '@/application/assembly/review-proxy.command'
 import { ReviewProxyHandler } from '@/application/assembly/review-proxy.handler'
 import { RevokeProxyCommand } from '@/application/assembly/revoke-proxy.command'
 import { RevokeProxyHandler } from '@/application/assembly/revoke-proxy.handler'
+import { AttendeeQrService } from '@/application/assembly/attendee-qr.service'
 import type { UploadService } from '@/application/upload/upload.service'
+import type { EmailService } from '@/base/contracts/email-service'
 import { Assembly, type AssemblyStatus } from '@/domain/assembly/assembly'
 import type { AssemblyProxy } from '@/domain/assembly/assembly-proxy'
 import type { AssemblyProxyRepository } from '@/domain/assembly/assembly-proxy-repository'
@@ -103,6 +105,7 @@ function setup(
   } as unknown as UserRepository
   const condominiums = {
     findById: jest.fn().mockResolvedValue({
+      name: 'Los Almendros',
       rules: () => ({ maxProxiesPerPerson: 1 }),
     }),
   } as unknown as CondominiumRepository
@@ -131,12 +134,20 @@ function setup(
     assemblies,
     registrar,
   )
+  const qr = new AttendeeQrService()
+  const send = jest.fn().mockResolvedValue({
+    accepted: true,
+    messageId: 'm-1',
+    error: null,
+  })
   const review = new ReviewProxyHandler(
     ctx.validator,
     ctx.authService,
     assemblies,
     condominiums,
     repo,
+    qr,
+    { send },
   )
   const revoke = new RevokeProxyHandler(
     ctx.validator,
@@ -144,7 +155,18 @@ function setup(
     assemblies,
     repo,
   )
-  return { ...ctx, proxies, take, register, grant, review, revoke, allowed }
+  return {
+    ...ctx,
+    proxies,
+    take,
+    register,
+    grant,
+    review,
+    revoke,
+    allowed,
+    qr,
+    send,
+  }
 }
 
 const registerFor = (s: ReturnType<typeof setup>, grantorUserId: string) =>
@@ -272,6 +294,16 @@ describe('proxies (F2-08)', () => {
       )
     await review(first.id)
     expect(first.status).toBe('APPROVED')
+    // F2-10: the holder (no account) gets the link to their QR.
+    expect(s.send).toHaveBeenCalledTimes(1)
+    const [to, subject, html] = s.send.mock.calls[0] as string[]
+    expect(to).toBe('marta@x.co')
+    expect(subject).toContain('Los Almendros')
+    const token = /\/asistencia\/([^"]+)"/.exec(html)![1]
+    expect(s.qr.verify(token)).toEqual({
+      assemblyId: ASSEMBLY,
+      subject: { kind: 'holder', document: '52123456' },
+    })
     // Same holder (same identity document): the rules allow only one.
     await expect(review(second.id)).rejects.toMatchObject({
       code: 'Proxy.LimitReached',

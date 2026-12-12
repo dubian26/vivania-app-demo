@@ -39,7 +39,9 @@ export const grantorLabel = (grantor: ProxyGrantorModel) =>
 interface Props {
   open: boolean
   assemblyId: string
-  grantors: ProxyGrantorModel[]
+  /** Owners the administration picks from; without it the signed-in
+   * owner grants their own proxy (F2-11). */
+  grantors?: ProxyGrantorModel[]
   onOpenChange: (open: boolean) => void
   onSaved: () => void
 }
@@ -53,6 +55,7 @@ export function ProxyRegisterDialog({ open, onOpenChange, ...rest }: Props) {
 }
 
 // F2-08: the administration registers the proxy an owner signed.
+// F2-11: without grantors, the owner grants their own proxy.
 function ProxyRegisterForm({
   assemblyId,
   grantors,
@@ -67,14 +70,15 @@ function ProxyRegisterForm({
   const [email, setEmail] = useState("")
   const upload = useUploadedFile()
 
-  const grantor = grantors.find((item) => item.userId === grantorId)
+  const ownMode = grantors === undefined
+  const grantor = grantors?.find((item) => item.userId === grantorId)
   const holder = {
     holderName: name.trim(),
     holderDocument: document.trim(),
     holderEmail: email.trim(),
   }
   const isValid =
-    grantor !== undefined &&
+    (ownMode || grantor !== undefined) &&
     holder.holderName.length >= 5 &&
     /^\d{5,12}$/.test(holder.holderDocument) &&
     EMAIL_PATTERN.test(holder.holderEmail)
@@ -84,7 +88,9 @@ function ProxyRegisterForm({
     if (loading || !isValid) return
     const repo = createAssemblyRepo()
     const result = await run(
-      repo.registerProxy(assemblyId, grantorId, holder, upload.key)
+      ownMode
+        ? repo.grantProxy(assemblyId, holder, upload.key)
+        : repo.registerProxy(assemblyId, grantorId, holder, upload.key)
     )
     if (!result) return
     upload.markUsed()
@@ -97,37 +103,44 @@ function ProxyRegisterForm({
     <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
       <form onSubmit={handleSubmit} className="grid gap-4">
         <DialogHeader>
-          <DialogTitle>Registrar poder</DialogTitle>
+          <DialogTitle>
+            {ownMode ? "Otorgar poder" : "Registrar poder"}
+          </DialogTitle>
           <DialogDescription>
-            El apoderado puede ser cualquier persona. El poder queda
-            pendiente hasta que lo apruebes.
+            {ownMode
+              ? "Tu apoderado puede ser cualquier persona. La " +
+                "administración revisa el poder antes de la asamblea."
+              : "El apoderado puede ser cualquier persona. El poder " +
+                "queda pendiente hasta que lo apruebes."}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="proxy-grantor">Propietario que otorga</Label>
-          <Select
-            value={grantorId}
-            onValueChange={(value) => value && setGrantorId(value)}
-          >
-            <SelectTrigger
-              id="proxy-grantor"
-              className="w-full"
-              disabled={loading}
+        {grantors && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="proxy-grantor">Propietario que otorga</Label>
+            <Select
+              value={grantorId}
+              onValueChange={(value) => value && setGrantorId(value)}
             >
-              <SelectValue placeholder="Elige un propietario">
-                {grantor ? grantorLabel(grantor) : undefined}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {grantors.map((item) => (
-                <SelectItem key={item.userId} value={item.userId}>
-                  {grantorLabel(item)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+              <SelectTrigger
+                id="proxy-grantor"
+                className="w-full"
+                disabled={loading}
+              >
+                <SelectValue placeholder="Elige un propietario">
+                  {grantor ? grantorLabel(grantor) : undefined}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {grantors.map((item) => (
+                  <SelectItem key={item.userId} value={item.userId}>
+                    {grantorLabel(item)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <fieldset className="grid gap-3 rounded-xl border border-border p-3">
           <legend className="px-1 text-sm font-medium">Apoderado</legend>
@@ -196,7 +209,7 @@ function ProxyRegisterForm({
             {loading && (
               <Loader2 className="animate-spin" data-icon="inline-start" />
             )}
-            Registrar
+            {ownMode ? "Otorgar" : "Registrar"}
           </Button>
         </DialogFooter>
       </form>

@@ -25,8 +25,8 @@
 | F2-07 | Documentos previos adjuntos a la convocatoria (estados financieros, presupuesto, informe de gestión) | ✅ Hecho | PR #23 (D-026): PDF, JPG o PNG de hasta 10 MB en almacenamiento privado; el correo de convocatoria lista sus títulos |
 | F2-08 | Poderes: el propietario lo otorga desde la app o sube el documento; la administración lo aprueba o rechaza; se aplica el límite del reglamento | ✅ Hecho | PR #23 (D-026): a cualquier persona (nombre, cédula y correo); pendiente → aprobado o rechazado; límite al aprobar. La pantalla del propietario llega con F2-11 |
 | F2-09 | Padrón congelado al convocar: unidades, coeficientes y quién puede votar por cada una | ✅ Hecho | PR #21 (D-025): copia de las unidades activas y sus propietarios vigentes; cambios posteriores en unidades no alteran la asamblea |
-| F2-10 | QR personal firmado de cada asistente habilitado, válido solo para esa asamblea | ⬜ Pendiente | Base del check-in en mesa (D-004) |
-| F2-11 | Vista del propietario: asamblea, sus unidades, sus poderes y su QR | ⬜ Pendiente | |
+| F2-10 | QR personal firmado de cada asistente habilitado, válido solo para esa asamblea | ✅ Hecho | PR #27 (D-027): JWT con llave propia, por persona y asamblea; el apoderado aprobado lo recibe por correo. Base del check-in en mesa (D-004) |
+| F2-11 | Vista del propietario: asamblea, sus unidades, sus poderes y su QR | ✅ Hecho | PR #27 (D-027): «Mis asambleas»; el propietario otorga o revoca su poder |
 | F2-12 | PWA instalable (manifest y service worker) | ⬜ Pendiente | D-008 |
 
 ## Criterio de aceptación
@@ -44,7 +44,7 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
 3. F2-09 + F2-06: convocar (padrón congelado y correo con constancia).
    ✅ PR #21
 4. F2-07 + F2-08: documentos previos y poderes. ✅ PR #23
-5. F2-10 + F2-11: QR personal y vista del propietario.
+5. F2-10 + F2-11: QR personal y vista del propietario. ✅ PR #27
 6. F2-12: PWA instalable (sin dependencias; puede ir en cualquier momento).
 
 ## Diseño
@@ -154,6 +154,32 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
   1 MB; como cada parte es una petición, también admite 10 MB en Vercel.
 - Pendiente: las cargas abandonadas en `UPLOADING` no se limpian solas;
   hará falta una tarea periódica que borre las viejas y sus partes.
+
+### QR personal y vista del propietario (F2-10, F2-11)
+
+- Reglas en `domain/assembly/attendee.ts` (`attendanceOf`): unidades
+  propias del padrón, poder otorgado activo, poderes recibidos (por
+  usuario o correo), si participa, si está habilitado y el motivo si no
+  (`DELEGATED`, `PENDING_PROXY`). La mesa de registro (F3-01) usará las
+  mismas reglas.
+- `AttendeeQrService` firma y verifica el pase (D-027). La verificación
+  devuelve la asamblea y la persona; F3-01 la usará en la mesa.
+- API: `GET /assemblies/mine`, `GET /assemblies/:id/mine` y
+  `GET /assemblies/:id/mine/documents/:docId/file`, con permiso
+  `/mis-asambleas/acceso`. Respuesta del detalle: asamblea, nombre de la
+  copropiedad, orden del día (título y si se vota), documentos, unidades
+  y coeficiente, poder otorgado, poderes recibidos, `proxiesOpen`, `qr`
+  (`token`, `expiresAt`) y `noQrReason` (`DELEGATED`, `PENDING_PROXY` o
+  `CLOSED`).
+- Al aprobar un poder se envía al apoderado el correo «Ver mi código QR»
+  con `FRONTEND_URL/asistencia/<token>`.
+- Pantallas: `/mis-asambleas` (menú Copropiedad) y
+  `/mis-asambleas/[id]`, con el QR primero en el celular. El propietario
+  otorga su poder con el mismo diálogo de la administración, sin elegir
+  otorgante. Página pública `/asistencia/[token]`. El QR se dibuja en el
+  navegador con la librería `qrcode`.
+- Modo demo: mismos endpoints; el pase es un token firmado del modo demo
+  con `typ: "assembly-qr"` y no envía correos.
 
 ## Preguntas abiertas
 

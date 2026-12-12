@@ -49,6 +49,15 @@ export class PrismaAssemblyRollRepository implements AssemblyRollRepository {
     }))
   }
 
+  async listAssemblyIdsOfOwner(userId: string): Promise<string[]> {
+    const records = await this.dbContext.client().assemblyRollUnits.findMany({
+      where: { owners: { some: { userId } } },
+      select: { assemblyId: true },
+      distinct: ['assemblyId'],
+    })
+    return records.map((record) => record.assemblyId)
+  }
+
   async listNotices(assemblyId: string): Promise<AssemblyNotice[]> {
     const records = await this.dbContext.client().assemblyNotices.findMany({
       where: { assemblyId },

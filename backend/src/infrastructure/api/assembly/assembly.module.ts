@@ -24,16 +24,23 @@ import { ProxyRegistrar } from '@/application/assembly/proxy-registrar.service'
 import { RegisterProxyHandler } from '@/application/assembly/register-proxy.handler'
 import { ReviewProxyHandler } from '@/application/assembly/review-proxy.handler'
 import { RevokeProxyHandler } from '@/application/assembly/revoke-proxy.handler'
+import { AttendeeQrService } from '@/application/assembly/attendee-qr.service'
+import { GetMyAssemblyHandler } from '@/application/assembly/get-my-assembly.handler'
+import { GetMyDocumentFileHandler } from '@/application/assembly/get-my-document-file.handler'
+import { ListMyAssembliesHandler } from '@/application/assembly/list-my-assemblies.handler'
 import { Module } from '@nestjs/common'
 import { UploadModule } from '../upload/upload.module'
 import { AssemblyDocumentController } from './assembly-document.controller'
 import { AssemblyProxyController } from './assembly-proxy.controller'
 import { AgendaController } from './agenda.controller'
 import { AssemblyController } from './assembly.controller'
+import { MyAssemblyController } from './my-assembly.controller'
 
 @Module({
   imports: [UploadModule],
   controllers: [
+    // Before AssemblyController: GET /assemblies/mine is not an id.
+    MyAssemblyController,
     AssemblyController,
     AgendaController,
     AssemblyDocumentController,
@@ -66,6 +73,10 @@ import { AssemblyController } from './assembly.controller'
     RevokeProxyHandler,
     ReviewProxyHandler,
     GetProxyFileHandler,
+    AttendeeQrService,
+    ListMyAssembliesHandler,
+    GetMyAssemblyHandler,
+    GetMyDocumentFileHandler,
   ],
 })
 export class AssemblyModule {}
