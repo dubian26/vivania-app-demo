@@ -17,7 +17,7 @@ import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import type { AssemblyModel } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { Gavel, Loader2, Pencil, Send } from "lucide-react"
+import { Gavel, Loader2, Pencil, ScanLine, Send } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { AssemblyFormDialog } from "./assembly-form-dialog"
@@ -41,6 +41,10 @@ export function AssemblyRowActions({ assembly, label }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const router = useRouter()
   const isDraft = assembly.status === "DRAFT"
+  // F3-01: the desk works while the assembly is open (D-030).
+  const deskOpen = ["REGISTRATION", "IN_PROGRESS", "SUSPENDED"].includes(
+    assembly.status
+  )
 
   const handleConvene = async () => {
     const repo = createAssemblyRepo()
@@ -89,6 +93,20 @@ export function AssemblyRowActions({ assembly, label }: Props) {
           onClick={() => router.push(`/asambleas/${assembly.id}/conducir`)}
         >
           <Gavel aria-hidden="true" />
+        </AuthButton>
+        <AuthButton
+          permissionPath="/asambleas/mesa"
+          description={
+            deskOpen ? "Mesa de registro" : "Disponible con el registro abierto"
+          }
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Mesa de registro de ${label}`}
+          disabled={!deskOpen}
+          onClick={() => router.push(`/asambleas/${assembly.id}/mesa`)}
+        >
+          <ScanLine aria-hidden="true" />
         </AuthButton>
       </div>
 

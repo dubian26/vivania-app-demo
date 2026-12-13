@@ -1,6 +1,7 @@
 import * as agenda from "./handlers/agenda"
 import * as assemblies from "./handlers/assemblies"
 import * as conduct from "./handlers/conduct"
+import * as desk from "./handlers/desk"
 import * as files from "./handlers/assembly-files"
 import * as mine from "./handlers/my-assemblies"
 import * as convocation from "./handlers/convocation"
@@ -115,6 +116,10 @@ define("PUT", "/assemblies", assemblies.update)
 define("POST", "/assemblies/:id/convene", assemblies.convene)
 define("POST", "/assemblies/:id/transition", conduct.transition)
 define("GET", "/assemblies/:id/events", conduct.events)
+define("POST", "/assemblies/:id/desk/preview", desk.previewCheckIn)
+define("POST", "/assemblies/:id/desk/attendees", desk.register)
+define("GET", "/assemblies/:id/desk/attendees", desk.list)
+define("GET", "/assemblies/:id/desk/search", desk.search)
 define("GET", "/assemblies/:id/roll", convocation.roll)
 define("GET", "/assemblies/:id/notices", convocation.notices)
 define("POST", "/assemblies/:id/notices/resend", convocation.resend)

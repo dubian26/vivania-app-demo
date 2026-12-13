@@ -32,7 +32,13 @@ import { FinishAgendaItemHandler } from '@/application/assembly/finish-agenda-it
 import { GetAssemblyEventsHandler } from '@/application/assembly/get-assembly-events.handler'
 import { StartAgendaItemHandler } from '@/application/assembly/start-agenda-item.handler'
 import { TransitionAssemblyHandler } from '@/application/assembly/transition-assembly.handler'
+import { DeskService } from '@/application/assembly/desk.service'
+import { ListAttendeesHandler } from '@/application/assembly/list-attendees.handler'
+import { PreviewCheckInHandler } from '@/application/assembly/preview-check-in.handler'
+import { RegisterAttendeeHandler } from '@/application/assembly/register-attendee.handler'
+import { SearchDeskHandler } from '@/application/assembly/search-desk.handler'
 import { Module } from '@nestjs/common'
+import { DeskController } from './desk.controller'
 import { UploadModule } from '../upload/upload.module'
 import { AssemblyDocumentController } from './assembly-document.controller'
 import { AssemblyProxyController } from './assembly-proxy.controller'
@@ -47,6 +53,7 @@ import { MyAssemblyController } from './my-assembly.controller'
     MyAssemblyController,
     AssemblyController,
     AgendaController,
+    DeskController,
     AssemblyDocumentController,
     AssemblyProxyController,
   ],
@@ -57,6 +64,11 @@ import { MyAssemblyController } from './my-assembly.controller'
     UpdateAssemblyHandler,
     ConveneAssemblyHandler,
     TransitionAssemblyHandler,
+    DeskService,
+    PreviewCheckInHandler,
+    RegisterAttendeeHandler,
+    ListAttendeesHandler,
+    SearchDeskHandler,
     GetAssemblyEventsHandler,
     StartAgendaItemHandler,
     FinishAgendaItemHandler,
