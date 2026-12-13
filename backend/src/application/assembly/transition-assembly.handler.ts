@@ -1,0 +1,95 @@
+import { TxManager } from '@/base/contracts/tx-manager'
+import { Validator } from '@/base/contracts/validator'
+import { RequestHandler } from '@/base/mediator'
+import { IdResult } from '@/base/models/id-result'
+import { AuthService } from '@/base/util/auth-service'
+import { Injectable } from '@/base/util/injectable'
+import type { AgendaItem } from '@/domain/assembly/agenda-item'
+import { AgendaRepository } from '@/domain/assembly/agenda-repository'
+import { canTransition, type AssemblyStatus } from '@/domain/assembly/assembly'
+import { AssemblyError } from '@/domain/assembly/assembly-error'
+import {
+  transitionEvent,
+  type AssemblyEvent,
+} from '@/domain/assembly/assembly-event'
+import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
+import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
+import { newAssemblyEvent, transitionAssemblySchema } from './assembly-conduct'
+import type { TransitionAssemblyCommand } from './transition-assembly.command'
+
+const MESSAGES: Record<string, string> = {
+  REGISTRATION_OPENED: 'Registro de asistencia abierto.',
+  STARTED: 'Asamblea iniciada.',
+  SUSPENDED: 'Asamblea suspendida.',
+  RESUMED: 'Asamblea reanudada.',
+}
+
+const finishedMessage = (from: AssemblyStatus) =>
+  from === 'REGISTRATION'
+    ? 'Asamblea finalizada sin quórum.'
+    : 'Asamblea finalizada.'
+
+/**
+ * F3-08 (D-029): the day of the assembly. Opens the registration, starts,
+ * suspends, resumes and finishes it, and logs each step. Finishing ends
+ * the item in progress; the pending ones stay untreated.
+ */
+@Injectable()
+export class TransitionAssemblyHandler
+  implements RequestHandler<TransitionAssemblyCommand, IdResult> {
+  constructor(
+    private readonly validator: Validator,
+    private readonly authService: AuthService,
+    private readonly txManager: TxManager,
+    private readonly assemblyRepository: AssemblyRepository,
+    private readonly agendaRepository: AgendaRepository,
+    private readonly eventRepository: AssemblyEventRepository,
+  ) { }
+
+  async handle(request: TransitionAssemblyCommand): Promise<IdResult> {
+    const condominiumId = this.authService.requireCondominiumId()
+    this.authService.authorizedTo('/asambleas/conducir')
+    const input = this.validator.parse(transitionAssemblySchema, request.input)
+
+    const assembly = await this.assemblyRepository.findById(
+      condominiumId,
+      input.id,
+    )
+    if (!assembly) throw AssemblyError.NotExists()
+    const from = assembly.status
+    if (!canTransition(from, input.status)) {
+      throw AssemblyError.InvalidTransition(from, input.status)
+    }
+
+    const at = new Date()
+    const user = this.authService.currentUser()
+    const events: AssemblyEvent[] = []
+    let current: AgendaItem | undefined
+    if (input.status === 'FINISHED') {
+      const items = await this.agendaRepository.listByAssembly(assembly.id)
+      current = items.find((item) => item.status === 'IN_PROGRESS')
+      if (current) {
+        current.finish(at)
+        if (current.position === 1) assembly.lockAgenda(at)
+        events.push(
+          newAssemblyEvent(assembly.id, 'ITEM_FINISHED', user, at, current),
+        )
+      }
+    }
+    const type = transitionEvent(from, input.status)
+    if (type) events.push(newAssemblyEvent(assembly.id, type, user, at))
+    assembly.transitionTo(input.status, at)
+
+    await this.txManager.run(async () => {
+      await this.assemblyRepository.update(assembly)
+      if (current) await this.agendaRepository.update(current)
+      await this.eventRepository.insertMany(events)
+    })
+
+    const message =
+      input.status === 'FINISHED'
+        ? finishedMessage(from)
+        : MESSAGES[type ?? ''] ?? 'Estado actualizado.'
+    return { id: assembly.id, message }
+  }
+}

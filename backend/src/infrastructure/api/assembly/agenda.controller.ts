@@ -4,6 +4,8 @@ import {
   type CreateAgendaItemDTO,
 } from '@/application/assembly/create-agenda-item.command'
 import { DeleteAgendaItemCommand } from '@/application/assembly/delete-agenda-item.command'
+import { FinishAgendaItemCommand } from '@/application/assembly/finish-agenda-item.command'
+import { StartAgendaItemCommand } from '@/application/assembly/start-agenda-item.command'
 import { GetAgendaQuery } from '@/application/assembly/get-agenda.query'
 import {
   ReorderAgendaCommand,
@@ -63,6 +65,25 @@ export class AgendaController {
   @Post('usual-items')
   addUsualItems(@Param('assemblyId') assemblyId: string): Promise<IdResult> {
     return this.mediator.send(new AddUsualAgendaItemsCommand(assemblyId))
+  }
+
+  /** F3-08: the next item starts being treated (D-029). */
+  @Post(':id/start')
+  @HttpCode(200)
+  start(
+    @Param('assemblyId') assemblyId: string,
+    @Param('id') id: string,
+  ): Promise<IdResult> {
+    return this.mediator.send(new StartAgendaItemCommand({ assemblyId, id }))
+  }
+
+  @Post(':id/finish')
+  @HttpCode(200)
+  finish(
+    @Param('assemblyId') assemblyId: string,
+    @Param('id') id: string,
+  ): Promise<IdResult> {
+    return this.mediator.send(new FinishAgendaItemCommand({ assemblyId, id }))
   }
 
   @Put(':id')

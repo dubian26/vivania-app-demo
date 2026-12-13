@@ -34,6 +34,9 @@ const assembly = (status: AssemblyStatus = 'CONVENED') =>
     location: 'Salón comunal',
     status,
     convenedAt: new Date(),
+    startedAt: null,
+    finishedAt: null,
+    agendaLockedAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   })

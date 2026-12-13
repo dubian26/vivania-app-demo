@@ -152,6 +152,9 @@ export async function create(ctx: MockContext): Promise<IdResult> {
     location: input.location,
     status: "DRAFT",
     convenedAt: null,
+    startedAt: null,
+    finishedAt: null,
+    agendaLockedAt: null,
     createdAt: ts,
     updatedAt: ts,
   }

@@ -65,6 +65,24 @@ enum AssemblyStatus {
   FINISHED
 }
 
+// F3-08 progress of an agenda item on the day of the assembly (D-029).
+enum AgendaItemStatus {
+  PENDING
+  IN_PROGRESS
+  FINISHED
+}
+
+// F3-08 log of the day of the assembly (D-029), evidence for the minutes.
+enum AssemblyEventType {
+  REGISTRATION_OPENED
+  STARTED
+  SUSPENDED
+  RESUMED
+  FINISHED
+  ITEM_STARTED
+  ITEM_FINISHED
+}
+
 // F2-06 delivery of the notice e-mail to each owner (D-025).
 enum NoticeStatus {
   SENT
@@ -268,6 +286,11 @@ model Assemblies {
   location      String           @db.VarChar(150)
   status        AssemblyStatus   @default(DRAFT)
   convenedAt    DateTime?        @map("convened_at") @db.Timestamptz(3)
+  // F3-08: first time it went IN_PROGRESS, when it ended and when the
+  // first agenda item finished (the agenda is fixed from then, D-024).
+  startedAt      DateTime?       @map("started_at") @db.Timestamptz(3)
+  finishedAt     DateTime?       @map("finished_at") @db.Timestamptz(3)
+  agendaLockedAt DateTime?       @map("agenda_locked_at") @db.Timestamptz(3)
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
 
@@ -277,6 +300,7 @@ model Assemblies {
   notices     AssemblyNotices[]
   documents   AssemblyDocuments[]
   proxies     AssemblyProxies[]
+  events      AssemblyEvents[]
 
   @@index([condominiumId, scheduledAt])
 }
@@ -290,12 +314,35 @@ model AgendaItems {
   description String?       @db.VarChar(1000)
   question    String?       @db.VarChar(300)
   majority    MajorityType?
+  status      AgendaItemStatus @default(PENDING)
+  startedAt   DateTime?     @map("started_at") @db.Timestamptz(3)
+  finishedAt  DateTime?     @map("finished_at") @db.Timestamptz(3)
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
   assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
 
   @@index([assemblyId, position])
+}
+
+// F3-08 log of the day of the assembly: status changes and agenda items
+// started or finished, with who did it.
+model AssemblyEvents {
+  id         String            @id @default(uuid())
+  assemblyId String            @map("assembly_id")
+  type       AssemblyEventType
+  itemId     String?           @map("item_id")
+  // Title of the item at that moment, so the log reads on its own.
+  itemTitle  String?           @map("item_title") @db.VarChar(200)
+  userId     String            @map("user_id")
+  userName   String            @map("user_name") @db.VarChar(101)
+  at         DateTime          @db.Timestamptz(3)
+  // Insertion order: events of one step share the same instant.
+  seq        Int               @default(autoincrement())
+
+  assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+
+  @@index([assemblyId, at])
 }
 
 // F2-09 roll frozen when convening (D-025): a copy of each active unit,

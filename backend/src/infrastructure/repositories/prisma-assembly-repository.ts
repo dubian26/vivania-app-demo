@@ -17,6 +17,9 @@ const toDomain = (record: Assemblies) =>
     location: record.location,
     status: record.status,
     convenedAt: record.convenedAt,
+    startedAt: record.startedAt,
+    finishedAt: record.finishedAt,
+    agendaLockedAt: record.agendaLockedAt,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   })

@@ -1,6 +1,8 @@
 import type {
   AssemblyCreateModel,
+  AssemblyEventModel,
   AssemblyModel,
+  ConductStatus,
   AssemblySearchModel,
   AssemblyUpdateModel,
 } from "@/models/assembly-model"
@@ -57,6 +59,44 @@ class AssemblyRepository extends HttpClient {
   // Borrador -> Convocada.
   async convene(id: string): Promise<IdResult | undefined> {
     const url = `/assemblies/${id}/convene`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  // F3-08 (D-029): opens the registration, starts, suspends, resumes or
+  // finishes the assembly.
+  async transition(
+    id: string,
+    status: ConductStatus
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/transition`
+    const response = await this.http("POST", url, { body: { status } })
+    return this.getData<IdResult>(response)
+  }
+
+  // F3-08: log of the day of the assembly, oldest first.
+  async listEvents(id: string): Promise<AssemblyEventModel[]> {
+    const response = await this.http("GET", `/assemblies/${id}/events`, {
+      cache: "no-store",
+    })
+    return (await this.getData<AssemblyEventModel[]>(response)) ?? []
+  }
+
+  // F3-08: the next item starts; the one in progress finishes.
+  async startAgendaItem(
+    id: string,
+    itemId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/agenda/${itemId}/start`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  async finishAgendaItem(
+    id: string,
+    itemId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/agenda/${itemId}/finish`
     const response = await this.http("POST", url)
     return this.getData<IdResult>(response)
   }

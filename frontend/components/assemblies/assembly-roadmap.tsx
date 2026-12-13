@@ -5,6 +5,7 @@ import {
 } from "@/lib/assembly-roadmap"
 
 import { cn } from "@/lib/utils"
+import type { AgendaItemModel } from "@/models/agenda-model"
 import type { AssemblyModel } from "@/models/assembly-model"
 import { ArrowRight, Check, CheckCircle2, Circle, Pause } from "lucide-react"
 
@@ -17,6 +18,8 @@ const STATE_LABELS: Record<RoadmapStep["state"], string> = {
 interface Props {
   assembly: AssemblyModel
   agendaCount: number
+  // F3-08: items with their status, to say what is being treated.
+  items?: AgendaItemModel[]
   // Injected by tests; the page uses the request time.
   now?: Date
 }
@@ -26,9 +29,14 @@ interface Props {
  * what is happening now and what comes next. Vertical on phones,
  * horizontal from `sm` up.
  */
-export function AssemblyRoadmap({ assembly, agendaCount, now }: Props) {
+export function AssemblyRoadmap({
+  assembly,
+  agendaCount,
+  items,
+  now,
+}: Props) {
   const today = now ?? new Date()
-  const roadmap = buildAssemblyRoadmap(assembly, agendaCount, today)
+  const roadmap = buildAssemblyRoadmap(assembly, agendaCount, today, items)
   const total = roadmap.steps.length
   const progress = roadmap.finished
     ? "Completada"

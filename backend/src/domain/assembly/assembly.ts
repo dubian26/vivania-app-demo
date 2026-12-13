@@ -47,9 +47,26 @@ export interface AssemblyCreate {
   location: string
 }
 
+/**
+ * F3-08 (D-029): statuses the moderator moves the assembly to on the day
+ * of the event. CONVENED is reached through the convening (F2-06).
+ */
+export const CONDUCT_STATUSES = [
+  'REGISTRATION',
+  'IN_PROGRESS',
+  'SUSPENDED',
+  'FINISHED',
+] as const
+export type ConductStatus = (typeof CONDUCT_STATUSES)[number]
+
 export interface AssemblyProps extends AssemblyCreate {
   status: AssemblyStatus
   convenedAt: Date | null
+  /** First time it went IN_PROGRESS (F3-08). */
+  startedAt: Date | null
+  finishedAt: Date | null
+  /** When the first agenda item finished: the agenda is fixed (D-024). */
+  agendaLockedAt: Date | null
   createdAt: Date
   updatedAt: Date
 }
@@ -89,17 +106,25 @@ export class Assembly {
   get convenedAt() {
     return this.props.convenedAt
   }
+  get startedAt() {
+    return this.props.startedAt
+  }
+  get finishedAt() {
+    return this.props.finishedAt
+  }
+  get agendaLockedAt() {
+    return this.props.agendaLockedAt
+  }
   get isDraft() {
     return this.props.status === 'DRAFT'
   }
 
   /**
    * D-024: the assembly may still change its agenda when it opens, until
-   * the first item is finished. Phase 3 adds that check when items get a
-   * state; for now only a finished assembly locks it.
+   * the first item is finished (F3-08 sets agendaLockedAt then).
    */
   get agendaEditable() {
-    return this.props.status !== 'FINISHED'
+    return this.props.status !== 'FINISHED' && !this.props.agendaLockedAt
   }
 
   static create(data: AssemblyCreate): Assembly {
@@ -109,6 +134,9 @@ export class Assembly {
       location: data.location.trim(),
       status: 'DRAFT',
       convenedAt: null,
+      startedAt: null,
+      finishedAt: null,
+      agendaLockedAt: null,
       createdAt: now,
       updatedAt: now,
     })
@@ -126,6 +154,13 @@ export class Assembly {
     return { ...this.props }
   }
 
+  /** F3-08: the first agenda item finished; the agenda is now fixed. */
+  lockAgenda(at = new Date()) {
+    if (this.props.agendaLockedAt) return
+    this.props.agendaLockedAt = at
+    this.props.updatedAt = at
+  }
+
   /** Only drafts change: a convened assembly keeps what was announced. */
   update(data: AssemblyUpdate) {
     if (data.type !== undefined) this.props.type = data.type
@@ -138,6 +173,8 @@ export class Assembly {
   /** Moves to the next status; callers check canTransition first. */
   transitionTo(status: AssemblyStatus, at = new Date()) {
     if (status === 'CONVENED') this.props.convenedAt = at
+    if (status === 'IN_PROGRESS') this.props.startedAt ??= at
+    if (status === 'FINISHED') this.props.finishedAt = at
     this.props.status = status
     this.props.updatedAt = at
   }

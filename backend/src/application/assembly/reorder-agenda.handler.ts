@@ -40,6 +40,11 @@ export class ReorderAgendaHandler
       unique.size === items.length &&
       input.itemIds.every((id) => byId.has(id))
     if (!sameItems) throw AssemblyError.AgendaOrderMismatch()
+    // F3-08: an item already started keeps its place (D-029).
+    const moved = items.some(
+      (item) => item.isStarted && input.itemIds[item.position - 1] !== item.id,
+    )
+    if (moved) throw AssemblyError.AgendaItemStarted()
 
     const ordered = input.itemIds.map((id, index) => {
       const item = byId.get(id)!

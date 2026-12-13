@@ -11,6 +11,9 @@ const assembly = Assembly.fromDB({
   location: 'Salón comunal',
   status: 'CONVENED',
   convenedAt: new Date(),
+  startedAt: null,
+  finishedAt: null,
+  agendaLockedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 })

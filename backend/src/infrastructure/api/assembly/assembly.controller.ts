@@ -3,6 +3,11 @@ import {
   type CreateAssemblyDTO,
 } from '@/application/assembly/create-assembly.command'
 import { ConveneAssemblyCommand } from '@/application/assembly/convene-assembly.command'
+import { GetAssemblyEventsQuery } from '@/application/assembly/get-assembly-events.query'
+import {
+  TransitionAssemblyCommand,
+  type TransitionAssemblyDTO,
+} from '@/application/assembly/transition-assembly.command'
 import { GetAssemblyQuery } from '@/application/assembly/get-assembly.query'
 import { GetNoticesQuery } from '@/application/assembly/get-notices.query'
 import { GetRollQuery } from '@/application/assembly/get-roll.query'
@@ -58,6 +63,25 @@ export class AssemblyController {
   @HttpCode(200)
   convene(@Param('id') id: string): Promise<IdResult> {
     return this.mediator.send(new ConveneAssemblyCommand(id))
+  }
+
+  /**
+   * F3-08 (D-029): opens the registration, starts, suspends, resumes or
+   * finishes the assembly.
+   */
+  @Post(':id/transition')
+  @HttpCode(200)
+  transition(
+    @Param('id') id: string,
+    @Body() req: Omit<TransitionAssemblyDTO, 'id'>,
+  ): Promise<IdResult> {
+    return this.mediator.send(new TransitionAssemblyCommand({ ...req, id }))
+  }
+
+  /** F3-08: log of the day of the assembly. */
+  @Get(':id/events')
+  events(@Param('id') id: string) {
+    return this.mediator.send(new GetAssemblyEventsQuery(id))
   }
 
   /** F2-09: roll frozen when convening. */

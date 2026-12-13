@@ -28,6 +28,10 @@ import { AttendeeQrService } from '@/application/assembly/attendee-qr.service'
 import { GetMyAssemblyHandler } from '@/application/assembly/get-my-assembly.handler'
 import { GetMyDocumentFileHandler } from '@/application/assembly/get-my-document-file.handler'
 import { ListMyAssembliesHandler } from '@/application/assembly/list-my-assemblies.handler'
+import { FinishAgendaItemHandler } from '@/application/assembly/finish-agenda-item.handler'
+import { GetAssemblyEventsHandler } from '@/application/assembly/get-assembly-events.handler'
+import { StartAgendaItemHandler } from '@/application/assembly/start-agenda-item.handler'
+import { TransitionAssemblyHandler } from '@/application/assembly/transition-assembly.handler'
 import { Module } from '@nestjs/common'
 import { UploadModule } from '../upload/upload.module'
 import { AssemblyDocumentController } from './assembly-document.controller'
@@ -52,6 +56,10 @@ import { MyAssemblyController } from './my-assembly.controller'
     CreateAssemblyHandler,
     UpdateAssemblyHandler,
     ConveneAssemblyHandler,
+    TransitionAssemblyHandler,
+    GetAssemblyEventsHandler,
+    StartAgendaItemHandler,
+    FinishAgendaItemHandler,
     GetAgendaHandler,
     CreateAgendaItemHandler,
     UpdateAgendaItemHandler,

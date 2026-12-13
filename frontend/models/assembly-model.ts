@@ -46,8 +46,45 @@ export interface AssemblyModel {
   location: string
   status: AssemblyStatus
   convenedAt: string | null
+  // F3-08: first start, end and when the agenda was fixed (D-024).
+  startedAt: string | null
+  finishedAt: string | null
+  agendaLockedAt: string | null
   createdAt: string
   updatedAt: string
+}
+
+// F3-08 (D-029): statuses the moderator moves the assembly to.
+export type ConductStatus = Exclude<AssemblyStatus, "DRAFT" | "CONVENED">
+
+// F3-08: log of the day of the assembly.
+export type AssemblyEventType =
+  | "REGISTRATION_OPENED"
+  | "STARTED"
+  | "SUSPENDED"
+  | "RESUMED"
+  | "FINISHED"
+  | "ITEM_STARTED"
+  | "ITEM_FINISHED"
+
+export const ASSEMBLY_EVENT_LABELS: Record<AssemblyEventType, string> = {
+  REGISTRATION_OPENED: "Abrió el registro de asistencia",
+  STARTED: "Inició la asamblea",
+  SUSPENDED: "Suspendió la asamblea",
+  RESUMED: "Reanudó la asamblea",
+  FINISHED: "Finalizó la asamblea",
+  ITEM_STARTED: "Inició el punto",
+  ITEM_FINISHED: "Terminó el punto",
+}
+
+export interface AssemblyEventModel {
+  id: string
+  type: AssemblyEventType
+  itemId: string | null
+  itemTitle: string | null
+  userId: string
+  userName: string
+  at: string
 }
 
 // Date (YYYY-MM-DD) and time (HH:mm) are read in Colombia time.

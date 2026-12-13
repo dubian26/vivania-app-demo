@@ -31,6 +31,7 @@ export class UpdateAgendaItemHandler
     )
     const item = await this.agendaRepository.findById(assembly.id, input.id)
     if (!item) throw AssemblyError.AgendaItemNotExists()
+    if (item.isStarted) throw AssemblyError.AgendaItemStarted()
 
     item.update({
       title: input.title,

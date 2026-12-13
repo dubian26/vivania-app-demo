@@ -17,7 +17,8 @@ import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import type { AssemblyModel } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { Loader2, Pencil, Send } from "lucide-react"
+import { Gavel, Loader2, Pencil, Send } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { AssemblyFormDialog } from "./assembly-form-dialog"
 
@@ -38,6 +39,7 @@ export function AssemblyRowActions({ assembly, label }: Props) {
   const { showMessage } = useAppContext()
   const [editOpen, setEditOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const router = useRouter()
   const isDraft = assembly.status === "DRAFT"
 
   const handleConvene = async () => {
@@ -75,6 +77,18 @@ export function AssemblyRowActions({ assembly, label }: Props) {
           onClick={() => setConfirmOpen(true)}
         >
           <Send aria-hidden="true" />
+        </AuthButton>
+        <AuthButton
+          permissionPath="/asambleas/conducir"
+          description={isDraft ? "Disponible al convocar" : "Conducir"}
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Conducir ${label}`}
+          disabled={isDraft}
+          onClick={() => router.push(`/asambleas/${assembly.id}/conducir`)}
+        >
+          <Gavel aria-hidden="true" />
         </AuthButton>
       </div>
 

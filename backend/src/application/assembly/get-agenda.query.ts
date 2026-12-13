@@ -1,5 +1,9 @@
 import { Query } from '@/base/mediator'
-import type { MajorityType, VoteOption } from '@/domain/assembly/agenda-item'
+import type {
+  AgendaItemStatus,
+  MajorityType,
+  VoteOption,
+} from '@/domain/assembly/agenda-item'
 import { LoggingBehavior } from '@/shared/util/logging-behavior'
 import { GetAgendaHandler } from './get-agenda.handler'
 
@@ -10,11 +14,15 @@ export interface AgendaItemResult {
   description: string | null
   vote: { question: string; majority: MajorityType } | null
   options: VoteOption[]
+  /** F3-08: progress on the day of the assembly. */
+  status: AgendaItemStatus
+  startedAt: Date | null
+  finishedAt: Date | null
 }
 
 export interface AgendaResult {
   assemblyId: string
-  /** False once convened: the announced agenda no longer changes. */
+  /** False once the first item finished (D-024) or the assembly ended. */
   editable: boolean
   /** From the rules (reglamento); applied when voting (Phase 3). */
   qualifiedMajorityPercent: number

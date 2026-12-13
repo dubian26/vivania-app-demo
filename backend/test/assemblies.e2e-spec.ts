@@ -658,4 +658,94 @@ describe('Asambleas (e2e)', () => {
       await send('delete', tokenOwner, `${proxies}/mine`).expect(200)
     })
   })
+  describe('conducir la asamblea (F3-08)', () => {
+    interface ConductAgenda {
+      editable: boolean
+      items: { id: string; position: number; status: string }[]
+    }
+
+    it('el moderador abre, avanza puntos y finaliza', async () => {
+      const admin = await tokenFor(adminAlpha.email, alpha.id)
+      const mod = await tokenFor(moderator.email, alpha.id)
+      const created = await send('post', admin, '/assemblies')
+        .send(payload)
+        .expect(201)
+      const id = (created.body as { id: string }).id
+      const url = `/assemblies/${id}/agenda`
+      await send('post', admin, url).send({ title: 'Apertura' }).expect(201)
+      await send('post', admin, url).send({ title: 'Varios' }).expect(201)
+      await send('post', admin, `/assemblies/${id}/convene`).expect(200)
+
+      const move = (token: string, status: string) =>
+        send('post', token, `/assemblies/${id}/transition`).send({ status })
+      expectError(await move(admin, 'IN_PROGRESS'),
+        'Assembly.InvalidTransition')
+      const ownerToken = await tokenFor(owner.email, alpha.id)
+      expectError(await move(ownerToken, 'REGISTRATION'), 'Auth.NoAutorizado')
+      await move(mod, 'REGISTRATION').expect(200)
+      await move(mod, 'IN_PROGRESS').expect(200)
+
+      const agendaOf = async () =>
+        (await send('get', mod, url).expect(200)).body as ConductAgenda
+      let agenda = await agendaOf()
+      const [first, second] = agenda.items.map((i) => i.id)
+      expectError(
+        await send('post', mod, `${url}/${second}/start`),
+        'Assembly.AgendaItemOutOfOrder',
+      )
+      await send('post', mod, `${url}/${first}/start`).expect(200)
+      expectError(
+        await send('delete', admin, `${url}/${first}`),
+        'Assembly.AgendaItemStarted',
+      )
+      // Still editable while the first item is in progress (D-024).
+      await send('post', admin, url).send({ title: 'Proposiciones' })
+        .expect(201)
+
+      await move(mod, 'SUSPENDED').expect(200)
+      expectError(
+        await send('post', mod, `${url}/${first}/finish`),
+        'Assembly.NotInProgress',
+      )
+      await move(mod, 'IN_PROGRESS').expect(200)
+      await send('post', mod, `${url}/${first}/finish`).expect(200)
+
+      agenda = await agendaOf()
+      expect(agenda.editable).toBe(false)
+      expect(agenda.items.map((i) => i.status)).toEqual([
+        'FINISHED', 'PENDING', 'PENDING',
+      ])
+      expectError(
+        await send('post', admin, url).send({ title: 'Tarde' }),
+        'Assembly.AgendaLocked',
+      )
+
+      await send('post', mod, `${url}/${second}/start`).expect(200)
+      await move(mod, 'FINISHED').expect(200)
+      agenda = await agendaOf()
+      expect(agenda.items.map((i) => i.status)).toEqual([
+        'FINISHED', 'FINISHED', 'PENDING',
+      ])
+
+      const detail = await send('get', mod, `/assemblies/${id}`).expect(200)
+      expect(detail.body).toMatchObject({ status: 'FINISHED' })
+      expect((detail.body as { startedAt: string }).startedAt).toBeTruthy()
+
+      const events = await send('get', mod, `/assemblies/${id}/events`)
+        .expect(200)
+      expect(
+        (events.body as { type: string }[]).map((e) => e.type),
+      ).toEqual([
+        'REGISTRATION_OPENED', 'STARTED', 'ITEM_STARTED', 'SUSPENDED',
+        'RESUMED', 'ITEM_FINISHED', 'ITEM_STARTED', 'ITEM_FINISHED',
+        'FINISHED',
+      ])
+
+      const tokenBeta = await tokenFor(adminBeta.email, beta.id)
+      expectError(
+        await send('get', tokenBeta, `/assemblies/${id}/events`),
+        'Assembly.NotExists',
+      )
+    })
+  })
 })

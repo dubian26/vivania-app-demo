@@ -22,6 +22,15 @@ export interface AgendaVote {
   majority: MajorityType
 }
 
+// F3-08: progress of an item on the day of the assembly (D-029).
+export type AgendaItemStatus = "PENDING" | "IN_PROGRESS" | "FINISHED"
+
+export const AGENDA_ITEM_STATUS_LABELS: Record<AgendaItemStatus, string> = {
+  PENDING: "Pendiente",
+  IN_PROGRESS: "En curso",
+  FINISHED: "Terminado",
+}
+
 export interface AgendaItemModel {
   id: string
   position: number
@@ -29,11 +38,14 @@ export interface AgendaItemModel {
   description: string | null
   vote: AgendaVote | null
   options: VoteOption[]
+  status: AgendaItemStatus
+  startedAt: string | null
+  finishedAt: string | null
 }
 
 export interface AgendaModel {
   assemblyId: string
-  // False once the assembly is convened.
+  // False once the first item finished (D-024) or the assembly ended.
   editable: boolean
   // From the rules (reglamento); applied when voting.
   qualifiedMajorityPercent: number

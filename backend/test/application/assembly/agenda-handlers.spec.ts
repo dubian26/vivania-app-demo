@@ -31,6 +31,9 @@ const assembly = (status: AssemblyStatus = 'DRAFT') =>
     location: 'Salón comunal',
     status,
     convenedAt: null,
+    startedAt: null,
+    finishedAt: null,
+    agendaLockedAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   })
@@ -43,6 +46,9 @@ const item = (n: number, title = `Punto ${n}`) =>
     title,
     description: null,
     vote: null,
+    status: 'PENDING' as const,
+    startedAt: null,
+    finishedAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   })

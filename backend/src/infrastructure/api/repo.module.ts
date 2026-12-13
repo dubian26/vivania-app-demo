@@ -18,6 +18,8 @@ import { PrismaUnitRepository } from '@/infrastructure/repositories/prisma-unit-
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { PrismaAssemblyRepository } from '@/infrastructure/repositories/prisma-assembly-repository'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
+import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
+import { PrismaAssemblyEventRepository } from '@/infrastructure/repositories/prisma-assembly-event-repository'
 import { AssemblyRollRepository } from '@/domain/assembly/assembly-roll-repository'
 import { PrismaAssemblyRollRepository } from '@/infrastructure/repositories/prisma-assembly-roll-repository'
 import { PrismaAgendaRepository } from '@/infrastructure/repositories/prisma-agenda-repository'
@@ -74,6 +76,10 @@ import { Global, Module } from '@nestjs/common'
       useClass: PrismaAgendaRepository,
     },
     {
+      provide: AssemblyEventRepository,
+      useClass: PrismaAssemblyEventRepository,
+    },
+    {
       provide: AssemblyRollRepository,
       useClass: PrismaAssemblyRollRepository,
     },
@@ -100,6 +106,7 @@ import { Global, Module } from '@nestjs/common'
     UnitRepository,
     AssemblyRepository,
     AgendaRepository,
+    AssemblyEventRepository,
     AssemblyRollRepository,
     AssemblyDocumentRepository,
     AssemblyProxyRepository,

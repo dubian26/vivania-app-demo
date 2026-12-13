@@ -33,6 +33,7 @@ export type PermissionPath =
   | "/asambleas/nuevo"
   | "/asambleas/editar"
   | "/asambleas/convocar"
+  | "/asambleas/conducir"
   | (string & {})
 
 /**
