@@ -103,4 +103,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-10 | F2-07 y F2-08: documentos previos de la asamblea y poderes con aprobación y límite del reglamento (D-026) | PR #23 |
 | 2026-12-11 | F2-10 y F2-11: QR personal firmado por asamblea y vista «Mis asambleas» del propietario y del apoderado (D-027) | PR #27 |
 | 2026-12-12 | F2-12: PWA instalable (manifest, íconos, service worker sin datos privados, página sin conexión, pase QR sin señal); cierra la Fase 2 (D-028) | PR #28 |
-| 2026-12-13 | Tandas de la Fase 3 acordadas; F3-08 (base): conducir la asamblea, avance de puntos en orden, orden del día fijo al terminar el primer punto y bitácora (D-029) | PR pendiente |
+| 2026-12-13 | Tandas de la Fase 3 acordadas; F3-08 (base): conducir la asamblea, avance de puntos en orden, orden del día fijo al terminar el primer punto y bitácora (D-029) | PR #29 |

@@ -20,7 +20,7 @@
 | F3-05 | Registro de salida (escaneo o "Me retiro") que resta del quórum | ⬜ Pendiente | |
 | F3-06 | Verificación con QR dinámico: se lanza al abrir cada votación, rota cada ~20 s, ventana de 2 min, una confirmación por persona desde el dispositivo del check-in | ⬜ Pendiente | D-005 |
 | F3-07 | Estados del asistente: Habilitado → Registrado → Confirmado → Ausente; quien no confirma sale del quórum y no vota | ⬜ Pendiente | D-005 |
-| F3-08 | Panel del moderador: abrir la asamblea, avanzar puntos, lanzar verificaciones, abrir y cerrar votaciones, suspender y reanudar | 🟡 Parcial | Tanda 1: estados de la asamblea, avance de puntos y bitácora (D-029). Faltan verificaciones (tanda 4) y votaciones (tanda 5) |
+| F3-08 | Panel del moderador: abrir la asamblea, avanzar puntos, lanzar verificaciones, abrir y cerrar votaciones, suspender y reanudar | 🟡 Parcial | Tanda 1: estados de la asamblea, avance de puntos y bitácora (D-029). Faltan verificaciones (tanda 4) y votaciones (tanda 5). PR #29 |
 | F3-09 | Votación ponderada por coeficiente (incluidos los poderes) o por unidad según el reglamento; resultado contra la mayoría requerida | ⬜ Pendiente | D-001 |
 | F3-10 | Votaciones bloqueadas mientras no haya quórum | ⬜ Pendiente | |
 | F3-11 | Pantalla para proyectar: quórum, punto actual, QR dinámico, avance de la votación y resultados | ⬜ Pendiente | |
@@ -39,7 +39,7 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-13):
 
 1. F3-08 (base): conducir la asamblea. Transiciones del día del evento,
    estado de cada punto, corte del orden del día al terminar el primer
-   punto (D-024) y roadmap al día. 🔄 En revisión
+   punto (D-024) y roadmap al día. 🔄 PR #29
 2. F3-01 + F3-02 + F3-03: mesa de registro (QR personal, respaldo
    manual, varios operadores sin duplicar unidades).
 3. F3-04 + F3-05 + F3-12: quórum en vivo, registro de salida y tiempo
