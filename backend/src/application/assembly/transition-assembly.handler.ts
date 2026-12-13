@@ -16,6 +16,9 @@ import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-reposi
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { newAssemblyEvent, transitionAssemblySchema } from './assembly-conduct'
 import type { TransitionAssemblyCommand } from './transition-assembly.command'
+import { AssemblyLiveService } from './assembly-live.service'
+import { QuorumService } from './quorum.service'
+import { quorumSummary } from '@/domain/assembly/quorum'
 
 const MESSAGES: Record<string, string> = {
   REGISTRATION_OPENED: 'Registro de asistencia abierto.',
@@ -44,6 +47,8 @@ export class TransitionAssemblyHandler
     private readonly assemblyRepository: AssemblyRepository,
     private readonly agendaRepository: AgendaRepository,
     private readonly eventRepository: AssemblyEventRepository,
+    private readonly live: AssemblyLiveService,
+    private readonly quorumService: QuorumService,
   ) { }
 
   async handle(request: TransitionAssemblyCommand): Promise<IdResult> {
@@ -59,6 +64,12 @@ export class TransitionAssemblyHandler
     const from = assembly.status
     if (!canTransition(from, input.status)) {
       throw AssemblyError.InvalidTransition(from, input.status)
+    }
+
+    // F3-04 (D-031): the assembly deliberates only with quorum (art. 45).
+    if (from === 'REGISTRATION' && input.status === 'IN_PROGRESS') {
+      const quorum = await this.quorumService.of(assembly)
+      if (!quorum.reached) throw AssemblyError.NoQuorum(quorumSummary(quorum))
     }
 
     const at = new Date()
@@ -85,6 +96,7 @@ export class TransitionAssemblyHandler
       if (current) await this.agendaRepository.update(current)
       await this.eventRepository.insertMany(events)
     })
+    this.live.notify(assembly.id)
 
     const message =
       input.status === 'FINISHED'

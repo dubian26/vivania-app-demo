@@ -11,6 +11,7 @@ import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { agendaItemRefSchema } from './agenda.schema'
 import { newAssemblyEvent } from './assembly-conduct'
 import type { FinishAgendaItemCommand } from './finish-agenda-item.command'
+import { AssemblyLiveService } from './assembly-live.service'
 
 /**
  * F3-08 (D-029): finishes the item in progress. Finishing the first item
@@ -26,6 +27,7 @@ export class FinishAgendaItemHandler
     private readonly assemblyRepository: AssemblyRepository,
     private readonly agendaRepository: AgendaRepository,
     private readonly eventRepository: AssemblyEventRepository,
+    private readonly live: AssemblyLiveService,
   ) { }
 
   async handle(request: FinishAgendaItemCommand): Promise<IdResult> {
@@ -62,6 +64,7 @@ export class FinishAgendaItemHandler
       if (locks) await this.assemblyRepository.update(assembly)
       await this.eventRepository.insertMany([event])
     })
+    this.live.notify(assembly.id)
 
     const message = locks
       ? `Punto ${item.position} terminado. El orden del día queda fijo.`

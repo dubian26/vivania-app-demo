@@ -11,6 +11,7 @@ import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { agendaItemRefSchema } from './agenda.schema'
 import { newAssemblyEvent } from './assembly-conduct'
 import type { StartAgendaItemCommand } from './start-agenda-item.command'
+import { AssemblyLiveService } from './assembly-live.service'
 
 /**
  * F3-08 (D-029): starts the next item. Items are treated in order, one at
@@ -26,6 +27,7 @@ export class StartAgendaItemHandler
     private readonly assemblyRepository: AssemblyRepository,
     private readonly agendaRepository: AgendaRepository,
     private readonly eventRepository: AssemblyEventRepository,
+    private readonly live: AssemblyLiveService,
   ) { }
 
   async handle(request: StartAgendaItemCommand): Promise<IdResult> {
@@ -59,6 +61,7 @@ export class StartAgendaItemHandler
       await this.agendaRepository.update(item)
       await this.eventRepository.insertMany([event])
     })
+    this.live.notify(assembly.id)
 
     return { id: item.id, message: `Punto ${item.position} en curso.` }
   }

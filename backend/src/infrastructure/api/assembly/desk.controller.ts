@@ -1,3 +1,4 @@
+import { MoveAttendeeCommand } from '@/application/assembly/move-attendee.command'
 import { ListAttendeesQuery } from '@/application/assembly/list-attendees.query'
 import { PreviewCheckInQuery } from '@/application/assembly/preview-check-in.query'
 import { RegisterAttendeeCommand } from '@/application/assembly/register-attendee.command'
@@ -47,6 +48,30 @@ export class DeskController {
   @Get('attendees')
   list(@Param('assemblyId') assemblyId: string) {
     return this.mediator.send(new ListAttendeesQuery(assemblyId))
+  }
+
+  /** F3-05 (D-031): the person leaves the room. */
+  @Post('attendees/:attendeeId/leave')
+  @HttpCode(200)
+  leave(
+    @Param('assemblyId') assemblyId: string,
+    @Param('attendeeId') attendeeId: string,
+  ): Promise<IdResult> {
+    return this.mediator.send(
+      new MoveAttendeeCommand({ assemblyId, attendeeId, kind: 'LEFT' }),
+    )
+  }
+
+  /** F3-05: the person comes back. */
+  @Post('attendees/:attendeeId/return')
+  @HttpCode(200)
+  return(
+    @Param('assemblyId') assemblyId: string,
+    @Param('attendeeId') attendeeId: string,
+  ): Promise<IdResult> {
+    return this.mediator.send(
+      new MoveAttendeeCommand({ assemblyId, attendeeId, kind: 'RETURNED' }),
+    )
   }
 
   /** F3-02: manual back-up by unit, name or document. */

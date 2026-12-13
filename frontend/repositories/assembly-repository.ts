@@ -25,6 +25,7 @@ import type {
   DeskCandidateModel,
   DeskInputModel,
   DeskPreviewModel,
+  QuorumModel,
 } from "@/models/desk-model"
 import type { IdResult } from "@/models/id-result"
 import type { Result } from "@/models/result"
@@ -132,6 +133,31 @@ class AssemblyRepository extends HttpClient {
       cache: "no-store",
     })
     return this.getData<AttendeesModel>(response)
+  }
+
+  // F3-05 (D-031): the desk records an exit or a return.
+  async moveAttendee(
+    id: string,
+    attendeeId: string,
+    kind: "leave" | "return"
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/desk/attendees/${attendeeId}/${kind}`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  // F3-04 (D-031): quorum in the room right now.
+  async getQuorum(id: string): Promise<QuorumModel | undefined> {
+    const response = await this.http("GET", `/assemblies/${id}/quorum`, {
+      cache: "no-store",
+    })
+    return this.getData<QuorumModel>(response)
+  }
+
+  // F3-05: «Me retiro» from «Mis asambleas».
+  async leaveMyAssembly(id: string): Promise<IdResult | undefined> {
+    const response = await this.http("POST", `/assemblies/${id}/mine/leave`)
+    return this.getData<IdResult>(response)
   }
 
   // F3-02: manual back-up by unit, name or document.

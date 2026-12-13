@@ -8,6 +8,7 @@ import { DeskError } from '@/domain/assembly/desk-error'
 import { totalCoefficient } from '@/domain/assembly/assembly-roll'
 import { randomUUID } from 'node:crypto'
 import { deskInputSchema } from './desk.schema'
+import { AssemblyLiveService } from './assembly-live.service'
 import { DeskService } from './desk.service'
 import type { RegisterAttendeeCommand } from './register-attendee.command'
 
@@ -27,6 +28,7 @@ export class RegisterAttendeeHandler
     private readonly authService: AuthService,
     private readonly deskService: DeskService,
     private readonly attendeeRepository: AttendeeRepository,
+    private readonly live: AssemblyLiveService,
   ) { }
 
   async handle(request: RegisterAttendeeCommand): Promise<IdResult> {
@@ -61,8 +63,10 @@ export class RegisterAttendeeHandler
       registeredBy: operator.id,
       registeredName: `${operator.firstName} ${operator.lastName}`.trim(),
       registeredAt: new Date(),
+      leftAt: null,
       units,
     })
+    this.live.notify(assembly.id)
 
     const count = units.length === 1 ? '1 unidad' : `${units.length} unidades`
     return {

@@ -48,6 +48,10 @@ export interface MyAssemblyResult {
   /** F2-10: personal QR, while the assembly is convened and not over. */
   qr: { token: string; expiresAt: Date } | null
   noQrReason: NoQrReason | 'CLOSED'
+  /** F3-05: registration at the desk; leftAt while out of the room. */
+  presence: { registeredAt: Date; leftAt: Date | null } | null
+  /** F3-05: «Me retiro» is offered while the desk is open. */
+  canLeave: boolean
 }
 
 export class GetMyAssemblyQuery extends Query<MyAssemblyResult> {

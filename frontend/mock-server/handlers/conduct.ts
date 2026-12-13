@@ -12,6 +12,7 @@ import { Errors } from "../errors"
 import type { MockContext } from "../http"
 import type { MockAgendaItem, MockAssembly } from "../seed"
 import { db } from "../store"
+import { quorumOf, quorumSummary } from "./desk"
 
 // Mirrors backend transition-assembly, start/finish-agenda-item and
 // get-assembly-events (F3-08, D-029).
@@ -122,6 +123,13 @@ export async function transition(ctx: MockContext): Promise<IdResult> {
       ASSEMBLY_STATUS_LABELS[from],
       ASSEMBLY_STATUS_LABELS[to]
     )
+  }
+  // F3-04 (D-031): the assembly deliberates only with quorum (art. 45).
+  if (from === "REGISTRATION" && to === "IN_PROGRESS") {
+    const current = quorumOf(assembly)
+    if (!current.reached) {
+      throw Errors.assemblyNoQuorum(quorumSummary(current))
+    }
   }
 
   const at = new Date().toISOString()

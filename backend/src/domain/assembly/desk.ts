@@ -64,8 +64,26 @@ export interface Attendee {
   registeredBy: string
   registeredName: string
   registeredAt: Date
+  /** F3-05: set while the person is out of the room. */
+  leftAt: Date | null
   units: AttendeeUnit[]
 }
+
+/** F3-05 (D-031): an exit or a return, with who recorded it. */
+export interface AttendanceMove {
+  id: string
+  attendeeId: string
+  assemblyId: string
+  kind: 'LEFT' | 'RETURNED'
+  byUserId: string
+  byName: string
+  /** True when the person recorded it ("Me retiro"). */
+  selfService: boolean
+  at: Date
+}
+
+export const isPresent = (attendee: Pick<Attendee, 'leftAt'>) =>
+  attendee.leftAt === null
 
 /** What the person may bring according to the roll and the proxies. */
 export interface DeskEntitlement {
@@ -146,11 +164,19 @@ export interface DeskPreview {
   subject: string
   fullName: string
   /** This person's registration, if it already exists. */
-  registered: Pick<Attendee, 'registeredAt' | 'registeredName'> | null
+  registered:
+    | (Pick<Attendee, 'registeredAt' | 'registeredName' | 'leftAt'> & {
+        attendeeId: string
+      })
+    | null
   units: PreviewUnit[]
   /** Coefficient of the units that would be registered now. */
   coefficient: number
   canRegister: boolean
+  /** F3-05: registered and in the room: the desk records the exit. */
+  canLeave: boolean
+  /** F3-05: registered and out: the desk records the return. */
+  canReturn: boolean
   alerts: string[]
 }
 
@@ -180,7 +206,10 @@ export function deskPreview(
   }))
   const free = units.filter((unit) => !unit.takenBy)
   const alerts: string[] = []
-  if (mine) alerts.push('Ya está registrada.')
+  if (mine && isPresent(mine)) alerts.push('Ya está registrada.')
+  if (mine && !isPresent(mine)) {
+    alerts.push('Se retiró de la asamblea: su coeficiente no cuenta.')
+  }
   if (entitlement.delegatedTo) {
     alerts.push(`Delegó su voto en ${entitlement.delegatedTo}.`)
   }
@@ -203,21 +232,35 @@ export function deskPreview(
     subject: key,
     fullName: person.fullName,
     registered: mine
-      ? { registeredAt: mine.registeredAt, registeredName: mine.registeredName }
+      ? {
+          attendeeId: mine.id,
+          registeredAt: mine.registeredAt,
+          registeredName: mine.registeredName,
+          leftAt: mine.leftAt,
+        }
       : null,
-    units,
-    coefficient: totalCoefficient(free),
+    units: mine
+      ? mine.units.map((unit) => ({ ...unit, takenBy: null }))
+      : units,
+    coefficient: totalCoefficient(mine ? mine.units : free),
     canRegister: !mine && free.length > 0,
+    canLeave: mine !== undefined && isPresent(mine),
+    canReturn: mine !== undefined && !isPresent(mine),
     alerts,
   }
 }
 
-/** Coefficient and units present among the registered attendees. */
+/**
+ * Coefficient and units present among the registered attendees. Those
+ * who left (F3-05) only count in `left`.
+ */
 export function deskTotals(attendees: Attendee[]) {
-  const units = attendees.flatMap((attendee) => attendee.units)
+  const present = attendees.filter(isPresent)
+  const units = present.flatMap((attendee) => attendee.units)
   return {
-    attendees: attendees.length,
+    attendees: present.length,
     units: units.length,
     coefficient: totalCoefficient(units),
+    left: attendees.length - present.length,
   }
 }

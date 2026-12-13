@@ -13,7 +13,13 @@ import { Button } from "@/components/ui/button"
 import { formatAssemblyTime } from "@/lib/assembly-schedule"
 import { cn } from "@/lib/utils"
 import { unitLabel, type DeskPreviewModel } from "@/models/desk-model"
-import { AlertTriangle, Loader2, UserCheck } from "lucide-react"
+import {
+  AlertTriangle,
+  Loader2,
+  LogIn,
+  LogOut,
+  UserCheck,
+} from "lucide-react"
 
 const percent = (value: number) =>
   `${value.toLocaleString("es-CO", { maximumFractionDigits: 4 })} %`
@@ -22,14 +28,41 @@ interface Props {
   preview: DeskPreviewModel | null
   saving: boolean
   onConfirm: () => void
+  // F3-05: records the exit or the return of a registered person.
+  onMove: (kind: "leave" | "return") => void
   onClose: () => void
 }
 
+function describe(preview: DeskPreviewModel) {
+  const registered = preview.registered
+  if (registered?.leftAt) {
+    return `Salió a las ${formatAssemblyTime(registered.leftAt)}`
+  }
+  if (registered) {
+    return (
+      `Registrada a las ${formatAssemblyTime(registered.registeredAt)} ` +
+      `por ${registered.registeredName}.`
+    )
+  }
+  return preview.canRegister
+    ? `Coeficiente que se registra: ${percent(preview.coefficient)}.`
+    : "No se puede registrar."
+}
+
 /** F3-01: who the person is and what they bring, before registering. */
-export function CheckInDialog({ preview, saving, onConfirm, onClose }: Props) {
-  const registeredAt = preview?.registered
-    ? formatAssemblyTime(preview.registered.registeredAt)
-    : null
+export function CheckInDialog({
+  preview,
+  saving,
+  onConfirm,
+  onMove,
+  onClose,
+}: Props) {
+  const spinner = (
+    <Loader2 className="animate-spin" data-icon="inline-start" />
+  )
+  const canAct =
+    preview !== null &&
+    (preview.canRegister || preview.canLeave || preview.canReturn)
   return (
     <Dialog open={preview !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
@@ -37,16 +70,7 @@ export function CheckInDialog({ preview, saving, onConfirm, onClose }: Props) {
           <>
             <DialogHeader>
               <DialogTitle>{preview.fullName}</DialogTitle>
-              <DialogDescription>
-                {preview.registered
-                  ? `Registrada a las ${registeredAt} por ` +
-                    `${preview.registered.registeredName}.`
-                  : preview.canRegister
-                    ? `Coeficiente que se registra: ${percent(
-                        preview.coefficient
-                      )}.`
-                    : "No se puede registrar."}
-              </DialogDescription>
+              <DialogDescription>{describe(preview)}</DialogDescription>
             </DialogHeader>
 
             {preview.alerts.length > 0 && (
@@ -106,19 +130,33 @@ export function CheckInDialog({ preview, saving, onConfirm, onClose }: Props) {
                 onClick={onClose}
                 disabled={saving}
               >
-                {preview.canRegister ? "Cancelar" : "Cerrar"}
+                {canAct ? "Cancelar" : "Cerrar"}
               </Button>
               {preview.canRegister && (
                 <Button type="button" onClick={onConfirm} disabled={saving}>
-                  {saving ? (
-                    <Loader2
-                      className="animate-spin"
-                      data-icon="inline-start"
-                    />
-                  ) : (
-                    <UserCheck data-icon="inline-start" />
-                  )}
+                  {saving ? spinner : <UserCheck data-icon="inline-start" />}
                   Registrar
+                </Button>
+              )}
+              {preview.canLeave && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => onMove("leave")}
+                  disabled={saving}
+                >
+                  {saving ? spinner : <LogOut data-icon="inline-start" />}
+                  Registrar salida
+                </Button>
+              )}
+              {preview.canReturn && (
+                <Button
+                  type="button"
+                  onClick={() => onMove("return")}
+                  disabled={saving}
+                >
+                  {saving ? spinner : <LogIn data-icon="inline-start" />}
+                  Registrar regreso
                 </Button>
               )}
             </DialogFooter>

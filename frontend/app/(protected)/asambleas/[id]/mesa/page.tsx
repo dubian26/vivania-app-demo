@@ -3,6 +3,7 @@ import { Title } from "@/components/common/title"
 import { assemblyLabel } from "@/components/assemblies/assembly-schedule"
 import { AssemblyStatusBadge } from "@/components/assemblies/assembly-status-badge"
 import { SelectCondominiumCard } from "@/components/condominium/select-condominium-card"
+import { LiveQuorum } from "@/components/assemblies/live-quorum"
 import { AttendeeList } from "@/components/desk/attendee-list"
 import { DeskView } from "@/components/desk/desk-view"
 import { errorMessage, isCondominiumNotSelected } from "@/lib/condominium-page"
@@ -34,10 +35,12 @@ export default async function MesaAsambleaPage({ params }: Props) {
 
   let assembly
   let attendees
+  let quorum
   try {
-    ;[assembly, attendees] = await Promise.all([
+    ;[assembly, attendees, quorum] = await Promise.all([
       repo.get(id),
       repo.listAttendees(id),
+      repo.getQuorum(id),
     ])
   } catch (error) {
     if (isCondominiumNotSelected(error)) {
@@ -47,7 +50,8 @@ export default async function MesaAsambleaPage({ params }: Props) {
     }
     return <AccessDeniedCard message={errorMessage(error)} />
   }
-  if (!assembly || !attendees) return <AccessDeniedCard />
+  if (!assembly || !attendees || !quorum) return <AccessDeniedCard />
+  const open = DESK_STATUSES.includes(assembly.status)
 
   return (
     <div className="flex w-full max-w-4xl flex-col gap-3">
@@ -68,10 +72,8 @@ export default async function MesaAsambleaPage({ params }: Props) {
         </div>
         <p className="text-sm font-medium">{assemblyLabel(assembly)}</p>
       </div>
-      <DeskView
-        assemblyId={assembly.id}
-        open={DESK_STATUSES.includes(assembly.status)}
-      />
+      {open && <LiveQuorum initial={quorum} />}
+      <DeskView assemblyId={assembly.id} open={open} />
       <AttendeeList data={attendees} />
     </div>
   )

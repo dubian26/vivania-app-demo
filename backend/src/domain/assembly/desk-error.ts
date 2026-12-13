@@ -59,4 +59,37 @@ export class DeskError {
       'Desk.Conflict',
     )
   }
+
+  static NotPresent() {
+    return new CustomError(
+      'Esta persona no está en la sala: no se puede registrar su salida.',
+      'validation',
+      'Desk.NotPresent',
+    )
+  }
+
+  static NotLeft() {
+    return new CustomError(
+      'Esta persona está en la sala: no hay regreso que registrar.',
+      'validation',
+      'Desk.NotLeft',
+    )
+  }
+
+  static AttendeeNotFound() {
+    return new CustomError(
+      'El asistente no existe en esta asamblea.',
+      'validation',
+      'Desk.AttendeeNotFound',
+    )
+  }
+
+  static NotRegistered() {
+    return new CustomError(
+      'No estás registrada en esta asamblea: pasa primero por la mesa de ' +
+        'registro.',
+      'validation',
+      'Desk.NotRegistered',
+    )
+  }
 }

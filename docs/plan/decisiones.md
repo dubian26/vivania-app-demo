@@ -517,3 +517,31 @@ Requisitos: F3-08.
 
 Requisitos: F3-01, F3-02, F3-03.
 
+
+## D-031
+
+**Quórum en vivo, salida de la sala y tiempo real** · 2026-12-13 · Vigente
+
+- El quórum es el coeficiente de las unidades registradas en mesa que
+  siguen en la sala, sobre el total del padrón congelado. Hay quórum
+  solo si supera el porcentaje del reglamento (art. 45: «más de la
+  mitad»); exactamente la mitad no alcanza.
+- La asamblea solo pasa de «En registro» a «En curso» con quórum
+  (`Assembly.NoQuorum`). Reanudar una suspendida no lo exige; la
+  continuidad del quórum se controla con las verificaciones (tanda 4).
+- Salida (F3-05): la mesa la registra al escanear el QR o buscar a la
+  persona; el propietario con cuenta puede pulsar «Me retiro» en «Mis
+  asambleas». Sus unidades dejan de contar, pero siguen a su nombre: si
+  vuelve, la mesa registra el regreso. Cada salida y regreso queda en
+  `AssemblyAttendanceMoves` con quién lo registró, para el acta.
+- El apoderado sin cuenta sale por la mesa; el «Me retiro» en su pase
+  llega cuando el pase quede atado al dispositivo (tanda 4).
+- Tiempo real (F3-12): el backend publica eventos SSE en
+  `/assemblies/:id/live` que solo avisan «cambió»; la pantalla vuelve a
+  leer el quórum y refresca. Si el flujo no llega, o en el modo demo,
+  consulta cada 3 s. El aviso vive en memoria: con varias instancias del
+  backend hará falta un canal compartido (Redis).
+- Demo: siete propietarios de Los Almendros tienen tres apartamentos más
+  cada uno, para poder alcanzar el quórum.
+
+Requisitos: F3-04, F3-05, F3-12.

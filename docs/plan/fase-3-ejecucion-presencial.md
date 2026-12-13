@@ -5,7 +5,8 @@
 - Estado: 🔄 En curso
 - Decisiones: [D-004](decisiones.md#d-004), [D-005](decisiones.md#d-005),
   [D-006](decisiones.md#d-006), [D-007](decisiones.md#d-007),
-  [D-029](decisiones.md#d-029), [D-030](decisiones.md#d-030)
+  [D-029](decisiones.md#d-029), [D-030](decisiones.md#d-030),
+  [D-031](decisiones.md#d-031)
 - Depende de: Fase 2
 - Volver al [plan](README.md)
 
@@ -16,15 +17,15 @@
 | F3-01 | Mesa de registro: el operador escanea el QR personal y ve nombre, unidades, coeficiente y alertas; al confirmar, la persona queda "Registrada" | ✅ Hecho | D-004, D-030. Pantalla `/asambleas/[id]/mesa`: cámara con jsQR (sirve en iPhone), vista previa con alertas y registro; PR #30 |
 | F3-02 | Check-in manual de respaldo por cédula o unidad, con constancia del operador | ✅ Hecho | D-007, D-030. Búsqueda por unidad, nombre o cédula del apoderado; quedan el método (manual) y el operador; PR #30 |
 | F3-03 | Varios operadores de mesa a la vez, sin registros duplicados por unidad | ✅ Hecho | D-005, D-030. Índices únicos (asamblea, persona) y (asamblea, unidad): el segundo operador recibe `Desk.Conflict`; PR #30 |
-| F3-04 | Quórum en vivo: coeficiente presente sobre el total, comparado con el umbral del reglamento | ⬜ Pendiente | |
-| F3-05 | Registro de salida (escaneo o "Me retiro") que resta del quórum | ⬜ Pendiente | |
+| F3-04 | Quórum en vivo: coeficiente presente sobre el total, comparado con el umbral del reglamento | ✅ Hecho | D-031. `GET /assemblies/:id/quorum`; panel en «Conducir» y en la mesa; iniciar exige superar el umbral; PR #31 |
+| F3-05 | Registro de salida (escaneo o "Me retiro") que resta del quórum | ✅ Hecho | D-031. Salida y regreso en la mesa, «Me retiro» en «Mis asambleas»; bitácora `AssemblyAttendanceMoves`; PR #31 |
 | F3-06 | Verificación con QR dinámico: se lanza al abrir cada votación, rota cada ~20 s, ventana de 2 min, una confirmación por persona desde el dispositivo del check-in | ⬜ Pendiente | D-005 |
 | F3-07 | Estados del asistente: Habilitado → Registrado → Confirmado → Ausente; quien no confirma sale del quórum y no vota | ⬜ Pendiente | D-005 |
 | F3-08 | Panel del moderador: abrir la asamblea, avanzar puntos, lanzar verificaciones, abrir y cerrar votaciones, suspender y reanudar | 🟡 Parcial | Tanda 1: estados de la asamblea, avance de puntos y bitácora (D-029). Faltan verificaciones (tanda 4) y votaciones (tanda 5). PR #29 |
 | F3-09 | Votación ponderada por coeficiente (incluidos los poderes) o por unidad según el reglamento; resultado contra la mayoría requerida | ⬜ Pendiente | D-001 |
 | F3-10 | Votaciones bloqueadas mientras no haya quórum | ⬜ Pendiente | |
 | F3-11 | Pantalla para proyectar: quórum, punto actual, QR dinámico, avance de la votación y resultados | ⬜ Pendiente | |
-| F3-12 | Tiempo real: SSE en el backend; consultas periódicas en el modo demo | ⬜ Pendiente | |
+| F3-12 | Tiempo real: SSE en el backend; consultas periódicas en el modo demo | ✅ Hecho | D-031. SSE `/assemblies/:id/live` (avisa cambios); consultas cada 3 s en el demo o si el flujo falla; PR #31 |
 | F3-13 | Un solo dispositivo activo por unidad durante la asamblea | ⬜ Pendiente | Evita que dos personas voten por la misma unidad |
 | F3-14 | Historial de cada verificación: hora, quórum confirmado y presentes | ⬜ Pendiente | Evidencia de la continuidad del quórum (art. 42) para el acta |
 
@@ -43,7 +44,7 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-13):
 2. F3-01 + F3-02 + F3-03: mesa de registro (QR personal, respaldo
    manual, varios operadores sin duplicar unidades). ✅ PR #30
 3. F3-04 + F3-05 + F3-12: quórum en vivo, registro de salida y tiempo
-   real (SSE; consultas periódicas de ~3 s en el modo demo).
+   real (SSE; consultas periódicas de ~3 s en el modo demo). ✅ PR #31
 4. F3-13 + F3-06 + F3-07 + F3-14: un dispositivo por asistente, QR
    dinámico, estados del asistente e historial de verificaciones.
 5. F3-09 + F3-10: votación ponderada y bloqueo sin quórum; al abrir una
@@ -134,7 +135,26 @@ decisión cuando se construya su tanda:
   poderes pendientes que no cuentan, voto delegado y QR de otra asamblea
   o vencido.
 - `GET /assemblies/:id/desk/attendees`: registrados (más reciente
-  primero) con unidades, coeficiente presente y totales. El quórum en
-  vivo y la salida llegan en la tanda 3.
+  primero) con unidades, coeficiente presente y totales.
 - Pantalla `/asambleas/[id]/mesa` («Mesa de registro»).
 
+### Quórum en vivo, salida y tiempo real (F3-04, F3-05, F3-12, tanda 3)
+
+- `GET /assemblies/:id/quorum` (permiso `/asambleas/acceso`): coeficiente
+  presente sobre el total del padrón, umbral del reglamento, si hay
+  quórum (estrictamente por encima), personas, unidades y quienes se
+  retiraron, más una `version` que cambia con la asistencia, el estado o
+  la bitácora.
+- «Iniciar asamblea» exige quórum (`Assembly.NoQuorum`); en «Conducir» el
+  botón queda deshabilitado con un aviso mientras no se alcance.
+- Salida: al revisar a una persona registrada, la mesa ofrece «Registrar
+  salida»; si ya salió, «Registrar regreso»
+  (`POST /assemblies/:id/desk/attendees/:attendeeId/leave|return`). El
+  propietario puede pulsar «Me retiro» en «Mis asambleas»
+  (`POST /assemblies/:id/mine/leave`). `AssemblyAttendees.leftAt` marca
+  a quien está fuera y `AssemblyAttendanceMoves` guarda cada movimiento.
+- Tiempo real: `GET /assemblies/:id/live` (SSE) envía `ready`, `change` y
+  `ping` cada 25 s. El hook `useAssemblyLive` escucha el flujo y, ante un
+  cambio, vuelve a leer el quórum y refresca la página; en el modo demo,
+  o si el flujo no responde en 5 s, consulta cada 3 s.
+- Panel «Quórum» en «Conducir asamblea» y en la mesa de registro.
