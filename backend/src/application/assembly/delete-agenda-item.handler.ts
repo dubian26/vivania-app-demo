@@ -36,9 +36,9 @@ export class DeleteAgendaItemHandler
       input.assemblyId,
     )
     const items = await this.agendaRepository.listByAssembly(assembly.id)
-    if (!items.some((item) => item.id === input.id)) {
-      throw AssemblyError.AgendaItemNotExists()
-    }
+    const item = items.find((candidate) => candidate.id === input.id)
+    if (!item) throw AssemblyError.AgendaItemNotExists()
+    if (item.isStarted) throw AssemblyError.AgendaItemStarted()
 
     const rest = items.filter((item) => item.id !== input.id)
     rest.forEach((item, index) => item.moveTo(index + 1))

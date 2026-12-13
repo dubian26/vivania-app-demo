@@ -43,9 +43,18 @@ export class GetAgendaHandler
       editable: assembly.agendaEditable,
       qualifiedMajorityPercent: condominium.rules().qualifiedMajorityPercent,
       items: items.map((item) => {
-        const { id, position, title, description, vote, options } =
-          item.toResult()
-        return { id, position, title, description, vote, options }
+        const result = item.toResult()
+        return {
+          id: result.id,
+          position: result.position,
+          title: result.title,
+          description: result.description,
+          vote: result.vote,
+          options: result.options,
+          status: result.status,
+          startedAt: result.startedAt,
+          finishedAt: result.finishedAt,
+        }
       }),
     }
   }

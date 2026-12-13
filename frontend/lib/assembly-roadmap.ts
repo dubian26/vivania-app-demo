@@ -1,3 +1,4 @@
+import type { AgendaItemModel } from "@/models/agenda-model"
 import type { AssemblyModel, AssemblyStatus } from "@/models/assembly-model"
 import { COLOMBIA_TIME_ZONE } from "./assembly-schedule"
 
@@ -111,22 +112,45 @@ const DRAFT_NEXT_READY =
   "botón Convocar, junto al título. Después no podrás cambiar la " +
   "fecha, la hora ni el lugar."
 const CONVENED_NEXT =
-  "El día de la asamblea se abre el registro de asistencia en la mesa " +
-  "de entrada."
+  "El día de la asamblea, el moderador abre el registro de asistencia " +
+  "desde «Conducir»."
 const REGISTRATION_NOW =
   "Se está registrando la asistencia de los propietarios."
 const REGISTRATION_NEXT =
-  "Con quórum (más del 50 % de los coeficientes) se inicia la " +
-  "deliberación."
+  "Con quórum (más del 50 % de los coeficientes) el moderador inicia " +
+  "la asamblea. Si no se alcanza, se finaliza sin quórum."
 const IN_PROGRESS_NEXT =
   "Desarrolla los puntos del orden del día y sus votaciones; al " +
   "terminar, se cierra la asamblea."
+const ALL_TREATED_NEXT =
+  "Ya se trataron todos los puntos: el moderador puede finalizar la " +
+  "asamblea."
 const FINISHED_NOW = "La asamblea terminó. Todos los pasos están completos."
+const NO_QUORUM_NOW = "La asamblea finalizó sin quórum."
+
+// F3-08: what the assembly is treating now (D-029).
+function inProgressTexts(
+  items: AgendaItemModel[]
+): Pick<AssemblyRoadmap, "now" | "next"> {
+  const current = items.find((item) => item.status === "IN_PROGRESS")
+  const finished = items.filter((item) => item.status === "FINISHED")
+  const pending = items.some((item) => item.status === "PENDING")
+  let now = "La asamblea está en curso."
+  if (current) {
+    now = `En curso: punto ${current.position}, «${current.title}».`
+  } else if (finished.length > 0) {
+    const done = `${finished.length} de ${items.length}`
+    now = `La asamblea está en curso: ${done} puntos terminados.`
+  }
+  const next = pending || current ? IN_PROGRESS_NEXT : ALL_TREATED_NEXT
+  return { now, next: items.length === 0 ? IN_PROGRESS_NEXT : next }
+}
 
 function texts(
   assembly: AssemblyModel,
   agendaCount: number,
-  today: Date
+  today: Date,
+  items: AgendaItemModel[]
 ): Pick<AssemblyRoadmap, "now" | "next"> {
   switch (assembly.status) {
     case "DRAFT": {
@@ -144,14 +168,16 @@ function texts(
     case "REGISTRATION":
       return { now: REGISTRATION_NOW, next: REGISTRATION_NEXT }
     case "IN_PROGRESS":
-      return { now: "La asamblea está en curso.", next: IN_PROGRESS_NEXT }
+      return inProgressTexts(items)
     case "SUSPENDED":
       return {
         now: "La asamblea está suspendida.",
         next: "Puede reanudarse o darse por finalizada.",
       }
-    case "FINISHED":
-      return { now: FINISHED_NOW, next: "" }
+    case "FINISHED": {
+      const now = assembly.startedAt ? FINISHED_NOW : NO_QUORUM_NOW
+      return { now, next: "" }
+    }
   }
 }
 
@@ -176,7 +202,9 @@ function agendaTask(agendaCount: number): RoadmapTask {
 export function buildAssemblyRoadmap(
   assembly: AssemblyModel,
   agendaCount: number,
-  now: Date
+  now: Date,
+  // F3-08: the agenda with the status of each item, when known.
+  items: AgendaItemModel[] = []
 ): AssemblyRoadmap {
   const index = STEP_INDEX[assembly.status]
   const steps = STEPS.map((step, i) => ({
@@ -198,6 +226,6 @@ export function buildAssemblyRoadmap(
     currentNumber: Math.min(index + 1, STEPS.length),
     finished,
     tasks,
-    ...texts(assembly, agendaCount, now),
+    ...texts(assembly, agendaCount, now, items),
   }
 }

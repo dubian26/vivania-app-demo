@@ -140,4 +140,47 @@ export class AssemblyError {
       'Assembly.UsualItemsPresent',
     )
   }
+
+  static NotInProgress() {
+    return new CustomError(
+      'Los puntos del orden del día se tratan con la asamblea en curso.',
+      'validation',
+      'Assembly.NotInProgress',
+    )
+  }
+
+  static AgendaItemStarted() {
+    return new CustomError(
+      'Ese punto ya se empezó a tratar: no se puede editar, mover ni ' +
+        'eliminar.',
+      'validation',
+      'Assembly.AgendaItemStarted',
+    )
+  }
+
+  static AgendaItemInProgress(position: number) {
+    return new CustomError(
+      `El punto ${position} sigue en curso. Termínalo antes de iniciar ` +
+        'otro.',
+      'validation',
+      'Assembly.AgendaItemInProgress',
+    )
+  }
+
+  static AgendaItemOutOfOrder(position: number) {
+    return new CustomError(
+      'Los puntos se tratan en orden: el siguiente es el punto ' +
+        `${position}.`,
+      'validation',
+      'Assembly.AgendaItemOutOfOrder',
+    )
+  }
+
+  static AgendaItemNotInProgress() {
+    return new CustomError(
+      'Solo se puede terminar el punto que está en curso.',
+      'validation',
+      'Assembly.AgendaItemNotInProgress',
+    )
+  }
 }

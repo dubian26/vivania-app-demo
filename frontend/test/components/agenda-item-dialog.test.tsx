@@ -21,6 +21,9 @@ const VOTED: AgendaItemModel = {
   description: null,
   vote: { question: "¿Aprueba la reforma?", majority: "QUALIFIED" },
   options: ["YES", "NO", "ABSTAIN"],
+  status: "PENDING",
+  startedAt: null,
+  finishedAt: null,
 }
 
 const voteBox = () =>

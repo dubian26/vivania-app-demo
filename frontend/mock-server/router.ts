@@ -1,5 +1,6 @@
 import * as agenda from "./handlers/agenda"
 import * as assemblies from "./handlers/assemblies"
+import * as conduct from "./handlers/conduct"
 import * as files from "./handlers/assembly-files"
 import * as mine from "./handlers/my-assemblies"
 import * as convocation from "./handlers/convocation"
@@ -112,6 +113,8 @@ define("GET", "/assemblies/:id", assemblies.get)
 define("POST", "/assemblies", assemblies.create)
 define("PUT", "/assemblies", assemblies.update)
 define("POST", "/assemblies/:id/convene", assemblies.convene)
+define("POST", "/assemblies/:id/transition", conduct.transition)
+define("GET", "/assemblies/:id/events", conduct.events)
 define("GET", "/assemblies/:id/roll", convocation.roll)
 define("GET", "/assemblies/:id/notices", convocation.notices)
 define("POST", "/assemblies/:id/notices/resend", convocation.resend)
@@ -119,6 +122,16 @@ define("GET", "/assemblies/:id/agenda", agenda.get)
 define("POST", "/assemblies/:id/agenda", agenda.create)
 define("PUT", "/assemblies/:id/agenda/order", agenda.reorder)
 define("POST", "/assemblies/:id/agenda/usual-items", agenda.addUsualItems)
+define(
+  "POST",
+  "/assemblies/:id/agenda/:itemId/start",
+  conduct.startItem
+)
+define(
+  "POST",
+  "/assemblies/:id/agenda/:itemId/finish",
+  conduct.finishItemEndpoint
+)
 define("PUT", "/assemblies/:id/agenda/:itemId", agenda.update)
 define("DELETE", "/assemblies/:id/agenda/:itemId", agenda.remove)
 define("POST", "/uploads", uploads.chunk)

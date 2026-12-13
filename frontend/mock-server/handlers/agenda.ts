@@ -10,7 +10,7 @@ import { authorize, requireCondominiumId, requireContext } from "../access"
 import { Errors } from "../errors"
 import type { MockContext } from "../http"
 import { USUAL_AGENDA_ITEMS, type UsualItem } from "../agenda-usual"
-import type { MockAgendaItem } from "../seed"
+import type { MockAgendaItem, MockAssembly } from "../seed"
 import { db, findCondominiumById } from "../store"
 
 // Mirrors backend application/assembly/*agenda* (F2-03, F2-04, F2-05):
@@ -31,15 +31,19 @@ async function loadAssembly(ctx: MockContext, path: string) {
   return assembly
 }
 
-// D-024: editable until the first item finishes (checked in Phase 3);
-// for now only a finished assembly locks it.
-const agendaEditable = (status: string) => status !== "FINISHED"
+// D-024: editable until the first item finishes (F3-08 sets
+// agendaLockedAt then) or the assembly ends.
+const agendaEditable = (assembly: MockAssembly) =>
+  assembly.status !== "FINISHED" && !assembly.agendaLockedAt
 
 async function loadEditable(ctx: MockContext) {
   const assembly = await loadAssembly(ctx, "/asambleas/editar")
-  if (!agendaEditable(assembly.status)) throw Errors.agendaLocked()
+  if (!agendaEditable(assembly)) throw Errors.agendaLocked()
   return assembly
 }
+
+// F3-08: an item already started is not edited, moved or removed.
+const isStarted = (item: MockAgendaItem) => item.status !== "PENDING"
 
 const itemsOf = (assemblyId: string) =>
   db()
@@ -53,6 +57,9 @@ const toModel = (item: MockAgendaItem): AgendaItemModel => ({
   description: item.description,
   vote: item.vote,
   options: item.vote ? [...VOTE_OPTIONS] : [],
+  status: item.status,
+  startedAt: item.startedAt,
+  finishedAt: item.finishedAt,
 })
 
 const titleKey = (title: string) =>
@@ -124,6 +131,9 @@ function newItem(
     id: crypto.randomUUID(),
     assemblyId,
     position,
+    status: "PENDING",
+    startedAt: null,
+    finishedAt: null,
     createdAt: ts,
     updatedAt: ts,
   }
@@ -138,7 +148,7 @@ export async function get(ctx: MockContext): Promise<AgendaModel> {
   const condominium = findCondominiumById(assembly.condominiumId)
   return {
     assemblyId: assembly.id,
-    editable: agendaEditable(assembly.status),
+    editable: agendaEditable(assembly),
     qualifiedMajorityPercent: condominium?.rules.qualifiedMajorityPercent ?? 70,
     items: itemsOf(assembly.id).map(toModel),
   }
@@ -164,6 +174,7 @@ export async function update(ctx: MockContext): Promise<IdResult> {
   const input = parseItem(await ctx.body<Record<string, unknown>>())
   const item = itemsOf(assembly.id).find((i) => i.id === ctx.params.itemId)
   if (!item) throw Errors.agendaItemNotExists()
+  if (isStarted(item)) throw Errors.agendaItemStarted()
 
   Object.assign(item, input, { updatedAt: new Date().toISOString() })
   return { id: item.id, message: "Punto actualizado." }
@@ -174,9 +185,9 @@ export async function remove(ctx: MockContext): Promise<IdResult> {
   const assembly = await loadEditable(ctx)
   const id = ctx.params.itemId
   const items = itemsOf(assembly.id)
-  if (!items.some((item) => item.id === id)) {
-    throw Errors.agendaItemNotExists()
-  }
+  const item = items.find((candidate) => candidate.id === id)
+  if (!item) throw Errors.agendaItemNotExists()
+  if (isStarted(item)) throw Errors.agendaItemStarted()
 
   const store = db()
   store.agendaItems = store.agendaItems.filter((item) => item.id !== id)
@@ -197,6 +208,10 @@ export async function reorder(ctx: MockContext): Promise<IdResult> {
     unique.size === items.length &&
     itemIds.every((id) => byId.has(id))
   if (!sameItems) throw Errors.agendaOrderMismatch()
+  const moved = items.some(
+    (item) => isStarted(item) && itemIds[item.position - 1] !== item.id
+  )
+  if (moved) throw Errors.agendaItemStarted()
 
   renumber(itemIds.map((id) => byId.get(id)!))
   ctx.status = 200
@@ -216,10 +231,13 @@ export async function addUsualItems(ctx: MockContext): Promise<IdResult> {
     throw Errors.agendaTooLong(MAX_AGENDA_ITEMS)
   }
 
+  // F3-08: first, but after any item already started (D-029).
+  const started = items.filter(isStarted)
   const added = missing.map((usual, index) =>
-    newItem(assembly.id, index + 1, usual)
+    newItem(assembly.id, started.length + index + 1, usual)
   )
-  renumber([...added, ...items])
+  const rest = items.filter((item) => !isStarted(item))
+  renumber([...started, ...added, ...rest])
   db().agendaItems.push(...added)
 
   const count = added.length

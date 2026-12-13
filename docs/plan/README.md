@@ -9,7 +9,7 @@ Este documento es la fuente de verdad de la planeación. Cada fase tiene su
 propio archivo con los requisitos numerados; aquí se lleva el tablero de
 avance.
 
-- Última actualización: 2026-12-11
+- Última actualización: 2026-12-13
 - Rama principal: `main`
 
 ## Cómo usar este plan
@@ -49,7 +49,7 @@ avance.
 | [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | ✅ Completa | 14 ✅ |
 | [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | ✅ Completa | 16 ✅ · 1 ⏸️ |
 | [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | ✅ Completa | 12 ✅ |
-| [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ⬜ Pendiente | 14 ⬜ |
+| [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | 🔄 En curso | 1 🟡 · 13 ⬜ |
 | [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
 | [5 — Ampliaciones](fase-5-ampliaciones.md) | Funcionalidades posteriores al MVP | ⬜ Pendiente | 10 ⬜ |
 
@@ -70,9 +70,9 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 
 ## Próximos pasos
 
-1. Fase 3: ejecución presencial de la asamblea. Antes de empezar se
-   acuerdan sus tandas en
-   [fase-3-ejecucion-presencial.md](fase-3-ejecucion-presencial.md).
+1. Fase 3: ejecución presencial de la asamblea, en 6 tandas
+   ([fase-3-ejecucion-presencial.md](fase-3-ejecucion-presencial.md)).
+   Siguiente: tanda 2, mesa de registro (F3-01, F3-02, F3-03).
 
 ## Bitácora
 
@@ -103,3 +103,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-10 | F2-07 y F2-08: documentos previos de la asamblea y poderes con aprobación y límite del reglamento (D-026) | PR #23 |
 | 2026-12-11 | F2-10 y F2-11: QR personal firmado por asamblea y vista «Mis asambleas» del propietario y del apoderado (D-027) | PR #27 |
 | 2026-12-12 | F2-12: PWA instalable (manifest, íconos, service worker sin datos privados, página sin conexión, pase QR sin señal); cierra la Fase 2 (D-028) | PR #28 |
+| 2026-12-13 | Tandas de la Fase 3 acordadas; F3-08 (base): conducir la asamblea, avance de puntos en orden, orden del día fijo al terminar el primer punto y bitácora (D-029) | PR pendiente |

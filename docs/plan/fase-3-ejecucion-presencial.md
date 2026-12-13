@@ -2,9 +2,10 @@
 
 **Objetivo:** realizar una asamblea real de principio a fin en la sala.
 
-- Estado: ⬜ Pendiente
+- Estado: 🔄 En curso
 - Decisiones: [D-004](decisiones.md#d-004), [D-005](decisiones.md#d-005),
-  [D-006](decisiones.md#d-006), [D-007](decisiones.md#d-007)
+  [D-006](decisiones.md#d-006), [D-007](decisiones.md#d-007),
+  [D-029](decisiones.md#d-029)
 - Depende de: Fase 2
 - Volver al [plan](README.md)
 
@@ -19,7 +20,7 @@
 | F3-05 | Registro de salida (escaneo o "Me retiro") que resta del quórum | ⬜ Pendiente | |
 | F3-06 | Verificación con QR dinámico: se lanza al abrir cada votación, rota cada ~20 s, ventana de 2 min, una confirmación por persona desde el dispositivo del check-in | ⬜ Pendiente | D-005 |
 | F3-07 | Estados del asistente: Habilitado → Registrado → Confirmado → Ausente; quien no confirma sale del quórum y no vota | ⬜ Pendiente | D-005 |
-| F3-08 | Panel del moderador: abrir la asamblea, avanzar puntos, lanzar verificaciones, abrir y cerrar votaciones, suspender y reanudar | ⬜ Pendiente | |
+| F3-08 | Panel del moderador: abrir la asamblea, avanzar puntos, lanzar verificaciones, abrir y cerrar votaciones, suspender y reanudar | 🟡 Parcial | Tanda 1: estados de la asamblea, avance de puntos y bitácora (D-029). Faltan verificaciones (tanda 4) y votaciones (tanda 5) |
 | F3-09 | Votación ponderada por coeficiente (incluidos los poderes) o por unidad según el reglamento; resultado contra la mayoría requerida | ⬜ Pendiente | D-001 |
 | F3-10 | Votaciones bloqueadas mientras no haya quórum | ⬜ Pendiente | |
 | F3-11 | Pantalla para proyectar: quórum, punto actual, QR dinámico, avance de la votación y resultados | ⬜ Pendiente | |
@@ -31,3 +32,78 @@
 
 Se puede hacer una asamblea de prueba con varios celulares: registro en
 mesa, quórum en vivo, verificación, votación y resultados por coeficiente.
+
+## Tandas
+
+Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-13):
+
+1. F3-08 (base): conducir la asamblea. Transiciones del día del evento,
+   estado de cada punto, corte del orden del día al terminar el primer
+   punto (D-024) y roadmap al día. 🔄 En revisión
+2. F3-01 + F3-02 + F3-03: mesa de registro (QR personal, respaldo
+   manual, varios operadores sin duplicar unidades).
+3. F3-04 + F3-05 + F3-12: quórum en vivo, registro de salida y tiempo
+   real (SSE; consultas periódicas de ~3 s en el modo demo).
+4. F3-13 + F3-06 + F3-07 + F3-14: un dispositivo por asistente, QR
+   dinámico, estados del asistente e historial de verificaciones.
+5. F3-09 + F3-10: votación ponderada y bloqueo sin quórum; al abrir una
+   votación se lanza la verificación (D-005).
+6. F3-11: pantalla para proyectar y prueba completa con varios celulares.
+
+## Preguntas resueltas
+
+Respuestas acordadas con Dubian el 2026-12-13; se registran como
+decisión cuando se construya su tanda:
+
+- Dispositivo del check-in (tanda 4): después del registro en mesa, el
+  primer celular que abre el pase o «Mis asambleas» de la persona queda
+  atado a ella en esa asamblea. Otro celular ve «ya hay un dispositivo
+  activo»; la mesa puede liberarlo si la persona cambia de teléfono.
+- Apoderado sin cuenta (tanda 4): su pase `/asistencia/<token>`, atado
+  al dispositivo, le sirve para confirmar presencia y votar en esa
+  asamblea, sin crear cuenta.
+- Base de las mayorías (tanda 5): la simple se aprueba con «Sí» por
+  encima del 50 % del coeficiente presente y confirmado (art. 45); la
+  calificada con «Sí» de al menos el 70 % del coeficiente total del
+  padrón (art. 46). La abstención cuenta como presente y no suma al
+  «Sí».
+- Llegadas tarde y ausentes (tanda 4): registrarse en mesa durante la
+  asamblea cuenta como confirmado hasta la siguiente verificación; quien
+  quedó Ausente vuelve a contar si confirma en la siguiente o pasa de
+  nuevo por la mesa.
+- Voto (tanda 5): uno por persona y punto, sin cambio; se guarda nominal
+  para el acta (Fase 4) y en pantalla solo se proyectan los totales.
+- Sin quórum (tanda 1): la asamblea en registro solo se puede finalizar
+  «sin quórum»; la reunión de segunda convocatoria (art. 41) queda para
+  la Fase 5.
+
+## Diseño
+
+### Conducir la asamblea (F3-08, tanda 1)
+
+- Permiso nuevo `/asambleas/conducir` (menú Asambleas) para el Webadmin,
+  el Administrador y el Moderador.
+- `POST /assemblies/:id/transition` con `{ status }`: Convocada → En
+  registro (abrir registro), En registro → En curso (iniciar), En curso
+  ⇄ Suspendida (suspender y reanudar) y En registro, En curso o
+  Suspendida → Finalizada. Desde En registro, finalizar significa «sin
+  quórum». La exigencia de quórum para iniciar llega con la tanda 3.
+- El registro se puede abrir en cualquier momento después de convocar;
+  si no es el día anunciado, la confirmación lo advierte.
+- Cada punto tiene estado: Pendiente → En curso → Terminado, con su hora
+  de inicio y de fin. Los puntos se tratan en orden: solo se inicia el
+  primer punto pendiente, con la asamblea en curso y ningún otro punto
+  en curso (`POST /assemblies/:id/agenda/:itemId/start` y `.../finish`).
+- Al terminar el primer punto se guarda `agendaLockedAt` y el orden del
+  día queda fijo (`Assembly.AgendaLocked`, D-024). Mientras tanto, el
+  punto en curso no se edita, no se borra ni se mueve
+  (`Assembly.AgendaItemStarted`) y los puntos habituales se agregan
+  después de él.
+- Suspender deja el punto en curso como estaba; al finalizar, el punto en
+  curso se termina y los pendientes quedan sin tratar.
+- Bitácora `AssemblyEvents`: cada cambio de estado y cada punto iniciado
+  o terminado, con la hora y quién lo hizo (`GET
+  /assemblies/:id/events`). Es la base del acta (Fase 4).
+- Pantalla `/asambleas/[id]/conducir` («Conducir asamblea»): estado con
+  la acción siguiente, puntos con su estado y botones para iniciar y
+  terminar, y la bitácora. El detalle de la asamblea la enlaza.

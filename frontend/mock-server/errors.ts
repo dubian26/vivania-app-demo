@@ -376,6 +376,40 @@ export const Errors = {
       "validation",
       "Assembly.UsualItemsPresent"
     ),
+  // F3-08 (D-029): conducting the assembly.
+  assemblyNotInProgress: () =>
+    new MockError(
+      "Los puntos del orden del día se tratan con la asamblea en curso.",
+      "validation",
+      "Assembly.NotInProgress"
+    ),
+  agendaItemStarted: () =>
+    new MockError(
+      "Ese punto ya se empezó a tratar: no se puede editar, mover ni " +
+        "eliminar.",
+      "validation",
+      "Assembly.AgendaItemStarted"
+    ),
+  agendaItemInProgress: (position: number) =>
+    new MockError(
+      `El punto ${position} sigue en curso. Termínalo antes de iniciar ` +
+        "otro.",
+      "validation",
+      "Assembly.AgendaItemInProgress"
+    ),
+  agendaItemOutOfOrder: (position: number) =>
+    new MockError(
+      "Los puntos se tratan en orden: el siguiente es el punto " +
+        `${position}.`,
+      "validation",
+      "Assembly.AgendaItemOutOfOrder"
+    ),
+  agendaItemNotInProgress: () =>
+    new MockError(
+      "Solo se puede terminar el punto que está en curso.",
+      "validation",
+      "Assembly.AgendaItemNotInProgress"
+    ),
   // F2-07/F2-08 (D-026): files and proxies.
   uploadMissing: () =>
     new MockError("Adjunta un archivo.", "validation", "Upload.Missing"),

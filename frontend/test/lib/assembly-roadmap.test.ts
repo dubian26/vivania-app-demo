@@ -15,6 +15,9 @@ const assembly = (status: AssemblyStatus): AssemblyModel => ({
   location: "Salón social",
   status,
   convenedAt: status === "DRAFT" ? null : "2026-12-05T15:00:00Z",
+  startedAt: null,
+  finishedAt: null,
+  agendaLockedAt: null,
   createdAt: "2026-12-01T15:00:00Z",
   updatedAt: "2026-12-01T15:00:00Z",
 })

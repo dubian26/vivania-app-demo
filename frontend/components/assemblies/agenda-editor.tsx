@@ -37,6 +37,7 @@ import {
 } from "lucide-react"
 import { useState } from "react"
 import { AgendaItemDialog } from "./agenda-item-dialog"
+import { AgendaItemStatusBadge } from "./agenda-item-status-badge"
 
 const EMPTY_MESSAGE =
   "El orden del día está vacío. Empieza con «Puntos habituales» " +
@@ -48,7 +49,10 @@ const CONVENED_MESSAGE =
   "el primer punto."
 const LOCKED_MESSAGE =
   "El orden del día ya no cambia: la asamblea terminó su primer punto."
+const FINISHED_MESSAGE =
+  "La asamblea finalizó: el orden del día ya no cambia."
 const LOCKED_HINT = "Ya no se puede modificar"
+const STARTED_HINT = "Este punto ya se empezó a tratar"
 
 const MAJORITY_TONES: Record<MajorityType, string> = {
   SIMPLE: "border-primary/30 bg-primary/10 text-primary",
@@ -84,6 +88,10 @@ export function AgendaEditor({ agenda, status }: Props) {
     return true
   }
 
+  // F3-08: a started item keeps its place and content (D-029).
+  const started = (index: number) =>
+    index >= 0 && index < items.length && items[index].status !== "PENDING"
+
   const move = (index: number, offset: number) => {
     const ids = items.map((item) => item.id)
     const [moved] = ids.splice(index, 1)
@@ -112,7 +120,9 @@ export function AgendaEditor({ agenda, status }: Props) {
   }
 
   const lockedHint = editable ? undefined : LOCKED_HINT
-  const notice = !editable
+  const notice = status === "FINISHED"
+    ? FINISHED_MESSAGE
+    : !editable
     ? LOCKED_MESSAGE
     : status !== "DRAFT"
       ? CONVENED_MESSAGE
@@ -202,6 +212,11 @@ export function AgendaEditor({ agenda, status }: Props) {
                   <span className="sr-only">{`${item.position}. `}</span>
                   {item.title}
                 </h3>
+                {item.status !== "PENDING" && (
+                  <div>
+                    <AgendaItemStatusBadge status={item.status} />
+                  </div>
+                )}
                 {item.description && (
                   <p
                     className={cn(
@@ -243,7 +258,10 @@ export function AgendaEditor({ agenda, status }: Props) {
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Subir el punto ${item.position}`}
-                    disabled={busy || index === 0}
+                    disabled={
+                      busy || index === 0 || started(index - 1) ||
+                      started(index)
+                    }
                     onClick={() => move(index, -1)}
                   >
                     <ArrowUp aria-hidden="true" />
@@ -255,31 +273,33 @@ export function AgendaEditor({ agenda, status }: Props) {
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Bajar el punto ${item.position}`}
-                    disabled={busy || index === items.length - 1}
+                    disabled={
+                      busy || index === items.length - 1 || started(index)
+                    }
                     onClick={() => move(index, 1)}
                   >
                     <ArrowDown aria-hidden="true" />
                   </AuthButton>
                   <AuthButton
                     permissionPath="/asambleas/editar"
-                    description="Editar"
+                    description={started(index) ? STARTED_HINT : "Editar"}
                     type="button"
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Editar el punto ${item.position}`}
-                    disabled={busy}
+                    disabled={busy || started(index)}
                     onClick={() => openEdit(item)}
                   >
                     <Pencil aria-hidden="true" />
                   </AuthButton>
                   <AuthButton
                     permissionPath="/asambleas/editar"
-                    description="Eliminar"
+                    description={started(index) ? STARTED_HINT : "Eliminar"}
                     type="button"
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Eliminar el punto ${item.position}`}
-                    disabled={busy}
+                    disabled={busy || started(index)}
                     onClick={() => setRemoving(item)}
                   >
                     <Trash2 aria-hidden="true" />

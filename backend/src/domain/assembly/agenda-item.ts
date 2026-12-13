@@ -6,6 +6,14 @@ export type MajorityType = (typeof MAJORITY_TYPES)[number]
 export const VOTE_OPTIONS = ['YES', 'NO', 'ABSTAIN'] as const
 export type VoteOption = (typeof VOTE_OPTIONS)[number]
 
+/** F3-08: progress of an item on the day of the assembly (D-029). */
+export const AGENDA_ITEM_STATUSES = [
+  'PENDING',
+  'IN_PROGRESS',
+  'FINISHED',
+] as const
+export type AgendaItemStatus = (typeof AGENDA_ITEM_STATUSES)[number]
+
 /** Vote of an item: the question and the majority it needs. */
 export interface AgendaVote {
   question: string
@@ -22,6 +30,9 @@ export interface AgendaItemCreate {
 }
 
 export interface AgendaItemProps extends AgendaItemCreate {
+  status: AgendaItemStatus
+  startedAt: Date | null
+  finishedAt: Date | null
   createdAt: Date
   updatedAt: Date
 }
@@ -67,6 +78,13 @@ export class AgendaItem {
   get vote() {
     return this.props.vote
   }
+  get status() {
+    return this.props.status
+  }
+  /** Started or finished: it can no longer be edited, moved or removed. */
+  get isStarted() {
+    return this.props.status !== 'PENDING'
+  }
 
   static create(data: AgendaItemCreate): AgendaItem {
     const now = new Date()
@@ -75,6 +93,9 @@ export class AgendaItem {
       title: data.title.trim(),
       description: clean(data.description),
       vote: cleanVote(data.vote),
+      status: 'PENDING',
+      startedAt: null,
+      finishedAt: null,
       createdAt: now,
       updatedAt: now,
     })
@@ -98,6 +119,19 @@ export class AgendaItem {
     this.props.description = clean(data.description)
     this.props.vote = cleanVote(data.vote)
     this.props.updatedAt = new Date()
+  }
+
+  /** Callers check the order and the assembly status (F3-08). */
+  start(at = new Date()) {
+    this.props.status = 'IN_PROGRESS'
+    this.props.startedAt = at
+    this.props.updatedAt = at
+  }
+
+  finish(at = new Date()) {
+    this.props.status = 'FINISHED'
+    this.props.finishedAt = at
+    this.props.updatedAt = at
   }
 
   moveTo(position: number) {

@@ -37,6 +37,9 @@ const assembly = (daysAhead = 30, type: AssemblyType = 'ORDINARY') =>
     location: 'Salón comunal',
     status: 'DRAFT',
     convenedAt: null,
+    startedAt: null,
+    finishedAt: null,
+    agendaLockedAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   })

@@ -470,3 +470,28 @@ Requisitos: F2-10, F2-11.
   llega con la mesa de registro (Fase 3) y no requiere la instalación.
 
 Requisitos: F2-12.
+
+## D-029
+
+**Conducir la asamblea: estados del día y avance de puntos** · 2026-12-13 · Vigente
+
+- Tandas de la Fase 3 y respuestas a sus preguntas abiertas acordadas
+  con Dubian (ver [fase 3](fase-3-ejecucion-presencial.md#preguntas-resueltas)).
+- Permiso `/asambleas/conducir` para el Webadmin, el Administrador y el
+  Moderador. Con él se abre el registro, se inicia, suspende, reanuda y
+  finaliza la asamblea, y se avanzan los puntos.
+- El registro se abre desde la convocatoria, sin esperar a la fecha:
+  la pantalla advierte si no es el día anunciado.
+- Una asamblea en registro que no alcanza el quórum solo se finaliza
+  («sin quórum»); la segunda convocatoria (art. 41) queda para la
+  Fase 5.
+- Los puntos se tratan en orden, uno a la vez y con la asamblea en
+  curso: Pendiente → En curso → Terminado. Suspender no cambia el punto
+  en curso; finalizar lo termina y deja los pendientes sin tratar.
+- El orden del día queda fijo al terminar el primer punto
+  (`agendaLockedAt`, `Assembly.AgendaLocked`, completa D-024). Antes, el
+  punto en curso no se edita, no se borra ni se mueve.
+- Cada cambio queda en la bitácora de la asamblea con la hora y la
+  persona, como evidencia para el acta (Fase 4).
+
+Requisitos: F3-08.

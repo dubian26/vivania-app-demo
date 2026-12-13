@@ -58,15 +58,20 @@ export class AddUsualAgendaItemsHandler
       throw AssemblyError.AgendaTooLong(MAX_AGENDA_ITEMS)
     }
 
+    // F3-08: they go first, but after any item already started (D-029).
+    const started = items.filter((item) => item.isStarted).length
     const added = missing.map((usual, index) =>
       AgendaItem.create({
         ...usual,
         id: randomUUID(),
         assemblyId: assembly.id,
-        position: index + 1,
+        position: started + index + 1,
       }),
     )
-    items.forEach((item, index) => item.moveTo(added.length + index + 1))
+    items.forEach((item, index) => {
+      const shift = index < started ? 0 : added.length
+      item.moveTo(index + 1 + shift)
+    })
     await this.txManager.run(async () => {
       await this.agendaRepository.savePositions(items)
       await this.agendaRepository.insertMany(added)
