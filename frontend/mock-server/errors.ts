@@ -410,6 +410,45 @@ export const Errors = {
       "validation",
       "Assembly.AgendaItemNotInProgress"
     ),
+  // F3-01/F3-02/F3-03 (D-030): registration desk.
+  deskClosed: () =>
+    new MockError(
+      "La mesa de registro funciona con la asamblea en registro, en curso " +
+        "o suspendida.",
+      "validation",
+      "Desk.Closed"
+    ),
+  deskInvalidQr: () =>
+    new MockError(
+      "El código QR no es válido o ya venció. Usa el registro manual.",
+      "validation",
+      "Desk.InvalidQr"
+    ),
+  deskOtherAssembly: () =>
+    new MockError(
+      "Este código QR es de otra asamblea.",
+      "validation",
+      "Desk.OtherAssembly"
+    ),
+  deskPersonNotFound: () =>
+    new MockError(
+      "La persona no participa en esta asamblea.",
+      "validation",
+      "Desk.PersonNotFound"
+    ),
+  deskAlreadyRegistered: (by: string) =>
+    new MockError(
+      `Esta persona ya está registrada (la registró ${by}).`,
+      "validation",
+      "Desk.AlreadyRegistered"
+    ),
+  deskNothingToRegister: () =>
+    new MockError(
+      "No hay unidades para registrar: no tiene unidades ni poderes " +
+        "aprobados, delegó su voto o sus unidades ya están registradas.",
+      "validation",
+      "Desk.NothingToRegister"
+    ),
   // F2-07/F2-08 (D-026): files and proxies.
   uploadMissing: () =>
     new MockError("Adjunta un archivo.", "validation", "Upload.Missing"),

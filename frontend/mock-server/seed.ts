@@ -5,6 +5,7 @@ import type {
 } from "@/models/condominium-model"
 import type { RoleModel } from "@/models/role-model"
 import type { AgendaItemStatus, AgendaVote } from "@/models/agenda-model"
+import type { AttendeeModel } from "@/models/desk-model"
 import type {
   AssemblyEventModel,
   AssemblyModel,
@@ -21,7 +22,7 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 11
+export const MOCK_SEED_VERSION = 12
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
@@ -333,6 +334,16 @@ export const seedPermissions = (): PermissionModel[] => [
   perm("1004", "/asambleas/convocar", "Convocar", "ACTION", "Send", 7, "0010"),
   // F3-08 (D-029): runs the day of the assembly.
   perm("1005", "/asambleas/conducir", "Conducir", "ACTION", "Gavel", 9, "0010"),
+  // F3-01 (D-030): registration desk.
+  perm(
+    "1006",
+    "/asambleas/mesa",
+    "Mesa de registro",
+    "ACTION",
+    "ScanLine",
+    11,
+    "0010"
+  ),
   perm("0801", "/reglamento/acceso", "Acceso", "ACTION", "LogIn", 1, "0008"),
   perm("0802", "/reglamento/editar", "Editar", "ACTION", "Edit", 5, "0008"),
 ]
@@ -363,13 +374,16 @@ const CONDO_ADMIN = [
     "1003",
     "1004",
     "1005",
+    "1006",
   ]),
 ]
 // F1-13: read-only units for the registration desk; the moderator also
 // reads the rules. Both read the assemblies (F2-01); the moderator also
 // conducts the day of the assembly (F3-08, D-029).
-const DESK_OPERATOR = [...MEMBER, ...ids(["0007", "0701", "0010", "1001"])]
-const MODERATOR = [...DESK_OPERATOR, ...ids(["0008", "0801", "1005"])]
+const READER = [...MEMBER, ...ids(["0007", "0701", "0010", "1001"])]
+// F3-01: the operator runs the registration desk (D-030).
+const DESK_OPERATOR = [...READER, ...ids(["1006"])]
+const MODERATOR = [...READER, ...ids(["0008", "0801", "1005"])]
 
 // roleId -> permission ids. Admin gets everything; Propietario and Residente
 // Dashboard and Mis unidades; the condominium admin the Copropiedad menu.
@@ -712,6 +726,12 @@ export interface MockAgendaItem {
   finishedAt: string | null
   createdAt: string
   updatedAt: string
+}
+
+// F3-01 (D-030): person registered at the desk.
+export type MockAttendee = AttendeeModel & {
+  assemblyId: string
+  registeredBy: string
 }
 
 // F3-08: log of the day of the assembly.

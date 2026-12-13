@@ -83,6 +83,12 @@ enum AssemblyEventType {
   ITEM_FINISHED
 }
 
+// F3-02 how a person was registered at the desk (D-030).
+enum CheckInMethod {
+  QR
+  MANUAL
+}
+
 // F2-06 delivery of the notice e-mail to each owner (D-025).
 enum NoticeStatus {
   SENT
@@ -301,6 +307,7 @@ model Assemblies {
   documents   AssemblyDocuments[]
   proxies     AssemblyProxies[]
   events      AssemblyEvents[]
+  attendees   AssemblyAttendees[]
 
   @@index([condominiumId, scheduledAt])
 }
@@ -343,6 +350,47 @@ model AssemblyEvents {
   assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
 
   @@index([assemblyId, at])
+}
+
+// F3-01 person registered at the desk (D-030): a user or a proxy holder
+// without an account (`doc:<document>`), once per assembly.
+model AssemblyAttendees {
+  id             String        @id @default(uuid())
+  assemblyId     String        @map("assembly_id")
+  // `user:<id>` or `doc:<document>`, as in the personal QR (D-027).
+  subject        String        @db.VarChar(60)
+  userId         String?       @map("user_id")
+  document       String?       @db.VarChar(15)
+  fullName       String        @map("full_name") @db.VarChar(101)
+  method         CheckInMethod
+  registeredBy   String        @map("registered_by")
+  registeredName String        @map("registered_name") @db.VarChar(101)
+  registeredAt   DateTime      @map("registered_at") @db.Timestamptz(3)
+
+  assembly Assemblies              @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  units    AssemblyAttendeeUnits[]
+
+  @@unique([assemblyId, subject])
+}
+
+// F3-03 a unit of the roll counts once per assembly, whatever desk
+// registers it.
+model AssemblyAttendeeUnits {
+  id          String  @id @default(uuid())
+  attendeeId  String  @map("attendee_id")
+  assemblyId  String  @map("assembly_id")
+  rollUnitId  String  @map("roll_unit_id")
+  tower       String  @db.VarChar(30)
+  number      String  @db.VarChar(20)
+  coefficient Decimal @db.Decimal(9, 6)
+  // Proxy through which the attendee brings the unit; null for own units.
+  proxyId     String? @map("proxy_id")
+  grantorName String? @map("grantor_name") @db.VarChar(101)
+
+  attendee AssemblyAttendees @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+
+  @@unique([assemblyId, rollUnitId])
+  @@index([attendeeId])
 }
 
 // F2-09 roll frozen when convening (D-025): a copy of each active unit,

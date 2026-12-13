@@ -16,6 +16,7 @@ import {
   seedUsers,
   type MockAgendaItem,
   type MockAssemblyEvent,
+  type MockAttendee,
   type MockAssembly,
   type MockAssemblyDocument,
   type MockProxy,
@@ -47,6 +48,7 @@ export interface MockDb {
   assemblies: MockAssembly[]
   agendaItems: MockAgendaItem[]
   assemblyEvents: MockAssemblyEvent[]
+  attendees: MockAttendee[]
   rollUnits: RollUnitModel[]
   notices: NoticeModel[]
   documents: MockAssemblyDocument[]
@@ -70,6 +72,7 @@ const createDb = (): MockDb => {
     assemblies: seedAssemblies(),
     agendaItems: seedAgendaItems(),
     assemblyEvents: [],
+    attendees: [],
     rollUnits: [],
     notices: [],
     documents: [],

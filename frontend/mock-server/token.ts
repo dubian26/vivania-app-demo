@@ -76,6 +76,32 @@ export async function signAssemblyPass(
   return `${body}.${toBase64Url(new Uint8Array(signature))}`
 }
 
+/** F3-01: the pass of a valid assembly QR, or null. */
+export async function verifyAssemblyPass(
+  token: string
+): Promise<{ assemblyId: string; subject: string } | null> {
+  const [body, signature] = token.split(".")
+  if (!body || !signature) return null
+  try {
+    const valid = await crypto.subtle.verify(
+      "HMAC",
+      await getKey(),
+      fromBase64Url(signature),
+      encoder.encode(body)
+    )
+    if (!valid) return null
+    const payload = JSON.parse(
+      new TextDecoder().decode(fromBase64Url(body))
+    ) as { typ?: string; asm?: string; sub?: string; exp?: number }
+    if (payload.typ !== "assembly-qr") return null
+    if (!payload.exp || payload.exp < Date.now() / 1000) return null
+    if (!payload.asm || !payload.sub) return null
+    return { assemblyId: payload.asm, subject: payload.sub }
+  } catch {
+    return null
+  }
+}
+
 /** Returns the user when the token is valid, unexpired and of the given type. */
 export async function verifyToken(
   token: string,

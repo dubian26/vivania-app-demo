@@ -495,3 +495,25 @@ Requisitos: F2-12.
   persona, como evidencia para el acta (Fase 4).
 
 Requisitos: F3-08.
+
+## D-030
+
+**Mesa de registro: QR, respaldo manual y varias mesas** · 2026-12-13 · Vigente
+
+- Permiso `/asambleas/mesa` para el Webadmin, el Administrador y el
+  Operador de mesa. Se registra con la asamblea en registro, en curso o
+  suspendida.
+- El operador escanea el QR personal (D-027); la mesa calcula con las
+  mismas reglas de «Mis asambleas» qué unidades trae la persona (propias
+  sin poder otorgado y las de los poderes aprobados que tiene) y pide
+  confirmar antes de registrar.
+- Una persona y una unidad se registran una sola vez por asamblea, lo
+  garantiza la base de datos aunque trabajen varias mesas a la vez. Si
+  un copropietario ya registró una unidad, quien llega después entra con
+  las unidades que queden libres.
+- El respaldo manual busca por unidad, nombre o cédula del apoderado y
+  deja constancia del operador y del método.
+- Los poderes pendientes no cuentan en la mesa: deben aprobarse antes.
+
+Requisitos: F3-01, F3-02, F3-03.
+

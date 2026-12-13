@@ -5,7 +5,7 @@
 - Estado: 🔄 En curso
 - Decisiones: [D-004](decisiones.md#d-004), [D-005](decisiones.md#d-005),
   [D-006](decisiones.md#d-006), [D-007](decisiones.md#d-007),
-  [D-029](decisiones.md#d-029)
+  [D-029](decisiones.md#d-029), [D-030](decisiones.md#d-030)
 - Depende de: Fase 2
 - Volver al [plan](README.md)
 
@@ -13,9 +13,9 @@
 
 | ID | Requisito | Estado | Evidencia / notas |
 |---|---|---|---|
-| F3-01 | Mesa de registro: el operador escanea el QR personal y ve nombre, unidades, coeficiente y alertas; al confirmar, la persona queda "Registrada" | ⬜ Pendiente | D-004 |
-| F3-02 | Check-in manual de respaldo por cédula o unidad, con constancia del operador | ⬜ Pendiente | D-007 |
-| F3-03 | Varios operadores de mesa a la vez, sin registros duplicados por unidad | ⬜ Pendiente | D-005 |
+| F3-01 | Mesa de registro: el operador escanea el QR personal y ve nombre, unidades, coeficiente y alertas; al confirmar, la persona queda "Registrada" | ✅ Hecho | D-004, D-030. Pantalla `/asambleas/[id]/mesa`: cámara con jsQR (sirve en iPhone), vista previa con alertas y registro; PR #30 |
+| F3-02 | Check-in manual de respaldo por cédula o unidad, con constancia del operador | ✅ Hecho | D-007, D-030. Búsqueda por unidad, nombre o cédula del apoderado; quedan el método (manual) y el operador; PR #30 |
+| F3-03 | Varios operadores de mesa a la vez, sin registros duplicados por unidad | ✅ Hecho | D-005, D-030. Índices únicos (asamblea, persona) y (asamblea, unidad): el segundo operador recibe `Desk.Conflict`; PR #30 |
 | F3-04 | Quórum en vivo: coeficiente presente sobre el total, comparado con el umbral del reglamento | ⬜ Pendiente | |
 | F3-05 | Registro de salida (escaneo o "Me retiro") que resta del quórum | ⬜ Pendiente | |
 | F3-06 | Verificación con QR dinámico: se lanza al abrir cada votación, rota cada ~20 s, ventana de 2 min, una confirmación por persona desde el dispositivo del check-in | ⬜ Pendiente | D-005 |
@@ -39,9 +39,9 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-13):
 
 1. F3-08 (base): conducir la asamblea. Transiciones del día del evento,
    estado de cada punto, corte del orden del día al terminar el primer
-   punto (D-024) y roadmap al día. 🔄 PR #29
+   punto (D-024) y roadmap al día. ✅ PR #29
 2. F3-01 + F3-02 + F3-03: mesa de registro (QR personal, respaldo
-   manual, varios operadores sin duplicar unidades).
+   manual, varios operadores sin duplicar unidades). ✅ PR #30
 3. F3-04 + F3-05 + F3-12: quórum en vivo, registro de salida y tiempo
    real (SSE; consultas periódicas de ~3 s en el modo demo).
 4. F3-13 + F3-06 + F3-07 + F3-14: un dispositivo por asistente, QR
@@ -107,3 +107,34 @@ decisión cuando se construya su tanda:
 - Pantalla `/asambleas/[id]/conducir` («Conducir asamblea»): estado con
   la acción siguiente, puntos con su estado y botones para iniciar y
   terminar, y la bitácora. El detalle de la asamblea la enlaza.
+
+### Mesa de registro (F3-01, F3-02, F3-03, tanda 2)
+
+- Permiso nuevo `/asambleas/mesa` para el Webadmin, el Administrador y el
+  Operador de mesa. La mesa trabaja con la asamblea en registro, en curso
+  o suspendida (llegadas tarde).
+- El operador escanea el QR con la cámara del celular (`jsqr`, sirve en
+  Safari del iPhone). `POST /assemblies/:id/desk/preview` verifica el
+  pase con `AttendeeQrService.verify` y muestra nombre, unidades propias
+  y representadas (con `attendanceOf`), coeficiente y alertas; nada se
+  guarda hasta confirmar con `POST /assemblies/:id/desk/attendees`.
+- Respaldo manual (D-007): `GET /assemblies/:id/desk/search?q=` busca por
+  unidad (`1-502` o `502`), nombre del propietario o cédula o nombre del
+  apoderado. El registro queda con método «Manual» y el operador.
+- Tablas `AssemblyAttendees` (una por persona: `user:<id>` o
+  `doc:<cédula>`, método, operador y hora) y `AssemblyAttendeeUnits`
+  (unidad del padrón, coeficiente y poder por el que llega). Índices
+  únicos por asamblea y persona, y por asamblea y unidad: dos mesas a la
+  vez no registran dos veces a la misma persona ni a la misma unidad
+  (F3-03); la segunda recibe `Desk.Conflict`.
+- Una unidad cuenta una sola vez: si un copropietario ya la registró, a
+  quien llega después solo se le registran las unidades libres, con la
+  alerta de quién tiene las demás.
+- Alertas: ya registrado (hora y operador), unidades tomadas por otro,
+  poderes pendientes que no cuentan, voto delegado y QR de otra asamblea
+  o vencido.
+- `GET /assemblies/:id/desk/attendees`: registrados (más reciente
+  primero) con unidades, coeficiente presente y totales. El quórum en
+  vivo y la salida llegan en la tanda 3.
+- Pantalla `/asambleas/[id]/mesa` («Mesa de registro»).
+

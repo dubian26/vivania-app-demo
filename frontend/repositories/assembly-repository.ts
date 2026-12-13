@@ -20,6 +20,12 @@ import type {
   MyAssemblyItemModel,
   MyAssemblyModel,
 } from "@/models/my-assembly-model"
+import type {
+  AttendeesModel,
+  DeskCandidateModel,
+  DeskInputModel,
+  DeskPreviewModel,
+} from "@/models/desk-model"
 import type { IdResult } from "@/models/id-result"
 import type { Result } from "@/models/result"
 
@@ -99,6 +105,41 @@ class AssemblyRepository extends HttpClient {
     const url = `/assemblies/${id}/agenda/${itemId}/finish`
     const response = await this.http("POST", url)
     return this.getData<IdResult>(response)
+  }
+
+  // F3-01 (D-030): who the QR or the chosen person is; nothing is saved.
+  async previewCheckIn(
+    id: string,
+    input: DeskInputModel
+  ): Promise<DeskPreviewModel | undefined> {
+    const url = `/assemblies/${id}/desk/preview`
+    const response = await this.http("POST", url, { body: input })
+    return this.getData<DeskPreviewModel>(response)
+  }
+
+  async registerAttendee(
+    id: string,
+    input: DeskInputModel
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/desk/attendees`
+    const response = await this.http("POST", url, { body: input })
+    return this.getData<IdResult>(response)
+  }
+
+  async listAttendees(id: string): Promise<AttendeesModel | undefined> {
+    const path = `/assemblies/${id}/desk/attendees`
+    const response = await this.http("GET", path, {
+      cache: "no-store",
+    })
+    return this.getData<AttendeesModel>(response)
+  }
+
+  // F3-02: manual back-up by unit, name or document.
+  async searchDesk(id: string, q: string): Promise<DeskCandidateModel[]> {
+    const query = new URLSearchParams({ q })
+    const url = `/assemblies/${id}/desk/search?${query.toString()}`
+    const response = await this.http("GET", url, { cache: "no-store" })
+    return (await this.getData<DeskCandidateModel[]>(response)) ?? []
   }
 
   // F2-09: roll frozen when convening.
