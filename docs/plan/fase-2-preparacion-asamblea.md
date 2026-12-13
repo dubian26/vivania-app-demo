@@ -2,11 +2,12 @@
 
 **Objetivo:** dejar una asamblea lista para el día del evento.
 
-- Estado: 🔄 En curso
+- Estado: ✅ Completa
 - Decisiones: [D-001](decisiones.md#d-001), [D-003](decisiones.md#d-003),
   [D-004](decisiones.md#d-004), [D-008](decisiones.md#d-008),
   [D-022](decisiones.md#d-022), [D-024](decisiones.md#d-024),
-  [D-025](decisiones.md#d-025)
+  [D-025](decisiones.md#d-025), [D-026](decisiones.md#d-026),
+  [D-027](decisiones.md#d-027), [D-028](decisiones.md#d-028)
 - Depende de: F1-13 (roles de Operador de mesa y Moderador) y F1-14 (vista
   del propietario), ambos hechos en PR #10
 - Diseño detallado: en la sección [Diseño](#diseño) de este archivo (D-021)
@@ -27,7 +28,7 @@
 | F2-09 | Padrón congelado al convocar: unidades, coeficientes y quién puede votar por cada una | ✅ Hecho | PR #21 (D-025): copia de las unidades activas y sus propietarios vigentes; cambios posteriores en unidades no alteran la asamblea |
 | F2-10 | QR personal firmado de cada asistente habilitado, válido solo para esa asamblea | ✅ Hecho | PR #27 (D-027): JWT con llave propia, por persona y asamblea; el apoderado aprobado lo recibe por correo. Base del check-in en mesa (D-004) |
 | F2-11 | Vista del propietario: asamblea, sus unidades, sus poderes y su QR | ✅ Hecho | PR #27 (D-027): «Mis asambleas»; el propietario otorga o revoca su poder |
-| F2-12 | PWA instalable (manifest y service worker) | ⬜ Pendiente | D-008 |
+| F2-12 | PWA instalable (manifest y service worker) | ✅ Hecho | PR #28 (D-008, D-028): se instala desde el navegador (aviso nativo o pasos en iPhone); página sin conexión; el pase QR público abre sin señal |
 
 ## Criterio de aceptación
 
@@ -45,7 +46,7 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
    ✅ PR #21
 4. F2-07 + F2-08: documentos previos y poderes. ✅ PR #23
 5. F2-10 + F2-11: QR personal y vista del propietario. ✅ PR #27
-6. F2-12: PWA instalable (sin dependencias; puede ir en cualquier momento).
+6. F2-12: PWA instalable. ✅ PR #28
 
 ## Diseño
 
@@ -180,6 +181,24 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-07):
   navegador con la librería `qrcode`.
 - Modo demo: mismos endpoints; el pase es un token firmado del modo demo
   con `typ: "assembly-qr"` y no envía correos.
+
+### PWA instalable (F2-12)
+
+- `app/manifest.ts` (`/manifest.webmanifest`): nombre, `start_url`
+  `/dashboard`, `display: standalone`, colores del tema, íconos en
+  `public/icons/` (192 y 512, normales y «maskable») y accesos directos
+  a «Mis asambleas» y «Mis unidades». El layout raíz agrega el ícono de
+  iPhone, `appleWebApp`, `themeColor` y `lang="es"`.
+- `public/sw.js`, registrado por `components/pwa/pwa-setup.tsx` solo en
+  producción (`next start` o Vercel). Primero caché para `/_next/static`
+  e íconos; red para las páginas con `/offline.html` de respaldo; red y
+  copia local para `/asistencia/*`. Nada de `/api`. `next.config.ts`
+  sirve `/sw.js` sin caché. Para invalidar todo, subir `VERSION`.
+- `lib/pwa-install.ts` guarda el aviso `beforeinstallprompt` y el modo
+  (`installed`, `prompt`, `ios`, `manual`); `hooks/use-install-app.ts`
+  lo expone. `InstallAppDialog` muestra los pasos cuando no hay aviso
+  nativo y `InstallAppBanner` invita en «Mis asambleas» (solo con aviso
+  nativo o en iPhone/iPad; al cerrarla no vuelve en ese navegador).
 
 ## Preguntas abiertas
 

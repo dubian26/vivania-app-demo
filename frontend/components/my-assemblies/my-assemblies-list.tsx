@@ -4,6 +4,7 @@ import {
 } from "@/components/assemblies/assembly-schedule"
 import { AssemblyStatusBadge } from "@/components/assemblies/assembly-status-badge"
 import { Title } from "@/components/common/title"
+import { InstallAppBanner } from "@/components/pwa/install-app-banner"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import type { MyAssemblyItemModel } from "@/models/my-assembly-model"
@@ -31,6 +32,8 @@ export function MyAssembliesList({
           Abre una asamblea para ver tus unidades, tus poderes y tu código QR.
         </p>
       </div>
+
+      <InstallAppBanner />
 
       {assemblies.length === 0 ? (
         <Card className="p-4 text-sm text-muted-foreground">{EMPTY_TEXT}</Card>

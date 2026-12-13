@@ -4,6 +4,22 @@ const backendUrl = process.env.BACKEND_URL ?? "http://localhost:3000"
 const isMockMode = process.env.NEXT_PUBLIC_DATA_MODE === "mock"
 
 const nextConfig: NextConfig = {
+  // PWA (F2-12): el service worker nunca se cachea en el navegador, así
+  // una versión nueva se instala en la siguiente visita.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript" },
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+        ],
+      },
+    ]
+  },
   // Proxy same-origin hacia el backend NestJS: el navegador habla con
   // /api/* y Next reenvía la petición (con cookies) al backend.
   // Evita configurar CORS y permite las cookies httpOnly sameSite=strict.

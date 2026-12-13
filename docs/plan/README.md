@@ -48,7 +48,7 @@ avance.
 |---|---|---|---|
 | [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | ✅ Completa | 14 ✅ |
 | [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | ✅ Completa | 16 ✅ · 1 ⏸️ |
-| [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | 🔄 En curso | 11 ✅ · 1 ⬜ |
+| [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | ✅ Completa | 12 ✅ |
 | [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ⬜ Pendiente | 14 ⬜ |
 | [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
 | [5 — Ampliaciones](fase-5-ampliaciones.md) | Funcionalidades posteriores al MVP | ⬜ Pendiente | 10 ⬜ |
@@ -65,14 +65,14 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | MVP de asambleas | Solo presencial; virtual o mixta después | [D-003](decisiones.md#d-003) |
 | Control de presencia | Mesa de registro con QR personal + QR dinámico en la sala | [D-004](decisiones.md#d-004) |
 | Voto asistido | Fuera del alcance | [D-006](decisiones.md#d-006) |
-| Aplicación móvil | Web responsive primero (PWA en la Fase 2); sin app nativa por ahora | [D-008](decisiones.md#d-008) |
+| Aplicación móvil | Web responsive e instalable como PWA; sin app nativa por ahora | [D-008](decisiones.md#d-008), [D-028](decisiones.md#d-028) |
 | Acceso de residentes | Solo por membresía otorgada por la administración | [D-011](decisiones.md#d-011) |
 
 ## Próximos pasos
 
-1. Fase 2, tanda 6: PWA instalable (F2-12). Con ella cierra la Fase 2.
-   Las tandas y el diseño están en
-   [fase-2-preparacion-asamblea.md](fase-2-preparacion-asamblea.md).
+1. Fase 3: ejecución presencial de la asamblea. Antes de empezar se
+   acuerdan sus tandas en
+   [fase-3-ejecucion-presencial.md](fase-3-ejecucion-presencial.md).
 
 ## Bitácora
 
@@ -102,3 +102,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-10 | F2-02: roadmap de estados en el detalle de la asamblea (pasos completados, actual y pendientes, con el siguiente paso) | PR #22 |
 | 2026-12-10 | F2-07 y F2-08: documentos previos de la asamblea y poderes con aprobación y límite del reglamento (D-026) | PR #23 |
 | 2026-12-11 | F2-10 y F2-11: QR personal firmado por asamblea y vista «Mis asambleas» del propietario y del apoderado (D-027) | PR #27 |
+| 2026-12-12 | F2-12: PWA instalable (manifest, íconos, service worker sin datos privados, página sin conexión, pase QR sin señal); cierra la Fase 2 (D-028) | PR #28 |
