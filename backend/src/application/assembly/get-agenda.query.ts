@@ -12,7 +12,11 @@ export interface AgendaItemResult {
   position: number
   title: string
   description: string | null
-  vote: { question: string; majority: MajorityType } | null
+  vote: {
+    question: string
+    majority: MajorityType
+    options?: string[]
+  } | null
   options: VoteOption[]
   /** F3-08: progress on the day of the assembly. */
   status: AgendaItemStatus

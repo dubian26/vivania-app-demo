@@ -93,8 +93,7 @@ describe("Votación en el modo demo", () => {
     await call(natalia, "POST", `/assemblies/${id}/transition`, {
       status: "REGISTRATION",
     })
-    token = (await call(natalia, "GET", `/assemblies/${id}/mine`)).body.qr
-      .token
+    token = (await call(natalia, "GET", `/assemblies/${id}/mine`)).body.qr.token
     const roll = (await call(jose, "GET", `/assemblies/${id}/roll`)).body
     const owners = new Set<string>(
       roll.units.flatMap((unit: { owners: { userId: string }[] }) =>
@@ -196,8 +195,50 @@ describe("Votación en el modo demo", () => {
       question: "¿Se fija una cuota extraordinaria?",
     })
     expect(result).toMatchObject({ itemId: budget, voters: 1, planned: true })
-    expect(result.result.approved).toBe(true)
     expect(result.result.yes).toBe(result.result.base)
+    // D-035: only Natalia confirmed, so it closed without quorum.
+    expect(result.result).toMatchObject({ approved: false, noQuorum: true })
+
+    // D-034: multiple choice, one answer, Abstención always allowed.
+    const listed2 = (await call(diego, "GET", `${desk}/attendees`)).body
+    for (const a of listed2.attendees as { id: string; state: string }[]) {
+      if (a.state !== "ABSENT") continue
+      await call(diego, "POST", `${desk}/attendees/${a.id}/return`)
+    }
+    const one = await call(natalia, "POST", `${agenda}/${budget}/voting`, {
+      question: "¿Qué empresa hace la obra?",
+      options: ["Obras SAS"],
+    })
+    expect(one.status).toBe(422)
+    const multiple = await call(natalia, "POST", `${agenda}/${budget}/voting`, {
+      question: "¿Qué empresa hace la obra?",
+      options: ["Obras SAS", "Construye Ltda"],
+    })
+    expect(multiple.status).toBe(201)
+    const own = (await call(null, "POST", "/attendance/pass", phone)).body
+    expect(own.voting.options).toEqual(["Obras SAS", "Construye Ltda"])
+    const wrong = await call(null, "POST", "/attendance/vote", {
+      ...phone,
+      votingId: own.voting.id,
+      choice: "YES",
+    })
+    expect(wrong.body.code).toBe("Voting.InvalidChoice")
+    const verifications = `/assemblies/${id}/verifications`
+    const code3 = (await call(natalia, "GET", `${verifications}/current/code`))
+      .body.code
+    await call(null, "POST", "/attendance/confirm", { ...phone, code: code3 })
+    const picked = await call(null, "POST", "/attendance/vote", {
+      ...phone,
+      votingId: own.voting.id,
+      choice: "OPTION",
+      option: 1,
+    })
+    expect(picked.body.message).toBe("Voto registrado: «Construye Ltda».")
+    await call(natalia, "POST", `${agenda}/${budget}/voting/close`)
+    const third = (await call(diego, "GET", `/assemblies/${id}/votings`))
+      .body[2]
+    expect(third.options).toEqual(["Obras SAS", "Construye Ltda"])
+    expect(third.result.options[1]).toBeGreaterThan(0)
 
     // F3-10: without quorum no other vote opens.
     await call(natalia, "POST", `${agenda}/${budget}/finish`)

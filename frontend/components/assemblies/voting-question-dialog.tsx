@@ -31,6 +31,10 @@ import {
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { Loader2 } from "lucide-react"
 import { useState, type FormEvent } from "react"
+import {
+  answersError,
+  VoteAnswersField,
+} from "@/components/assemblies/vote-answers-field"
 
 const DESCRIPTION =
   "Somete a votación una decisión que surgió en la discusión del punto. " +
@@ -75,9 +79,10 @@ function QuestionForm({
   const { showMessage } = useAppContext()
   const [question, setQuestion] = useState("")
   const [majority, setMajority] = useState<MajorityType>("SIMPLE")
+  const [options, setOptions] = useState<string[]>([])
 
   const trimmed = question.trim()
-  const isValid = trimmed.length >= 5
+  const isValid = trimmed.length >= 5 && answersError(options) === null
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -86,6 +91,9 @@ function QuestionForm({
       createAssemblyRepo().openVoting(assemblyId, itemId, {
         question: trimmed,
         majority,
+        ...(options.length > 0 && {
+          options: options.map((option) => option.trim()),
+        }),
       })
     )
     if (!result) return
@@ -127,10 +135,13 @@ function QuestionForm({
             disabled={loading}
             required
           />
-          <p className="text-xs text-muted-foreground">
-            Se responde Sí, No o Abstención.
-          </p>
         </div>
+        <VoteAnswersField
+          idPrefix="voting"
+          options={options}
+          disabled={loading}
+          onChange={setOptions}
+        />
         <div className="flex flex-col gap-2">
           <Label htmlFor="voting-majority">Mayoría requerida</Label>
           <Select

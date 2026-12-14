@@ -110,3 +110,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-13 | F3-04, F3-05, F3-12: quórum en vivo (iniciar exige superarlo), salida y regreso en la mesa o «Me retiro», y avisos en tiempo real por SSE (D-031) | PR #31 |
 | 2026-12-14 | F3-09, F3-10: votación desde el celular con verificación al abrir, voto único por todas las unidades, mayoría simple sobre lo presente y calificada sobre el padrón, sin votación sin quórum; varias preguntas por punto (la preparada y las que escribe el moderador); cierra F3-08 (D-033) | PR #33 |
 | 2026-12-14 | F3-13, F3-06, F3-07, F3-14: pase atado a un celular, verificación de presencia con QR de sala que rota, ausentes fuera del quórum e historial de verificaciones (D-032) | PR #32 |
+| 2026-12-14 | F3-09: preguntas de opción múltiple con una respuesta (gana la opción que alcanza la mayoría) y votación cerrada sin quórum queda sin efecto (D-034, D-035) | PR #34 |

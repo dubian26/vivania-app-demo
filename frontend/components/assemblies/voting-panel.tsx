@@ -39,23 +39,61 @@ export function resultText(voting: VotingModel) {
       ? `se requería al menos ${w(r.required)} del total`
       : `se requería más de ${w(r.required)} (mitad de ${w(r.base)} ` +
         "presente)"
+  // D-034: each answer of a multiple-choice question, in order.
+  const totals =
+    voting.options.length > 0
+      ? voting.options.map((option, i) => `${option} ${w(r.options[i] ?? 0)}`)
+      : [`Sí ${w(r.yes)}`, `No ${w(r.no)}`]
+  const outcome = r.noQuorum
+    ? " Se cerró sin quórum: no tiene efecto."
+    : voting.options.length > 0
+      ? r.winner !== null
+        ? ` Ganó «${voting.options[r.winner]}».`
+        : " Ninguna opción alcanzó la mayoría."
+      : ""
   return (
-    `Sí ${w(r.yes)} · No ${w(r.no)} · Abstención ${w(r.abstain)}; ` +
-    `${base}. ${count(r.voters, "persona votó", "personas votaron")}.`
+    `${[...totals, `Abstención ${w(r.abstain)}`].join(" · ")}; ` +
+    `${base}. ${count(r.voters, "persona votó", "personas votaron")}.` +
+    outcome
   )
 }
 
-function ResultBadge({ approved }: { approved: boolean }) {
+type Outcome = "APPROVED" | "REJECTED" | "NO_DECISION" | "NO_QUORUM"
+
+const OUTCOME: Record<Outcome, { label: string; className: string }> = {
+  APPROVED: {
+    label: "Aprobado",
+    className: "border-primary/40 bg-primary/10 text-primary",
+  },
+  REJECTED: {
+    label: "No aprobado",
+    className: "border-destructive/40 bg-destructive/10 text-destructive",
+  },
+  NO_DECISION: {
+    label: "Sin decisión",
+    className: "border-destructive/40 bg-destructive/10 text-destructive",
+  },
+  NO_QUORUM: {
+    label: "Sin quórum",
+    className: cn(
+      "border-amber-500/40 bg-amber-500/10 text-amber-800",
+      "dark:text-amber-300"
+    ),
+  },
+}
+
+const outcomeOf = (voting: VotingModel): Outcome | null => {
+  const r = voting.result
+  if (!r) return null
+  if (r.noQuorum) return "NO_QUORUM"
+  if (r.approved) return "APPROVED"
+  return voting.options.length > 0 ? "NO_DECISION" : "REJECTED"
+}
+
+function ResultBadge({ outcome }: { outcome: Outcome }) {
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        approved
-          ? "border-primary/40 bg-primary/10 text-primary"
-          : "border-destructive/40 bg-destructive/10 text-destructive"
-      )}
-    >
-      {approved ? "Aprobado" : "No aprobado"}
+    <Badge variant="outline" className={OUTCOME[outcome].className}>
+      {OUTCOME[outcome].label}
     </Badge>
   )
 }
@@ -134,6 +172,11 @@ export function VotingPanel({
           {planned && (
             <div className="flex flex-col gap-1">
               <p>{planned.question}</p>
+              {planned.options && planned.options.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {`Opciones: ${planned.options.join(" · ")}`}
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">
                 {`Pregunta preparada · ${majorityLabel(
                   planned.majority,
@@ -228,8 +271,8 @@ export function VotingPanel({
                 <span className="font-medium">
                   {`Punto ${voting.itemPosition} · ${voting.itemTitle}`}
                 </span>
-                {voting.result && (
-                  <ResultBadge approved={voting.result.approved} />
+                {outcomeOf(voting) && (
+                  <ResultBadge outcome={outcomeOf(voting)!} />
                 )}
               </div>
               <span className="text-muted-foreground">

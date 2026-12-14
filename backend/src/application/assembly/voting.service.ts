@@ -11,12 +11,14 @@ import { DEFAULT_RULES } from '@/domain/condominium/condominium'
 import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
 import { newAssemblyEvent } from './assembly-conduct'
 import { AssemblyLiveService } from './assembly-live.service'
+import { QuorumService } from './quorum.service'
 import { VerificationService } from './verification.service'
 
 /**
  * F3-09 (D-033): closing a voting. Its presence check closes first, so
  * whoever did not confirm is absent; then the ballots are counted
- * against the majority of the item and the result is stored.
+ * against the majority of the item and the result is stored. Without
+ * quorum at that moment the result has no effect (D-035).
  */
 @Injectable()
 export class VotingService {
@@ -29,6 +31,7 @@ export class VotingService {
     private readonly agendaRepository: AgendaRepository,
     private readonly eventRepository: AssemblyEventRepository,
     private readonly live: AssemblyLiveService,
+    private readonly quorumService: QuorumService,
   ) { }
 
   async open(assembly: Assembly): Promise<Voting | null> {
@@ -54,8 +57,12 @@ export class VotingService {
     )
     const rules = condominium?.rules() ?? DEFAULT_RULES
     const roll = await this.rollRepository.listRoll(assembly.id)
+    // D-035: once its check closed, who did not confirm is absent.
+    const quorum = await this.quorumService.of(assembly)
     const result = tally({
       majority: voting.majority,
+      options: voting.options,
+      quorumReached: quorum.reached,
       basis: voting.basis,
       ballots: await this.votingRepository.listBallots(voting.id),
       attendees: await this.attendeeRepository.listByAssembly(assembly.id),

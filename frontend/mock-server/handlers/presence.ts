@@ -1,5 +1,6 @@
 import type { IdResult } from "@/models/id-result"
 import type {
+  BallotChoice,
   PassDevice,
   PassModel,
   VerificationCodeModel,
@@ -13,7 +14,7 @@ import type { MockAssembly, MockAttendee, MockVerification } from "../seed"
 import { db } from "../store"
 import { verifyAssemblyPass } from "../token"
 import { VOTE_OPTION_LABELS, type VoteOption } from "@/models/agenda-model"
-import { passVoting, VOTE_OPTIONS, weightOf } from "./voting"
+import { passVoting, validChoice, weightOf } from "./voting"
 import {
   attendeeState,
   DESK_STATUSES,
@@ -225,7 +226,7 @@ interface LoadedPass {
   attendee: MockAttendee | null
   device: PassDevice
   code: string
-  body: { votingId?: string; choice?: string }
+  body: { votingId?: string; choice?: string; option?: unknown }
 }
 
 // F3-13: the pass on a phone; the first device after the desk keeps it.
@@ -236,6 +237,7 @@ async function loadPass(ctx: MockContext): Promise<LoadedPass> {
     code?: unknown
     votingId?: string
     choice?: string
+    option?: unknown
   }>()
   const token = typeof body.token === "string" ? body.token.trim() : ""
   const key = typeof body.deviceKey === "string" ? body.deviceKey.trim() : ""
@@ -320,12 +322,14 @@ export async function confirm(ctx: MockContext): Promise<IdResult> {
 export async function vote(ctx: MockContext): Promise<IdResult> {
   const { assembly, attendee, device, body } = await loadPass(ctx)
   if (!attendee) throw Errors.deskNotRegistered()
-  const choice = body.choice as VoteOption | undefined
-  if (!body.votingId || !choice || !VOTE_OPTIONS.includes(choice)) {
-    throw Errors.votingNotOpen()
-  }
+  const choice = body.choice as BallotChoice | undefined
+  if (!body.votingId || !choice) throw Errors.votingNotOpen()
   const open = passVoting(assembly, attendee, device)
   if (!open || open.voting.id !== body.votingId) throw Errors.votingNotOpen()
+  const option = typeof body.option === "number" ? body.option : null
+  if (!validChoice(open.voting, choice, body.option)) {
+    throw Errors.votingInvalidChoice()
+  }
   if (open.reason === "OTHER_DEVICE") throw Errors.verificationOtherDevice()
   if (open.reason === "ALREADY_VOTED") throw Errors.votingAlreadyVoted()
   if (open.reason === "NOT_PRESENT") throw Errors.votingNotPresent()
@@ -335,13 +339,18 @@ export async function vote(ctx: MockContext): Promise<IdResult> {
     votingId: open.voting.id,
     attendeeId: attendee.id,
     choice,
+    option,
     coefficient: weightOf("COEFFICIENT", attendee.units),
     units: attendee.units.length,
     at: new Date().toISOString(),
   })
   return {
     id: open.voting.id,
-    message: `Voto registrado: ${VOTE_OPTION_LABELS[choice]}.`,
+    message:
+      "Voto registrado: " +
+      (choice === "OPTION" && option !== null
+        ? `«${open.voting.options[option]}».`
+        : `${VOTE_OPTION_LABELS[choice as VoteOption]}.`),
   }
 }
 

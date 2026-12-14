@@ -89,6 +89,8 @@ enum VoteChoice {
   YES
   NO
   ABSTAIN
+  // One of the answers of a multiple-choice question (`option` index).
+  OPTION
 }
 
 // F3-02 how a person was registered at the desk (D-030).
@@ -331,6 +333,8 @@ model AgendaItems {
   description String?       @db.VarChar(1000)
   question    String?       @db.VarChar(300)
   majority    MajorityType?
+  // Answers of a multiple-choice question; empty = Sí/No/Abstención.
+  options     String[]      @default([])
   status      AgendaItemStatus @default(PENDING)
   startedAt   DateTime?     @map("started_at") @db.Timestamptz(3)
   finishedAt  DateTime?     @map("finished_at") @db.Timestamptz(3)
@@ -446,6 +450,8 @@ model AssemblyVotings {
   verificationId  String?     @map("verification_id")
   question        String      @db.VarChar(300)
   majority        MajorityType
+  // Multiple choice, single answer; empty = Sí/No/Abstención.
+  options         String[]    @default([])
   basis           VotingBasis
   openedBy        String      @map("opened_by")
   openedByName    String      @map("opened_by_name") @db.VarChar(101)
@@ -459,6 +465,12 @@ model AssemblyVotings {
   base            Decimal?    @db.Decimal(12, 6)
   required        Decimal?    @db.Decimal(12, 6)
   requiredPercent Decimal?    @map("required_percent") @db.Decimal(5, 2)
+  // Weight of each answer of a multiple-choice question, and the one
+  // that reached the majority (null when none did).
+  optionWeights   Decimal[]   @default([]) @map("option_weights") @db.Decimal(12, 6)
+  winner          Int?
+  // D-035: closed without quorum, so it has no effect.
+  noQuorum        Boolean?    @map("no_quorum")
   voters          Int?
   approved        Boolean?
 
@@ -476,6 +488,8 @@ model AssemblyBallots {
   votingId    String     @map("voting_id")
   attendeeId  String     @map("attendee_id")
   choice      VoteChoice
+  // Index of the answer when choice is OPTION.
+  option      Int?
   coefficient Decimal    @db.Decimal(9, 6)
   units       Int
   at          DateTime   @db.Timestamptz(3)

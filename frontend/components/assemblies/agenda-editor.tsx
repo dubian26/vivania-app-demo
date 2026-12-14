@@ -237,8 +237,14 @@ export function AgendaEditor({ agenda, status }: Props) {
                         <Vote data-icon="inline-start" />
                         {majorityLabel(item.vote.majority, percent)}
                       </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        Sí · No · Abstención
+                      <span
+                        className={cn(
+                          "text-xs break-words text-muted-foreground"
+                        )}
+                      >
+                        {item.vote.options?.length
+                          ? [...item.vote.options, "Abstención"].join(" · ")
+                          : "Sí · No · Abstención"}
                       </span>
                     </div>
                   </div>

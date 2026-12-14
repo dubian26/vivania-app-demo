@@ -1,8 +1,8 @@
-import type { VoteOption } from "@/models/agenda-model"
 import type { AssemblyEventType } from "@/models/assembly-model"
 import type { VotingBasis } from "@/models/condominium-model"
 import type { IdResult } from "@/models/id-result"
 import type {
+  BallotChoice,
   CannotVote,
   PassDevice,
   PassVotingModel,
@@ -24,11 +24,10 @@ import type {
 import { db, findCondominiumById } from "../store"
 import { isPresent, quorumOf, quorumSummary } from "./desk"
 import { close, confirmedIds, currentOf, openCheck } from "./presence"
+import { parseAnswers } from "../vote-answers"
 
 // Mirrors backend voting.* handlers, pass voting and
 // domain/assembly/voting.ts (F3-09, F3-10, D-033).
-
-export const VOTE_OPTIONS: VoteOption[] = ["YES", "NO", "ABSTAIN"]
 
 const round6 = (value: number) => Math.round(value * 1e6) / 1e6
 
@@ -77,15 +76,18 @@ function log(
 }
 
 // Simple: «Sí» above half of who is present (or voted and left);
-// qualified: at least the % of the rules over the whole roll.
+// qualified: at least the % of the rules over the whole roll. In
+// multiple choice the leader wins only if it reaches that majority and
+// is not tied (D-034). Without quorum nothing is approved (D-035).
 function tally(assembly: MockAssembly, voting: MockVoting): VotingResultModel {
   const ballots = ballotsOf(voting.id)
-  const sum = (choice: VoteOption) =>
-    round6(
-      ballots
-        .filter((b) => b.choice === choice)
-        .reduce((total, b) => total + ballotWeight(voting.basis, b), 0)
-    )
+  const weight = (list: MockBallot[]) =>
+    round6(list.reduce((total, b) => total + ballotWeight(voting.basis, b), 0))
+  const sum = (choice: BallotChoice) =>
+    weight(ballots.filter((b) => b.choice === choice))
+  const options = voting.options.map((_, index) =>
+    weight(ballots.filter((b) => b.choice === "OPTION" && b.option === index))
+  )
   const yes = sum("YES")
   const voted = new Set(ballots.map((b) => b.attendeeId))
   const present = round6(
@@ -95,35 +97,59 @@ function tally(assembly: MockAssembly, voting: MockVoting): VotingResultModel {
       )
       .reduce((total, a) => total + weightOf(voting.basis, a.units), 0)
   )
-  const common = {
+  const qualified = voting.majority === "QUALIFIED"
+  const roll = db().rollUnits.filter((u) => u.assemblyId === assembly.id)
+  const percent =
+    findCondominiumById(assembly.condominiumId)?.rules
+      .qualifiedMajorityPercent ?? 70
+  const base = qualified ? weightOf(voting.basis, roll) : present
+  const required = qualified
+    ? round6((base * percent) / 100)
+    : round6(present / 2)
+  const reaches = (value: number) =>
+    qualified ? value > 0 && value >= required : value > required
+
+  const quorumReached = quorumOf(assembly).reached
+  let winner: number | null = null
+  if (options.length > 0) {
+    const top = Math.max(0, ...options)
+    const leaders = options.filter((value) => value === top).length
+    if (leaders === 1 && reaches(top)) winner = options.indexOf(top)
+  }
+  const approved =
+    quorumReached && (options.length > 0 ? winner !== null : reaches(yes))
+  return {
     yes,
     no: sum("NO"),
     abstain: sum("ABSTAIN"),
-    voters: voted.size,
-  }
-  if (voting.majority === "QUALIFIED") {
-    const roll = db().rollUnits.filter((u) => u.assemblyId === assembly.id)
-    const base = weightOf(voting.basis, roll)
-    const percent =
-      findCondominiumById(assembly.condominiumId)?.rules
-        .qualifiedMajorityPercent ?? 70
-    const required = round6((base * percent) / 100)
-    return {
-      ...common,
-      base,
-      required,
-      requiredPercent: percent,
-      approved: yes > 0 && yes >= required,
-    }
-  }
-  const required = round6(present / 2)
-  return {
-    ...common,
-    base: present,
+    options,
+    winner: quorumReached ? winner : null,
+    noQuorum: !quorumReached,
+    base,
     required,
-    requiredPercent: 50,
-    approved: yes > required,
+    requiredPercent: qualified ? percent : 50,
+    voters: voted.size,
+    approved,
   }
+}
+
+// D-034: whether the answer fits the question.
+export function validChoice(
+  voting: MockVoting,
+  choice: unknown,
+  option: unknown
+) {
+  if (choice === "ABSTAIN") return option === undefined || option === null
+  if (voting.options.length === 0) {
+    return (choice === "YES" || choice === "NO") && option == null
+  }
+  return (
+    choice === "OPTION" &&
+    typeof option === "number" &&
+    Number.isInteger(option) &&
+    option >= 0 &&
+    option < voting.options.length
+  )
 }
 
 function closeVoting(
@@ -191,7 +217,9 @@ export function passVoting(
       itemTitle: item?.title ?? "",
       question: voting.question,
       majority: voting.majority,
+      options: voting.options,
       choice: mine?.choice ?? null,
+      option: mine?.option ?? null,
       cannotVote: reason,
     },
   }
@@ -221,6 +249,7 @@ export async function list(ctx: MockContext): Promise<VotingModel[]> {
       planned: voting.planned,
       question: voting.question,
       majority: voting.majority,
+      options: voting.options,
       basis: voting.basis,
       openedByName: voting.openedByName,
       openedAt: voting.openedAt,
@@ -234,6 +263,7 @@ export async function list(ctx: MockContext): Promise<VotingModel[]> {
 function liveQuestion(body: {
   question?: unknown
   majority?: unknown
+  options?: unknown
 }): VotingQuestionModel | null {
   if (body.question === undefined || body.question === null) return null
   const question = typeof body.question === "string" ? body.question.trim() : ""
@@ -249,7 +279,15 @@ function liveQuestion(body: {
     const message = "La mayoría no es válida"
     throw Errors.validation([{ property: "majority", message }])
   }
-  return { question, majority }
+  const answers = parseAnswers(body.options)
+  if (answers.messages.length > 0) {
+    const details = answers.messages.map((message) => ({
+      property: "options",
+      message,
+    }))
+    throw Errors.validation(details)
+  }
+  return { question, majority, options: answers.options }
 }
 
 // POST /assemblies/:id/agenda/:itemId/voting
@@ -260,7 +298,11 @@ export async function open(ctx: MockContext): Promise<IdResult> {
   if (!item) throw Errors.agendaItemNotExists()
   if (item.status !== "IN_PROGRESS") throw Errors.votingItemNotInProgress()
   // The planned question, once; or one the moderator writes now.
-  const body = await ctx.body<{ question?: unknown; majority?: unknown }>()
+  const body = await ctx.body<{
+    question?: unknown
+    majority?: unknown
+    options?: unknown
+  }>()
   const live = liveQuestion(body)
   const vote = live ?? item.vote
   if (!vote) throw Errors.votingNoVote()
@@ -283,6 +325,7 @@ export async function open(ctx: MockContext): Promise<IdResult> {
     verificationId: check.id,
     question: vote.question,
     majority: vote.majority,
+    options: vote.options ?? [],
     basis:
       findCondominiumById(assembly.condominiumId)?.rules.votingBasis ??
       "COEFFICIENT",
@@ -303,6 +346,19 @@ export async function open(ctx: MockContext): Promise<IdResult> {
   }
 }
 
+function closedMessage(voting: MockVoting) {
+  const result = voting.result
+  if (result?.noQuorum) return "Votación cerrada sin quórum: no tiene efecto."
+  if (voting.options.length > 0) {
+    return result?.winner != null
+      ? `Votación cerrada: ganó «${voting.options[result.winner]}».`
+      : "Votación cerrada: ninguna opción alcanzó la mayoría."
+  }
+  return result?.approved
+    ? "Votación cerrada: aprobado."
+    : "Votación cerrada: no aprobado."
+}
+
 // POST /assemblies/:id/agenda/:itemId/voting/close
 export async function closeNow(ctx: MockContext): Promise<IdResult> {
   const { assembly, user } = await load(ctx, "/asambleas/conducir")
@@ -314,8 +370,6 @@ export async function closeNow(ctx: MockContext): Promise<IdResult> {
   ctx.status = 200
   return {
     id: voting.id,
-    message: voting.result?.approved
-      ? "Votación cerrada: aprobado."
-      : "Votación cerrada: no aprobado.",
+    message: closedMessage(voting),
   }
 }

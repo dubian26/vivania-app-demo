@@ -33,13 +33,18 @@ import {
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { Loader2 } from "lucide-react"
 import { useState, type FormEvent } from "react"
+import {
+  answersError,
+  VoteAnswersField,
+} from "@/components/assemblies/vote-answers-field"
 
 const DESCRIPTION =
   "Los puntos se tratan en el orden de la lista. Marca los que la " +
   "asamblea debe someter a votación."
 const VOTE_HINT =
-  "Cada propietario responde Sí, No o Abstención. El resultado se " +
-  "calcula con la base de votación del reglamento."
+  "Cada propietario responde Sí, No o Abstención, o elige una de las " +
+  "opciones. El resultado se calcula con la base de votación del " +
+  "reglamento."
 const MAJORITY_HINTS: Record<MajorityType, string> = {
   SIMPLE:
     "Más de la mitad de los votos presentes (Ley 675, art. 45). Para " +
@@ -100,11 +105,14 @@ function AgendaItemForm({
   const [majority, setMajority] = useState<MajorityType>(
     item?.vote?.majority ?? "SIMPLE"
   )
+  const [options, setOptions] = useState<string[]>(item?.vote?.options ?? [])
 
   const trimmedTitle = title.trim()
   const trimmedQuestion = question.trim()
   const isValid =
-    trimmedTitle.length >= 3 && (!voted || trimmedQuestion.length >= 5)
+    trimmedTitle.length >= 3 &&
+    (!voted ||
+      (trimmedQuestion.length >= 5 && answersError(options) === null))
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -113,7 +121,13 @@ function AgendaItemForm({
     const payload = {
       title: trimmedTitle,
       description: description.trim() || null,
-      vote: voted ? { question: trimmedQuestion, majority } : null,
+      vote: voted
+        ? {
+            question: trimmedQuestion,
+            majority,
+            options: options.map((option) => option.trim()),
+          }
+        : null,
     }
     const repo = createAssemblyRepo()
     const result = await run(
@@ -218,6 +232,12 @@ function AgendaItemForm({
                 {MAJORITY_HINTS[majority]}
               </p>
             </div>
+            <VoteAnswersField
+              idPrefix="agenda"
+              options={options}
+              disabled={loading}
+              onChange={setOptions}
+            />
           </div>
         )}
 

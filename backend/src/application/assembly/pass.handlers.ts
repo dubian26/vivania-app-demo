@@ -25,6 +25,7 @@ import {
 } from '@/domain/assembly/agenda-item'
 import {
   cannotVote,
+  validChoice,
   weightOf,
   type CannotVote,
 } from '@/domain/assembly/voting'
@@ -50,8 +51,9 @@ const passSchema = z.object({
   code: z.string().trim().max(40).optional(),
   votingId: uuidCheck().optional(),
   choice: z
-    .enum(VOTE_OPTIONS, { message: 'Elige Sí, No o Abstención' })
+    .enum([...VOTE_OPTIONS, 'OPTION'], { message: 'Elige una respuesta' })
     .optional(),
+  option: z.number().int().min(0).max(20).optional(),
 })
 
 const hashOf = (deviceKey: string) =>
@@ -167,7 +169,9 @@ export class PassVotingService {
         itemTitle: item?.title ?? '',
         question: voting.question,
         majority: voting.majority,
+        options: voting.options,
         choice: mine?.choice ?? null,
+        option: mine?.option ?? null,
         cannotVote: reason,
       },
     }
@@ -325,6 +329,10 @@ export class CastVoteHandler
     if (!open || open.voting.id !== input.votingId) {
       throw VotingError.NotOpen()
     }
+    const option = input.option ?? null
+    if (!validChoice(open.voting, input.choice, option)) {
+      throw VotingError.InvalidChoice()
+    }
     switch (open.reason) {
       case 'OTHER_DEVICE':
         throw VerificationError.OtherDevice()
@@ -340,6 +348,7 @@ export class CastVoteHandler
       votingId: open.voting.id,
       attendeeId: open.attendee.id,
       choice: input.choice,
+      option,
       coefficient: weightOf('COEFFICIENT', open.attendee.units),
       units: open.attendee.units.length,
       at: now,
@@ -347,7 +356,11 @@ export class CastVoteHandler
     this.live.notify(assembly.id)
     return {
       id: open.voting.id,
-      message: `Voto registrado: ${CHOICE_LABELS[input.choice]}.`,
+      message:
+        'Voto registrado: ' +
+        (input.choice === 'OPTION' && option !== null
+          ? `«${open.voting.options[option]}».`
+          : `${CHOICE_LABELS[input.choice as VoteOption]}.`),
     }
   }
 }

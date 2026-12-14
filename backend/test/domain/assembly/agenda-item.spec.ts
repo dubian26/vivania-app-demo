@@ -30,6 +30,7 @@ describe('AgendaItem', () => {
     expect(item.vote).toEqual({
       question: '¿Aprueba los estados?',
       majority: 'SIMPLE',
+      options: [],
     })
     expect(item.toResult().options).toEqual(['YES', 'NO', 'ABSTAIN'])
   })

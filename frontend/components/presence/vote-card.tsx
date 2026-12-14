@@ -12,30 +12,50 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { MAJORITY_LABELS } from "@/models/agenda-model"
 import {
-  MAJORITY_LABELS,
-  VOTE_OPTION_LABELS,
-  type VoteOption,
-} from "@/models/agenda-model"
-import { CANNOT_VOTE_TEXT, type PassVotingModel } from "@/models/presence-model"
+  answerLabel,
+  CANNOT_VOTE_TEXT,
+  type PassVotingModel,
+  type VoteAnswer,
+} from "@/models/presence-model"
 import { CheckCircle2, Loader2, Vote } from "lucide-react"
 import { useState } from "react"
 
-const OPTIONS: VoteOption[] = ["YES", "NO", "ABSTAIN"]
+const YES_NO: VoteAnswer[] = [
+  { choice: "YES", option: null },
+  { choice: "NO", option: null },
+  { choice: "ABSTAIN", option: null },
+]
+
+// D-034: the answers of the question, then Abstención.
+const answersOf = (voting: PassVotingModel): VoteAnswer[] =>
+  voting.options.length === 0
+    ? YES_NO
+    : [
+        ...voting.options.map((_, index) => ({
+          choice: "OPTION" as const,
+          option: index,
+        })),
+        { choice: "ABSTAIN", option: null },
+      ]
 
 interface Props {
   voting: PassVotingModel
   saving: boolean
   // Resolves true when the vote was recorded.
-  onVote: (choice: VoteOption) => Promise<boolean>
+  onVote: (answer: VoteAnswer) => Promise<boolean>
 }
 
 /**
  * F3-09 (D-033): the open voting on the phone. One vote per person, for
  * all their units, and it cannot be changed: it asks before sending.
+ * A multiple-choice question (D-034) lists its answers, one to pick.
  */
 export function VoteCard({ voting, saving, onVote }: Props) {
-  const [choice, setChoice] = useState<VoteOption | null>(null)
+  const [choice, setChoice] = useState<VoteAnswer | null>(null)
+  const multiple = voting.options.length > 0
+  const label = (answer: VoteAnswer) => answerLabel(voting.options, answer)
 
   const handleConfirm = async () => {
     if (!choice) return
@@ -62,30 +82,43 @@ export function VoteCard({ voting, saving, onVote }: Props) {
         <p className="text-muted-foreground">{voting.itemTitle}</p>
         <p className="text-base font-medium">{voting.question}</p>
         <p className="text-xs text-muted-foreground">
-          {MAJORITY_LABELS[voting.majority]}
+          {multiple
+            ? `Elige una opción · ${MAJORITY_LABELS[voting.majority]}`
+            : MAJORITY_LABELS[voting.majority]}
         </p>
       </div>
       {voting.choice ? (
         <p className="flex items-center gap-2 font-medium text-primary">
           <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
-          {`Votaste: ${VOTE_OPTION_LABELS[voting.choice]}`}
+          {`Votaste: ${label({
+            choice: voting.choice,
+            option: voting.option,
+          })}`}
         </p>
       ) : blocked ? (
         <p className="text-amber-800 dark:text-amber-300">
           {CANNOT_VOTE_TEXT[voting.cannotVote!]}
         </p>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
-          {OPTIONS.map((option) => (
+        <div
+          className={cn(
+            "grid gap-2",
+            multiple ? "grid-cols-1" : "grid-cols-3"
+          )}
+        >
+          {answersOf(voting).map((answer) => (
             <Button
-              key={option}
+              key={`${answer.choice}-${answer.option}`}
               type="button"
               size="lg"
-              variant={option === "YES" ? "default" : "outline"}
+              variant={answer.choice === "YES" ? "default" : "outline"}
+              className={cn(
+                multiple && "h-auto min-h-10 whitespace-normal py-2"
+              )}
               disabled={saving}
-              onClick={() => setChoice(option)}
+              onClick={() => setChoice(answer)}
             >
-              {VOTE_OPTION_LABELS[option]}
+              {label(answer)}
             </Button>
           ))}
         </div>
@@ -97,7 +130,7 @@ export function VoteCard({ voting, saving, onVote }: Props) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {choice && `¿Votar «${VOTE_OPTION_LABELS[choice]}»?`}
+              {choice && `¿Votar «${label(choice)}»?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
               Tu voto cuenta por todas tus unidades y las de tus poderes. Una

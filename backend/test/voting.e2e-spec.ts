@@ -167,6 +167,7 @@ describe('Votación (e2e)', () => {
           cannotVote: string
           question: string
           majority: string
+          options: string[]
         }
       }
     const ana = await status('ana')
@@ -210,7 +211,8 @@ describe('Votación (e2e)', () => {
     )
 
     // Simple majority over who is present: Carla did not confirm and is
-    // absent when it closes, so the base is 50 and «Sí» is 50.
+    // absent when it closes, so the base is 50 and «Sí» is 50. But 50 %
+    // present is not quorum, so the result has no effect (D-035).
     await send('post', admin, `${agenda}/${budget}/voting/close`)
       .expect(200)
     const [budgetVote] = await votings()
@@ -220,7 +222,8 @@ describe('Votación (e2e)', () => {
       base: 50,
       required: 25,
       voters: 2,
-      approved: true,
+      approved: false,
+      noQuorum: true,
     })
     expectError(
       await send('post', admin, `${agenda}/${budget}/voting/close`),
@@ -291,13 +294,85 @@ describe('Votación (e2e)', () => {
       .expect(200)
     const all = await votings()
     expect(all.map((v) => v.planned)).toEqual([true, true, false])
-    expect(all[2].result).toMatchObject({ yes: 25, base: 25, approved: true })
+    // D-035: only Ana confirmed, so at closing there is no quorum.
+    expect(all[2].result).toMatchObject({
+      yes: 25,
+      base: 25,
+      approved: false,
+      noQuorum: true,
+    })
+
+    // D-034: multiple choice, one answer; the leader needs the majority.
+    const back = (
+      await send('get', operator, `${base}/desk/attendees`).expect(200)
+    ).body as { attendees: { id: string; state: string }[] }
+    for (const a of back.attendees.filter((a) => a.state === 'ABSENT')) {
+      await send('post', operator, `${base}/desk/attendees/${a.id}/return`)
+        .expect(200)
+    }
+    await send('post', admin, `${agenda}/${reform}/voting`)
+      .send({ question: '¿Qué empresa hace la obra?', options: ['Obras'] })
+      .expect(422)
+    await send('post', admin, `${agenda}/${reform}/voting`)
+      .send({
+        question: '¿Qué empresa hace la obra?',
+        options: ['Obras SAS', 'Construye Ltda', 'Fachadas & Cía'],
+      })
+      .expect(201)
+    const multiple = (await status('ana')).voting as {
+      id: string
+      options: string[]
+    }
+    expect(multiple.options).toEqual([
+      'Obras SAS',
+      'Construye Ltda',
+      'Fachadas & Cía',
+    ])
+    const choose = (label: string, body: object) =>
+      pass('vote', { ...phone(label), votingId: multiple.id, ...body })
+    for (const label of labels) await confirm(label)
+    expectError(await choose('ana', { choice: 'YES' }), 'Voting.InvalidChoice')
+    expectError(
+      await choose('ana', { choice: 'OPTION', option: 3 }),
+      'Voting.InvalidChoice',
+    )
+    const chosen = await choose('ana', { choice: 'OPTION', option: 1 })
+      .expect(200)
+    expect((chosen.body as { message: string }).message).toBe(
+      'Voto registrado: «Construye Ltda».',
+    )
+    await choose('bruno', { choice: 'OPTION', option: 1 }).expect(200)
+    await choose('carla', { choice: 'OPTION', option: 0 }).expect(200)
+    expect((await status('ana')).voting).toMatchObject({
+      choice: 'OPTION',
+      option: 1,
+    })
+    const closedMultiple = await send(
+      'post',
+      admin,
+      `${agenda}/${reform}/voting/close`,
+    ).expect(200)
+    expect((closedMultiple.body as { message: string }).message).toBe(
+      'Votación cerrada: ganó «Construye Ltda».',
+    )
+    expect((await votings())[3]).toMatchObject({
+      options: ['Obras SAS', 'Construye Ltda', 'Fachadas & Cía'],
+      result: {
+        options: [25, 50, 0],
+        base: 75,
+        winner: 1,
+        approved: true,
+        noQuorum: false,
+      },
+    })
 
     const events = (await send('get', admin, `${base}/events`).expect(200))
       .body as { type: string }[]
     expect(
       events.filter((e) => e.type.startsWith('VOTING_')).map((e) => e.type),
     ).toEqual([
+      'VOTING_OPENED',
+      'VOTING_CLOSED',
       'VOTING_OPENED',
       'VOTING_CLOSED',
       'VOTING_OPENED',

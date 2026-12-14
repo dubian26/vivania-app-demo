@@ -14,11 +14,24 @@ export const AGENDA_ITEM_STATUSES = [
 ] as const
 export type AgendaItemStatus = (typeof AGENDA_ITEM_STATUSES)[number]
 
-/** Vote of an item: the question and the majority it needs. */
+/** Answers of a multiple-choice question (single answer, D-034). */
+export const MIN_VOTE_ANSWERS = 2
+export const MAX_VOTE_ANSWERS = 10
+
+/**
+ * Vote of an item: the question and the majority it needs. With
+ * `options` (2 to 10 answers) it is multiple choice with a single
+ * answer; without them it is answered Sí, No or Abstención.
+ */
 export interface AgendaVote {
   question: string
   majority: MajorityType
+  options?: string[]
 }
+
+/** Trimmed answers, or [] for Sí/No/Abstención. */
+export const cleanAnswers = (options: string[] | undefined) =>
+  (options ?? []).map((option) => option.trim())
 
 export interface AgendaItemCreate {
   id: string
@@ -50,7 +63,11 @@ const clean = (value: string | null) => {
 
 const cleanVote = (vote: AgendaVote | null): AgendaVote | null => {
   if (!vote) return null
-  return { question: vote.question.trim(), majority: vote.majority }
+  return {
+    question: vote.question.trim(),
+    majority: vote.majority,
+    options: cleanAnswers(vote.options),
+  }
 }
 
 /**
@@ -110,7 +127,14 @@ export class AgendaItem {
   }
 
   toResult() {
-    const options = this.props.vote ? [...VOTE_OPTIONS] : []
+    // Answers a ballot may carry: Sí/No/Abstención, or one of the
+    // answers of a multiple-choice question (D-034) or Abstención.
+    const vote = this.props.vote
+    const options: string[] = !vote
+      ? []
+      : vote.options?.length
+        ? ['OPTION', 'ABSTAIN']
+        : [...VOTE_OPTIONS]
     return { ...this.props, options }
   }
 

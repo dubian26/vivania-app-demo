@@ -7,10 +7,10 @@ import type { RoleModel } from "@/models/role-model"
 import type {
   AgendaItemStatus,
   AgendaVote,
-  VoteOption,
 } from "@/models/agenda-model"
 import type { AttendeeModel } from "@/models/desk-model"
 import type {
+  BallotChoice,
   VerificationModel,
   VotingModel,
 } from "@/models/presence-model"
@@ -30,7 +30,7 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 16
+export const MOCK_SEED_VERSION = 17
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
@@ -779,7 +779,9 @@ export interface MockBallot {
   id: string
   votingId: string
   attendeeId: string
-  choice: VoteOption
+  choice: BallotChoice
+  // D-034: index of the answer when choice is OPTION.
+  option: number | null
   coefficient: number
   units: number
   at: string
@@ -834,6 +836,15 @@ const DEMO_AGENDA: Pick<MockAgendaItem, "title" | "description" | "vote">[] =
         majority: "QUALIFIED",
       },
     },
+    {
+      title: "Contratación de la empresa de vigilancia",
+      description: "Tres cotizaciones revisadas por el consejo.",
+      vote: {
+        question: "¿Qué empresa de vigilancia se contrata para 2027?",
+        majority: "SIMPLE",
+        options: ["Seguridad Andina", "Vigías del Norte", "Guardianes 24/7"],
+      },
+    },
     { title: "Proposiciones y varios", description: null, vote: null },
   ]
 
@@ -841,7 +852,9 @@ export const seedAgendaItems = (): MockAgendaItem[] => {
   const ts = now()
   return DEMO_AGENDA.map((item, index) => ({
     ...item,
-    vote: item.vote ? { ...item.vote } : null,
+    vote: item.vote
+      ? { ...item.vote, options: [...(item.vote.options ?? [])] }
+      : null,
     id: `e1000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
     assemblyId: DEMO_ASSEMBLY_ID,
     position: index + 1,

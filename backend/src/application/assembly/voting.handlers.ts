@@ -7,13 +7,13 @@ import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
 import { quorumSummary } from '@/domain/assembly/quorum'
-import type { Voting } from '@/domain/assembly/voting'
+import type { Voting, VotingResult } from '@/domain/assembly/voting'
 import { VotingError } from '@/domain/assembly/voting-error'
 import { VotingRepository } from '@/domain/assembly/voting-repository'
 import { DEFAULT_RULES } from '@/domain/condominium/condominium'
 import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
 import { randomUUID } from 'node:crypto'
-import { agendaItemRefSchema } from './agenda.schema'
+import { agendaItemRefSchema, voteAnswersSchema } from './agenda.schema'
 import { MAJORITY_TYPES } from '@/domain/assembly/agenda-item'
 import { z } from 'zod'
 import { newAssemblyEvent } from './assembly-conduct'
@@ -39,6 +39,7 @@ const openVotingSchema = agendaItemRefSchema.extend({
   majority: z
     .enum(MAJORITY_TYPES, { message: 'La mayoría no es válida' })
     .optional(),
+  options: voteAnswersSchema,
 })
 
 /**
@@ -69,6 +70,7 @@ export class OpenVotingHandler
       id: request.input.itemId,
       question: request.input.question,
       majority: request.input.majority,
+      options: request.input.options,
     })
     const assembly = await this.access.load(
       input.assemblyId,
@@ -80,7 +82,11 @@ export class OpenVotingHandler
     if (item.status !== 'IN_PROGRESS') throw VotingError.ItemNotInProgress()
     // The planned question, once; or one the moderator writes now.
     const live = input.question
-      ? { question: input.question, majority: input.majority ?? 'SIMPLE' }
+      ? {
+          question: input.question,
+          majority: input.majority ?? 'SIMPLE',
+          options: input.options,
+        }
       : null
     const vote = live ?? item.vote
     if (!vote) throw VotingError.NoVote()
@@ -114,6 +120,7 @@ export class OpenVotingHandler
       verificationId: check.id,
       question: vote.question,
       majority: vote.majority,
+      options: vote.options ?? [],
       basis: rules.votingBasis,
       openedBy: user.id,
       openedByName: `${user.firstName} ${user.lastName}`.trim(),
@@ -135,6 +142,23 @@ export class OpenVotingHandler
         'celular.',
     }
   }
+}
+
+const closedMessage = (
+  voting: Voting,
+  result: VotingResult | null,
+) => {
+  if (result?.noQuorum) {
+    return 'Votación cerrada sin quórum: no tiene efecto.'
+  }
+  if (voting.options.length > 0) {
+    return result?.winner != null
+      ? `Votación cerrada: ganó «${voting.options[result.winner]}».`
+      : 'Votación cerrada: ninguna opción alcanzó la mayoría.'
+  }
+  return result?.approved
+    ? 'Votación cerrada: aprobado.'
+    : 'Votación cerrada: no aprobado.'
 }
 
 /** F3-09 (D-033): closes the voting of the item and counts it. */
@@ -174,9 +198,7 @@ export class CloseVotingHandler
       .map((v) => v.result)
     return {
       id: voting.id,
-      message: result?.approved
-        ? 'Votación cerrada: aprobado.'
-        : 'Votación cerrada: no aprobado.',
+      message: closedMessage(voting, result ?? null),
     }
   }
 }
@@ -216,6 +238,7 @@ export class ListVotingsHandler
           planned: voting.planned,
           question: voting.question,
           majority: voting.majority,
+          options: voting.options,
           basis: voting.basis,
           openedByName: voting.openedByName,
           openedAt: voting.openedAt,

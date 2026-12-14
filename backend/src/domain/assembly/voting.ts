@@ -1,15 +1,25 @@
 import type { VotingBasis } from '@/domain/condominium/condominium'
 import type { MajorityType, VoteOption } from './agenda-item'
+
+/** What a ballot holds: Sí/No/Abstención, or an answer (`option`). */
+export type BallotChoice = VoteOption | 'OPTION'
 import { isPresent, type Attendee } from './desk'
 
 /** F3-09 (D-033): the tally stored when a voting closes. */
 export interface VotingResult {
+  /** Sí/No questions; 0 in multiple choice. */
   yes: number
   no: number
   abstain: number
+  /** Multiple choice (D-034): weight of each answer, in order. */
+  options: number[]
+  /** Answer that reached the majority, or null. */
+  winner: number | null
+  /** D-035: closed without quorum, so the result has no effect. */
+  noQuorum: boolean
   /** Present weight (simple) or whole roll (qualified). */
   base: number
-  /** Weight of «Sí» needed to approve. */
+  /** Weight of «Sí» (or of an answer) needed to approve. */
   required: number
   /** 50 (simple, strictly above) or the qualified % of the rules. */
   requiredPercent: number
@@ -30,6 +40,8 @@ export interface Voting {
   verificationId: string | null
   question: string
   majority: MajorityType
+  /** D-034: answers of a multiple-choice question; [] = Sí/No. */
+  options: string[]
   basis: VotingBasis
   openedBy: string
   openedByName: string
@@ -43,7 +55,9 @@ export interface Ballot {
   id: string
   votingId: string
   attendeeId: string
-  choice: VoteOption
+  choice: BallotChoice
+  /** Index of the answer when choice is OPTION. */
+  option: number | null
   coefficient: number
   units: number
   at: Date
@@ -65,6 +79,8 @@ const ballotWeight = (basis: VotingBasis, ballot: Ballot) =>
 
 export interface TallyInput {
   majority: MajorityType
+  /** Answers of a multiple-choice question; [] = Sí/No. */
+  options?: string[]
   basis: VotingBasis
   ballots: Ballot[]
   /** Attendees when the voting closes. */
@@ -72,6 +88,8 @@ export interface TallyInput {
   /** Weight of the whole frozen roll. */
   rollWeight: number
   qualifiedPercent: number
+  /** Quorum when it closes (D-035); without it there is no decision. */
+  quorumReached: boolean
 }
 
 /**
@@ -79,14 +97,26 @@ export interface TallyInput {
  * and confirmed (those present when it closes, plus whoever voted and
  * left after). Qualified: «Sí» of at least the qualified % of the whole
  * roll. Abstentions count as present and do not add to «Sí».
+ *
+ * D-034: in multiple choice the answer with most weight wins only if it
+ * reaches that same majority (and is not tied); otherwise there is no
+ * decision. D-035: closed without quorum, nothing is approved.
  */
 export function tally(input: TallyInput): VotingResult {
-  const sum = (choice: VoteOption) =>
+  const weight = (ballots: Ballot[]) =>
     round6(
-      input.ballots
-        .filter((ballot) => ballot.choice === choice)
-        .reduce((total, b) => total + ballotWeight(input.basis, b), 0),
+      ballots.reduce((total, b) => total + ballotWeight(input.basis, b), 0),
     )
+  const sum = (choice: BallotChoice) =>
+    weight(input.ballots.filter((ballot) => ballot.choice === choice))
+  const answers = input.options ?? []
+  const options = answers.map((_, index) =>
+    weight(
+      input.ballots.filter(
+        (ballot) => ballot.choice === 'OPTION' && ballot.option === index,
+      ),
+    ),
+  )
   const yes = sum('YES')
   const no = sum('NO')
   const abstain = sum('ABSTAIN')
@@ -101,32 +131,55 @@ export function tally(input: TallyInput): VotingResult {
       0,
     ),
   )
-  if (input.majority === 'QUALIFIED') {
-    const required = round6(
-      (input.rollWeight * input.qualifiedPercent) / 100,
-    )
-    return {
-      yes,
-      no,
-      abstain,
-      base: input.rollWeight,
-      required,
-      requiredPercent: input.qualifiedPercent,
-      voters: voted.size,
-      approved: yes > 0 && yes >= required,
-    }
+  const qualified = input.majority === 'QUALIFIED'
+  const base = qualified ? input.rollWeight : present
+  const required = qualified
+    ? round6((input.rollWeight * input.qualifiedPercent) / 100)
+    : round6(present / 2)
+  const reaches = (value: number) =>
+    qualified ? value > 0 && value >= required : value > required
+
+  let top = yes
+  let winner: number | null = null
+  if (answers.length > 0) {
+    top = Math.max(0, ...options)
+    const leaders = options.filter((value) => value === top).length
+    const index = options.indexOf(top)
+    winner = leaders === 1 && reaches(top) ? index : null
   }
-  const required = round6(present / 2)
+  const approved =
+    input.quorumReached &&
+    (answers.length > 0 ? winner !== null : reaches(top))
   return {
     yes,
     no,
     abstain,
-    base: present,
+    options,
+    winner: input.quorumReached ? winner : null,
+    noQuorum: !input.quorumReached,
+    base,
     required,
-    requiredPercent: 50,
+    requiredPercent: qualified ? input.qualifiedPercent : 50,
     voters: voted.size,
-    approved: yes > required,
+    approved,
   }
+}
+
+/** D-034: whether the answer fits the question. */
+export const validChoice = (
+  voting: Pick<Voting, 'options'>,
+  choice: BallotChoice,
+  option: number | null,
+) => {
+  if (choice === 'ABSTAIN') return option === null
+  if (voting.options.length === 0) return choice !== 'OPTION' && option === null
+  return (
+    choice === 'OPTION' &&
+    option !== null &&
+    Number.isInteger(option) &&
+    option >= 0 &&
+    option < voting.options.length
+  )
 }
 
 /** Why a person may not vote now, or null when they may. */
