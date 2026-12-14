@@ -6,7 +6,8 @@
 - Decisiones: [D-004](decisiones.md#d-004), [D-005](decisiones.md#d-005),
   [D-006](decisiones.md#d-006), [D-007](decisiones.md#d-007),
   [D-029](decisiones.md#d-029), [D-030](decisiones.md#d-030),
-  [D-031](decisiones.md#d-031), [D-032](decisiones.md#d-032)
+  [D-031](decisiones.md#d-031), [D-032](decisiones.md#d-032),
+  [D-033](decisiones.md#d-033)
 - Depende de: Fase 2
 - Volver al [plan](README.md)
 
@@ -20,10 +21,10 @@
 | F3-04 | Quórum en vivo: coeficiente presente sobre el total, comparado con el umbral del reglamento | ✅ Hecho | D-031. `GET /assemblies/:id/quorum`; panel en «Conducir» y en la mesa; iniciar exige superar el umbral; PR #31 |
 | F3-05 | Registro de salida (escaneo o "Me retiro") que resta del quórum | ✅ Hecho | D-031. Salida y regreso en la mesa, «Me retiro» desde el pase en el celular (D-032); bitácora `AssemblyAttendanceMoves`; PR #31 |
 | F3-06 | Verificación con QR dinámico: se lanza al abrir cada votación, rota cada ~20 s, ventana de 2 min, una confirmación por persona desde el dispositivo del check-in | ✅ Hecho | D-005, D-032. Lanzada a mano desde «Conducir» (la tanda 5 la lanzará al abrir cada votación); QR `/verificar/<id>?c=` leído desde el pase o con la cámara; PR #32 |
-| F3-07 | Estados del asistente: Habilitado → Registrado → Confirmado → Ausente; quien no confirma sale del quórum y no vota | ✅ Hecho | D-005, D-032. Presente, Ausente, Se retiró; ausente al cerrar sin confirmar, vuelve al confirmar o pasar por la mesa. Que no vote se aplica en la tanda 5; PR #32 |
-| F3-08 | Panel del moderador: abrir la asamblea, avanzar puntos, lanzar verificaciones, abrir y cerrar votaciones, suspender y reanudar | 🟡 Parcial | Tanda 1: estados de la asamblea, avance de puntos y bitácora (D-029). Tanda 4: verificaciones de presencia (D-032). Faltan votaciones (tanda 5). PR #29, PR #32 |
-| F3-09 | Votación ponderada por coeficiente (incluidos los poderes) o por unidad según el reglamento; resultado contra la mayoría requerida | ⬜ Pendiente | D-001 |
-| F3-10 | Votaciones bloqueadas mientras no haya quórum | ⬜ Pendiente | |
+| F3-07 | Estados del asistente: Habilitado → Registrado → Confirmado → Ausente; quien no confirma sale del quórum y no vota | ✅ Hecho | D-005, D-032. Presente, Ausente, Se retiró; ausente al cerrar sin confirmar, vuelve al confirmar o pasar por la mesa. Quien no confirma no vota (D-033, PR #33); PR #32 |
+| F3-08 | Panel del moderador: abrir la asamblea, avanzar puntos, lanzar verificaciones, abrir y cerrar votaciones, suspender y reanudar | ✅ Hecho | Tanda 1: estados de la asamblea, avance de puntos y bitácora (D-029). Tanda 4: verificaciones de presencia (D-032). Tanda 5: abrir y cerrar votaciones (D-033). PR #29, PR #32, PR #33 |
+| F3-09 | Votación ponderada por coeficiente (incluidos los poderes) o por unidad según el reglamento; resultado contra la mayoría requerida | ✅ Hecho | D-001, D-033. Voto desde el pase en el celular, uno por persona por todas sus unidades; simple sobre lo presente, calificada sobre el padrón; peso por coeficiente o unidad según el reglamento; PR #33 |
+| F3-10 | Votaciones bloqueadas mientras no haya quórum | ✅ Hecho | D-033. `Voting.NoQuorum` al abrir; «Abrir votación» deshabilitado con aviso; PR #33 |
 | F3-11 | Pantalla para proyectar: quórum, punto actual, QR dinámico, avance de la votación y resultados | ⬜ Pendiente | |
 | F3-12 | Tiempo real: SSE en el backend; consultas periódicas en el modo demo | ✅ Hecho | D-031. SSE `/assemblies/:id/live` (avisa cambios); consultas cada 3 s en el demo o si el flujo falla; PR #31 |
 | F3-13 | Un solo dispositivo activo por unidad durante la asamblea | ✅ Hecho | D-032. Pase atado al primer celular tras el registro en mesa; la mesa lo libera; PR #32 |
@@ -47,8 +48,9 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-13):
    real (SSE; consultas periódicas de ~3 s en el modo demo). ✅ PR #31
 4. F3-13 + F3-06 + F3-07 + F3-14: un dispositivo por asistente, QR
    dinámico, estados del asistente e historial de verificaciones.
+   ✅ PR #32
 5. F3-09 + F3-10: votación ponderada y bloqueo sin quórum; al abrir una
-   votación se lanza la verificación (D-005).
+   votación se lanza la verificación (D-005). ✅ PR #33
 6. F3-11: pantalla para proyectar y prueba completa con varios celulares.
 
 ## Preguntas resueltas
@@ -183,3 +185,21 @@ decisión cuando se construya su tanda:
   del celular; `VerificationPanel` en «Conducir» (QR que rota, cuenta
   regresiva, confirmados, historial); la mesa marca «Ausente desde…» y
   ofrece «Liberar celular».
+
+### Votación (F3-09, F3-10, tanda 5)
+
+- `POST /assemblies/:id/agenda/:itemId/voting` y `.../voting/close`
+  (permiso `/asambleas/conducir`). `GET /assemblies/:id/votings`
+  (`/asambleas/acceso`) devuelve los totales solo de las cerradas; de la
+  abierta, cuántos votaron.
+- `AssemblyVotings` (una por punto, con la pregunta, la mayoría y la base
+  copiadas al abrir, y el resultado al cerrar) y `AssemblyBallots` (una
+  por persona: opción, coeficiente y unidades que pesó). Migración
+  `20261214030358_assembly_votings`.
+- El pase (`POST /attendance/pass`) trae `voting` con la opción ya
+  votada o el motivo por el que aún no puede votar (`CONFIRM_FIRST`,
+  `NOT_PRESENT`, `OTHER_DEVICE`, `ALREADY_VOTED`). El voto se emite con
+  `POST /attendance/vote` `{ token, deviceKey, votingId, choice }`.
+- Pantallas: `VoteCard` en el pase (Sí, No o Abstención, con
+  confirmación); `VotingPanel` en «Conducir» (abrir, participación,
+  cerrar y resultados con su base).

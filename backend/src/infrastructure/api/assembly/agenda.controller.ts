@@ -1,3 +1,7 @@
+import {
+  CloseVotingCommand,
+  OpenVotingCommand,
+} from '@/application/assembly/voting.commands'
 import { AddUsualAgendaItemsCommand } from '@/application/assembly/add-usual-agenda-items.command'
 import {
   CreateAgendaItemCommand,
@@ -84,6 +88,24 @@ export class AgendaController {
     @Param('id') id: string,
   ): Promise<IdResult> {
     return this.mediator.send(new FinishAgendaItemCommand({ assemblyId, id }))
+  }
+
+  /** F3-09/F3-10 (D-033): opens the vote of the item being treated. */
+  @Post(':id/voting')
+  openVoting(
+    @Param('assemblyId') assemblyId: string,
+    @Param('id') itemId: string,
+  ): Promise<IdResult> {
+    return this.mediator.send(new OpenVotingCommand({ assemblyId, itemId }))
+  }
+
+  @Post(':id/voting/close')
+  @HttpCode(200)
+  closeVoting(
+    @Param('assemblyId') assemblyId: string,
+    @Param('id') itemId: string,
+  ): Promise<IdResult> {
+    return this.mediator.send(new CloseVotingCommand({ assemblyId, itemId }))
   }
 
   @Put(':id')

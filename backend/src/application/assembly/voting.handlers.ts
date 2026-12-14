@@ -1,0 +1,202 @@
+import { Validator } from '@/base/contracts/validator'
+import { RequestHandler } from '@/base/mediator'
+import { IdResult } from '@/base/models/id-result'
+import { AuthService } from '@/base/util/auth-service'
+import { Injectable } from '@/base/util/injectable'
+import { AgendaRepository } from '@/domain/assembly/agenda-repository'
+import { AssemblyError } from '@/domain/assembly/assembly-error'
+import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
+import { quorumSummary } from '@/domain/assembly/quorum'
+import type { Voting } from '@/domain/assembly/voting'
+import { VotingError } from '@/domain/assembly/voting-error'
+import { VotingRepository } from '@/domain/assembly/voting-repository'
+import { DEFAULT_RULES } from '@/domain/condominium/condominium'
+import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
+import { randomUUID } from 'node:crypto'
+import { agendaItemRefSchema } from './agenda.schema'
+import { newAssemblyEvent } from './assembly-conduct'
+import { AssemblyLiveService } from './assembly-live.service'
+import { QuorumService } from './quorum.service'
+import { VerificationAccess } from './verification.handlers'
+import { VerificationService } from './verification.service'
+import type {
+  CloseVotingCommand,
+  ListVotingsQuery,
+  OpenVotingCommand,
+  VotingView,
+} from './voting.commands'
+import { VotingService } from './voting.service'
+
+/**
+ * F3-09/F3-10 (D-033): opens the vote of the item being treated. Needs
+ * quorum; launches a presence check with it (D-005), or reuses the one
+ * already open.
+ */
+@Injectable()
+export class OpenVotingHandler
+  implements RequestHandler<OpenVotingCommand, IdResult> {
+  constructor(
+    private readonly validator: Validator,
+    private readonly authService: AuthService,
+    private readonly access: VerificationAccess,
+    private readonly agendaRepository: AgendaRepository,
+    private readonly votingRepository: VotingRepository,
+    private readonly condominiumRepository: CondominiumRepository,
+    private readonly quorumService: QuorumService,
+    private readonly verificationService: VerificationService,
+    private readonly eventRepository: AssemblyEventRepository,
+    private readonly live: AssemblyLiveService,
+  ) { }
+
+  async handle(request: OpenVotingCommand): Promise<IdResult> {
+    const input = this.validator.parse(agendaItemRefSchema, {
+      assemblyId: request.input.assemblyId,
+      id: request.input.itemId,
+    })
+    const assembly = await this.access.load(
+      input.assemblyId,
+      '/asambleas/conducir',
+    )
+    if (assembly.status !== 'IN_PROGRESS') throw AssemblyError.NotInProgress()
+    const item = await this.agendaRepository.findById(assembly.id, input.id)
+    if (!item) throw AssemblyError.AgendaItemNotExists()
+    if (!item.vote) throw VotingError.NoVote()
+    if (item.status !== 'IN_PROGRESS') throw VotingError.ItemNotInProgress()
+    const list = await this.votingRepository.listByAssembly(assembly.id)
+    if (list.some((voting) => voting.itemId === item.id)) {
+      throw VotingError.AlreadyHeld()
+    }
+    if (list.some((voting) => voting.closedAt === null)) {
+      throw VotingError.AlreadyOpen()
+    }
+    const quorum = await this.quorumService.of(assembly)
+    if (!quorum.reached) throw VotingError.NoQuorum(quorumSummary(quorum))
+
+    const user = this.authService.currentUser()
+    const now = new Date()
+    const check =
+      (await this.verificationService.current(assembly, now)) ??
+      (await this.verificationService.open(assembly, user, now))
+    const condominium = await this.condominiumRepository.findById(
+      assembly.condominiumId,
+    )
+    const rules = condominium?.rules() ?? DEFAULT_RULES
+    const voting: Voting = {
+      id: randomUUID(),
+      assemblyId: assembly.id,
+      itemId: item.id,
+      verificationId: check.id,
+      question: item.vote.question,
+      majority: item.vote.majority,
+      basis: rules.votingBasis,
+      openedBy: user.id,
+      openedByName: `${user.firstName} ${user.lastName}`.trim(),
+      openedAt: now,
+      closedAt: null,
+      closedByName: null,
+      result: null,
+    }
+    await this.votingRepository.insert(voting)
+    await this.eventRepository.insertMany([
+      newAssemblyEvent(assembly.id, 'VOTING_OPENED', user, now, item),
+    ])
+    this.live.notify(assembly.id)
+    return {
+      id: voting.id,
+      message:
+        `Votación del punto ${item.position} abierta. Los asistentes ` +
+        'confirman su presencia con el QR de la sala y votan desde el ' +
+        'celular.',
+    }
+  }
+}
+
+/** F3-09 (D-033): closes the voting of the item and counts it. */
+@Injectable()
+export class CloseVotingHandler
+  implements RequestHandler<CloseVotingCommand, IdResult> {
+  constructor(
+    private readonly validator: Validator,
+    private readonly authService: AuthService,
+    private readonly access: VerificationAccess,
+    private readonly votingRepository: VotingRepository,
+    private readonly votingService: VotingService,
+  ) { }
+
+  async handle(request: CloseVotingCommand): Promise<IdResult> {
+    const input = this.validator.parse(agendaItemRefSchema, {
+      assemblyId: request.input.assemblyId,
+      id: request.input.itemId,
+    })
+    const assembly = await this.access.load(
+      input.assemblyId,
+      '/asambleas/conducir',
+    )
+    const list = await this.votingRepository.listByAssembly(assembly.id)
+    const voting = list.find(
+      (v) => v.itemId === input.id && v.closedAt === null,
+    )
+    if (!voting) throw VotingError.NotOpen()
+    const closed = await this.votingService.close(
+      assembly,
+      voting,
+      this.authService.currentUser(),
+    )
+    if (!closed) throw VotingError.NotOpen()
+    const [result] = (await this.votingRepository.listByAssembly(assembly.id))
+      .filter((v) => v.id === voting.id)
+      .map((v) => v.result)
+    return {
+      id: voting.id,
+      message: result?.approved
+        ? 'Votación cerrada: aprobado.'
+        : 'Votación cerrada: no aprobado.',
+    }
+  }
+}
+
+/** F3-09: votings of the assembly with their totals, oldest first. */
+@Injectable()
+export class ListVotingsHandler
+  implements RequestHandler<ListVotingsQuery, VotingView[]> {
+  constructor(
+    private readonly access: VerificationAccess,
+    private readonly agendaRepository: AgendaRepository,
+    private readonly votingRepository: VotingRepository,
+  ) { }
+
+  async handle(request: ListVotingsQuery): Promise<VotingView[]> {
+    const assembly = await this.access.load(
+      request.assemblyId,
+      '/asambleas/acceso',
+    )
+    const items = new Map(
+      (await this.agendaRepository.listByAssembly(assembly.id)).map(
+        (item) => [item.id, item],
+      ),
+    )
+    const list = await this.votingRepository.listByAssembly(assembly.id)
+    return Promise.all(
+      list.map(async (voting) => {
+        const item = items.get(voting.itemId)
+        const voters =
+          voting.result?.voters ??
+          (await this.votingRepository.listBallots(voting.id)).length
+        return {
+          id: voting.id,
+          itemId: voting.itemId,
+          itemPosition: item?.position ?? 0,
+          itemTitle: item?.title ?? '',
+          question: voting.question,
+          majority: voting.majority,
+          basis: voting.basis,
+          openedByName: voting.openedByName,
+          openedAt: voting.openedAt,
+          closedAt: voting.closedAt,
+          voters,
+          result: voting.result,
+        }
+      }),
+    )
+  }
+}

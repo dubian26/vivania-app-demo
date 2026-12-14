@@ -9,6 +9,8 @@ export const ASSEMBLY_EVENT_TYPES = [
   'FINISHED',
   'ITEM_STARTED',
   'ITEM_FINISHED',
+  'VOTING_OPENED',
+  'VOTING_CLOSED',
 ] as const
 export type AssemblyEventType = (typeof ASSEMBLY_EVENT_TYPES)[number]
 

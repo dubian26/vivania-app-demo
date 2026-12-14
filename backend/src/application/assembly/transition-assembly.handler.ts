@@ -19,6 +19,7 @@ import type { TransitionAssemblyCommand } from './transition-assembly.command'
 import { AssemblyLiveService } from './assembly-live.service'
 import { QuorumService } from './quorum.service'
 import { VerificationService } from './verification.service'
+import { VotingService } from './voting.service'
 import { quorumSummary } from '@/domain/assembly/quorum'
 
 const MESSAGES: Record<string, string> = {
@@ -51,6 +52,7 @@ export class TransitionAssemblyHandler
     private readonly live: AssemblyLiveService,
     private readonly quorumService: QuorumService,
     private readonly verificationService: VerificationService,
+    private readonly votingService: VotingService,
   ) { }
 
   async handle(request: TransitionAssemblyCommand): Promise<IdResult> {
@@ -75,8 +77,18 @@ export class TransitionAssemblyHandler
     }
 
     const at = new Date()
-    // F3-06: suspending or finishing ends the open verification.
+    // F3-06/F3-09: suspending or finishing ends the open voting (and
+    // counts it) and the open verification.
     if (input.status === 'SUSPENDED' || input.status === 'FINISHED') {
+      const voting = await this.votingService.open(assembly)
+      if (voting) {
+        await this.votingService.close(
+          assembly,
+          voting,
+          this.authService.currentUser(),
+          at,
+        )
+      }
       const open = await this.verificationService.current(assembly, at)
       if (open) await this.verificationService.close(assembly, open, at)
     }

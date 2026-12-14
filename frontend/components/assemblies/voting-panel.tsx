@@ -1,0 +1,206 @@
+"use client"
+
+import { AuthButton } from "@/components/common/auth-button"
+import { Badge } from "@/components/ui/badge"
+import { useAppContext } from "@/contexts/app-context"
+import { useRouteTransition } from "@/contexts/route-transition"
+import { useAsync } from "@/hooks/use-async"
+import { cn } from "@/lib/utils"
+import { majorityLabel, type AgendaModel } from "@/models/agenda-model"
+import type { AssemblyStatus } from "@/models/assembly-model"
+import type { VotingBasis } from "@/models/condominium-model"
+import type { VotingModel } from "@/models/presence-model"
+import { createAssemblyRepo } from "@/repositories/assembly-repository"
+import { Loader2, Vote } from "lucide-react"
+
+const PERMISSION = "/asambleas/conducir"
+
+const NO_QUORUM =
+  "Sin quórum no se abren votaciones (art. 45). Espera a que lleguen más " +
+  "asistentes o registra los regresos en la mesa."
+
+const count = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`
+
+// Coefficient points read as %, units as a count (rules: votingBasis).
+export const weightText = (value: number, basis: VotingBasis) =>
+  basis === "UNIT"
+    ? count(value, "unidad", "unidades")
+    : `${value.toLocaleString("es-CO", { maximumFractionDigits: 2 })} %`
+
+export function resultText(voting: VotingModel) {
+  const r = voting.result
+  if (!r) return ""
+  const w = (value: number) => weightText(value, voting.basis)
+  const base =
+    voting.majority === "QUALIFIED"
+      ? `se requería al menos ${w(r.required)} del total`
+      : `se requería más de ${w(r.required)} (mitad de ${w(r.base)} ` +
+        "presente)"
+  return (
+    `Sí ${w(r.yes)} · No ${w(r.no)} · Abstención ${w(r.abstain)}; ` +
+    `${base}. ${count(r.voters, "persona votó", "personas votaron")}.`
+  )
+}
+
+function ResultBadge({ approved }: { approved: boolean }) {
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        approved
+          ? "border-primary/40 bg-primary/10 text-primary"
+          : "border-destructive/40 bg-destructive/10 text-destructive"
+      )}
+    >
+      {approved ? "Aprobado" : "No aprobado"}
+    </Badge>
+  )
+}
+
+interface Props {
+  assemblyId: string
+  status: AssemblyStatus
+  agenda: AgendaModel
+  votings: VotingModel[]
+  quorumReached: boolean
+}
+
+/**
+ * F3-09/F3-10 (D-033): votes of the agenda items. Opening one launches a
+ * presence check (D-005); while open only the participation shows, the
+ * totals appear when it closes.
+ */
+export function VotingPanel({
+  assemblyId,
+  status,
+  agenda,
+  votings,
+  quorumReached,
+}: Props) {
+  const { refresh } = useRouteTransition()
+  const { showMessage } = useAppContext()
+  const { run, loading } = useAsync()
+
+  const current = agenda.items.find((item) => item.status === "IN_PROGRESS")
+  const open = votings.find((voting) => voting.closedAt === null)
+  const held = new Set(votings.map((voting) => voting.itemId))
+  const canOpen =
+    status === "IN_PROGRESS" &&
+    !open &&
+    current?.vote !== null &&
+    current !== undefined &&
+    !held.has(current.id)
+  const closed = votings.filter((voting) => voting.closedAt !== null)
+
+  if (!canOpen && !open && closed.length === 0) return null
+
+  const act = async (work: Promise<{ message: string } | undefined>) => {
+    const result = await run(work)
+    if (!result) return
+    showMessage(result.message)
+    refresh()
+  }
+  const repo = () => createAssemblyRepo()
+  const spinner = <Loader2 className="animate-spin" data-icon="inline-start" />
+
+  return (
+    <section
+      aria-labelledby="voting-heading"
+      className={cn(
+        "flex flex-col gap-3 rounded-xl border border-border bg-card p-3"
+      )}
+    >
+      <h2
+        id="voting-heading"
+        className={cn(
+          "flex items-center gap-2 text-base font-semibold",
+          "[&_svg]:size-4 [&_svg]:text-primary"
+        )}
+      >
+        <Vote aria-hidden="true" />
+        Votaciones
+      </h2>
+
+      {canOpen && current?.vote && (
+        <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+          <p className="font-medium">
+            {`Punto ${current.position} · ${current.vote.question}`}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {majorityLabel(
+              current.vote.majority,
+              agenda.qualifiedMajorityPercent
+            )}
+            . Al abrirla se lanza una verificación de presencia: vota quien
+            confirme.
+          </p>
+          {!quorumReached && (
+            <p className="text-amber-800 dark:text-amber-300">{NO_QUORUM}</p>
+          )}
+          <AuthButton
+            permissionPath={PERMISSION}
+            className="self-start"
+            disabled={loading || !quorumReached}
+            onClick={() => act(repo().openVoting(assemblyId, current.id))}
+          >
+            {loading && spinner}
+            Abrir votación
+          </AuthButton>
+        </div>
+      )}
+
+      {open && (
+        <div
+          className={cn(
+            "flex flex-col gap-2 rounded-lg border border-primary/50",
+            "bg-primary/5 p-3 text-sm"
+          )}
+        >
+          <p className="font-medium">
+            {`Votación abierta · Punto ${open.itemPosition}: ${open.question}`}
+          </p>
+          <p className="text-muted-foreground" aria-live="polite">
+            {`${count(open.voters, "persona votó", "personas votaron")}. ` +
+              "Los totales se muestran al cerrar."}
+          </p>
+          <AuthButton
+            permissionPath={PERMISSION}
+            variant="outline"
+            className="self-start"
+            disabled={loading}
+            onClick={() => act(repo().closeVoting(assemblyId, open.itemId))}
+          >
+            {loading && spinner}
+            Cerrar votación
+          </AuthButton>
+        </div>
+      )}
+
+      {closed.length > 0 && (
+        <ol className="flex flex-col divide-y divide-border text-sm">
+          {closed.map((voting) => (
+            <li key={voting.id} className="flex flex-col gap-1 py-2">
+              <div
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-2"
+                )}
+              >
+                <span className="font-medium">
+                  {`Punto ${voting.itemPosition} · ${voting.itemTitle}`}
+                </span>
+                {voting.result && (
+                  <ResultBadge approved={voting.result.approved} />
+                )}
+              </div>
+              <span className="text-muted-foreground">{voting.question}</span>
+              <span className="text-xs text-muted-foreground">
+                {resultText(voting)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}

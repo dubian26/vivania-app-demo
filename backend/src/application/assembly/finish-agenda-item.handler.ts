@@ -8,6 +8,8 @@ import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
+import { VotingError } from '@/domain/assembly/voting-error'
+import { VotingRepository } from '@/domain/assembly/voting-repository'
 import { agendaItemRefSchema } from './agenda.schema'
 import { newAssemblyEvent } from './assembly-conduct'
 import type { FinishAgendaItemCommand } from './finish-agenda-item.command'
@@ -28,6 +30,7 @@ export class FinishAgendaItemHandler
     private readonly agendaRepository: AgendaRepository,
     private readonly eventRepository: AssemblyEventRepository,
     private readonly live: AssemblyLiveService,
+    private readonly votingRepository: VotingRepository,
   ) { }
 
   async handle(request: FinishAgendaItemCommand): Promise<IdResult> {
@@ -45,6 +48,11 @@ export class FinishAgendaItemHandler
     if (assembly.status !== 'IN_PROGRESS') throw AssemblyError.NotInProgress()
     if (item.status !== 'IN_PROGRESS') {
       throw AssemblyError.AgendaItemNotInProgress()
+    }
+    // F3-09: its voting is closed (and counted) first, on purpose.
+    const votings = await this.votingRepository.listByAssembly(assembly.id)
+    if (votings.some((v) => v.itemId === item.id && v.closedAt === null)) {
+      throw VotingError.StillOpen()
     }
 
     const at = new Date()

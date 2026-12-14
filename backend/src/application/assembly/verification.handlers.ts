@@ -7,16 +7,9 @@ import { uuidCheck } from '@/base/util/zod-custom-schemas'
 import type { Assembly } from '@/domain/assembly/assembly'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
-import {
-  CODE_SLOT_MS,
-  codeFor,
-  slotOf,
-  VERIFICATION_MS,
-} from '@/domain/assembly/verification'
+import { CODE_SLOT_MS, codeFor, slotOf } from '@/domain/assembly/verification'
 import { VerificationError } from '@/domain/assembly/verification-error'
 import { VerificationRepository } from '@/domain/assembly/verification-repository'
-import { randomBytes, randomUUID } from 'node:crypto'
-import { AssemblyLiveService } from './assembly-live.service'
 import type {
   CloseVerificationCommand,
   GetVerificationCodeQuery,
@@ -57,8 +50,6 @@ export class OpenVerificationHandler
     private readonly access: VerificationAccess,
     private readonly authService: AuthService,
     private readonly service: VerificationService,
-    private readonly repository: VerificationRepository,
-    private readonly live: AssemblyLiveService,
   ) { }
 
   async handle(request: OpenVerificationCommand): Promise<IdResult> {
@@ -66,30 +57,10 @@ export class OpenVerificationHandler
       request.assemblyId,
       '/asambleas/conducir',
     )
-    if (assembly.status !== 'IN_PROGRESS') {
-      throw VerificationError.NotInProgress()
-    }
-    const now = new Date()
-    const list = await this.service.list(assembly, now)
-    if (list.some((v) => v.closedAt === null)) {
-      throw VerificationError.AlreadyOpen()
-    }
-    const user = this.authService.currentUser()
-    const id = randomUUID()
-    const number = list.length + 1
-    await this.repository.insert({
-      id,
-      assemblyId: assembly.id,
-      number,
-      secret: randomBytes(32).toString('hex'),
-      openedBy: user.id,
-      openedByName: `${user.firstName} ${user.lastName}`.trim(),
-      openedAt: now,
-      closesAt: new Date(now.getTime() + VERIFICATION_MS),
-      closedAt: null,
-      result: null,
-    })
-    this.live.notify(assembly.id)
+    const { id, number } = await this.service.open(
+      assembly,
+      this.authService.currentUser(),
+    )
     return {
       id,
       message:

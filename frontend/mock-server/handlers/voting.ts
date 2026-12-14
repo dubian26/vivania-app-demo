@@ -1,0 +1,291 @@
+import type { VoteOption } from "@/models/agenda-model"
+import type { AssemblyEventType } from "@/models/assembly-model"
+import type { VotingBasis } from "@/models/condominium-model"
+import type { IdResult } from "@/models/id-result"
+import type {
+  CannotVote,
+  PassDevice,
+  PassVotingModel,
+  VotingModel,
+  VotingResultModel,
+} from "@/models/presence-model"
+import type { UserInfoModel } from "@/models/user-info-model"
+import { authorize, requireCondominiumId, requireContext } from "../access"
+import { Errors } from "../errors"
+import type { MockContext } from "../http"
+import type {
+  MockAgendaItem,
+  MockAssembly,
+  MockAttendee,
+  MockBallot,
+  MockVoting,
+} from "../seed"
+import { db, findCondominiumById } from "../store"
+import { isPresent, quorumOf, quorumSummary } from "./desk"
+import { close, confirmedIds, currentOf, openCheck } from "./presence"
+
+// Mirrors backend voting.* handlers, pass voting and
+// domain/assembly/voting.ts (F3-09, F3-10, D-033).
+
+export const VOTE_OPTIONS: VoteOption[] = ["YES", "NO", "ABSTAIN"]
+
+const round6 = (value: number) => Math.round(value * 1e6) / 1e6
+
+export const weightOf = (
+  basis: VotingBasis,
+  units: { coefficient: number }[]
+) =>
+  basis === "UNIT"
+    ? units.length
+    : round6(units.reduce((sum, unit) => sum + unit.coefficient, 0))
+
+const ballotWeight = (basis: VotingBasis, ballot: MockBallot) =>
+  basis === "UNIT" ? ballot.units : ballot.coefficient
+
+const ballotsOf = (votingId: string) =>
+  db().ballots.filter((ballot) => ballot.votingId === votingId)
+
+const votingsOf = (assemblyId: string) =>
+  db()
+    .votings.filter((v) => v.assemblyId === assemblyId)
+    .sort((a, b) => a.openedAt.localeCompare(b.openedAt))
+
+const itemOf = (assemblyId: string, itemId: string) =>
+  db().agendaItems.find(
+    (item) => item.assemblyId === assemblyId && item.id === itemId
+  )
+
+function log(
+  assembly: MockAssembly,
+  type: AssemblyEventType,
+  user: UserInfoModel,
+  at: string,
+  item?: MockAgendaItem
+) {
+  const name = `${user.firstName} ${user.lastName}`.trim()
+  db().assemblyEvents.push({
+    id: crypto.randomUUID(),
+    assemblyId: assembly.id,
+    type,
+    itemId: item?.id ?? null,
+    itemTitle: item?.title ?? null,
+    userId: user.id,
+    userName: name || user.email,
+    at,
+  })
+}
+
+// Simple: «Sí» above half of who is present (or voted and left);
+// qualified: at least the % of the rules over the whole roll.
+function tally(assembly: MockAssembly, voting: MockVoting): VotingResultModel {
+  const ballots = ballotsOf(voting.id)
+  const sum = (choice: VoteOption) =>
+    round6(
+      ballots
+        .filter((b) => b.choice === choice)
+        .reduce((total, b) => total + ballotWeight(voting.basis, b), 0)
+    )
+  const yes = sum("YES")
+  const voted = new Set(ballots.map((b) => b.attendeeId))
+  const present = round6(
+    db()
+      .attendees.filter(
+        (a) => a.assemblyId === assembly.id && (isPresent(a) || voted.has(a.id))
+      )
+      .reduce((total, a) => total + weightOf(voting.basis, a.units), 0)
+  )
+  const common = {
+    yes,
+    no: sum("NO"),
+    abstain: sum("ABSTAIN"),
+    voters: voted.size,
+  }
+  if (voting.majority === "QUALIFIED") {
+    const roll = db().rollUnits.filter((u) => u.assemblyId === assembly.id)
+    const base = weightOf(voting.basis, roll)
+    const percent =
+      findCondominiumById(assembly.condominiumId)?.rules
+        .qualifiedMajorityPercent ?? 70
+    const required = round6((base * percent) / 100)
+    return {
+      ...common,
+      base,
+      required,
+      requiredPercent: percent,
+      approved: yes > 0 && yes >= required,
+    }
+  }
+  const required = round6(present / 2)
+  return {
+    ...common,
+    base: present,
+    required,
+    requiredPercent: 50,
+    approved: yes > required,
+  }
+}
+
+function closeVoting(
+  assembly: MockAssembly,
+  voting: MockVoting,
+  user: UserInfoModel
+) {
+  if (voting.closedAt !== null) return
+  const at = new Date().toISOString()
+  voting.closedAt = at
+  voting.closedByName = `${user.firstName} ${user.lastName}`.trim()
+  const check = currentOf(assembly)
+  if (check && check.id === voting.verificationId) close(assembly, check, at)
+  voting.result = tally(assembly, voting)
+  log(assembly, "VOTING_CLOSED", user, at, itemOf(assembly.id, voting.itemId))
+}
+
+// Suspending or finishing the assembly closes (and counts) the voting.
+export function closeOpenVoting(assembly: MockAssembly, user: UserInfoModel) {
+  const open = votingsOf(assembly.id).find((v) => v.closedAt === null)
+  if (open) closeVoting(assembly, open, user)
+}
+
+export const hasOpenVoting = (assemblyId: string, itemId: string) =>
+  votingsOf(assemblyId).some((v) => v.itemId === itemId && !v.closedAt)
+
+export const countBallots = (assemblyId: string) => {
+  const ids = new Set(votingsOf(assemblyId).map((v) => v.id))
+  return db().ballots.filter((b) => ids.has(b.votingId)).length
+}
+
+// D-005/D-033: who may vote now, and the voting as they see it.
+export function passVoting(
+  assembly: MockAssembly,
+  attendee: MockAttendee,
+  device: PassDevice
+): {
+  voting: MockVoting
+  reason: CannotVote | null
+  view: PassVotingModel
+} | null {
+  const voting = votingsOf(assembly.id).find((v) => v.closedAt === null)
+  if (!voting) return null
+  const check = currentOf(assembly)
+  const ownCheck = check && check.id === voting.verificationId ? check : null
+  const mine = ballotsOf(voting.id).find((b) => b.attendeeId === attendee.id)
+  let reason: CannotVote | null = null
+  if (mine) reason = "ALREADY_VOTED"
+  else if (device !== "THIS") reason = "OTHER_DEVICE"
+  else if (!isPresent(attendee)) reason = "NOT_PRESENT"
+  else if (
+    ownCheck &&
+    !confirmedIds(ownCheck.id).has(attendee.id) &&
+    attendee.registeredAt < ownCheck.openedAt
+  ) {
+    reason = "CONFIRM_FIRST"
+  }
+  const item = itemOf(assembly.id, voting.itemId)
+  return {
+    voting,
+    reason,
+    view: {
+      id: voting.id,
+      itemPosition: item?.position ?? 0,
+      itemTitle: item?.title ?? "",
+      question: voting.question,
+      majority: voting.majority,
+      choice: mine?.choice ?? null,
+      cannotVote: reason,
+    },
+  }
+}
+
+async function load(ctx: MockContext, path: string) {
+  const context = await requireContext(ctx)
+  const condominiumId = requireCondominiumId(context)
+  authorize(context, path)
+  const assembly = db().assemblies.find(
+    (a) => a.id === ctx.params.id && a.condominiumId === condominiumId
+  )
+  if (!assembly) throw Errors.assemblyNotExists()
+  return { assembly, user: context.user }
+}
+
+// GET /assemblies/:id/votings
+export async function list(ctx: MockContext): Promise<VotingModel[]> {
+  const { assembly } = await load(ctx, "/asambleas/acceso")
+  return votingsOf(assembly.id).map((voting) => {
+    const item = itemOf(assembly.id, voting.itemId)
+    return {
+      id: voting.id,
+      itemId: voting.itemId,
+      itemPosition: item?.position ?? 0,
+      itemTitle: item?.title ?? "",
+      question: voting.question,
+      majority: voting.majority,
+      basis: voting.basis,
+      openedByName: voting.openedByName,
+      openedAt: voting.openedAt,
+      closedAt: voting.closedAt,
+      voters: voting.result?.voters ?? ballotsOf(voting.id).length,
+      result: voting.result,
+    }
+  })
+}
+
+// POST /assemblies/:id/agenda/:itemId/voting
+export async function open(ctx: MockContext): Promise<IdResult> {
+  const { assembly, user } = await load(ctx, "/asambleas/conducir")
+  if (assembly.status !== "IN_PROGRESS") throw Errors.assemblyNotInProgress()
+  const item = itemOf(assembly.id, ctx.params.itemId)
+  if (!item) throw Errors.agendaItemNotExists()
+  if (!item.vote) throw Errors.votingNoVote()
+  if (item.status !== "IN_PROGRESS") throw Errors.votingItemNotInProgress()
+  const all = votingsOf(assembly.id)
+  if (all.some((v) => v.itemId === item.id)) throw Errors.votingAlreadyHeld()
+  if (all.some((v) => v.closedAt === null)) throw Errors.votingAlreadyOpen()
+  const quorum = quorumOf(assembly)
+  if (!quorum.reached) throw Errors.votingNoQuorum(quorumSummary(quorum))
+
+  const now = Date.now()
+  const check = currentOf(assembly, now) ?? openCheck(assembly, user, now)
+  const at = new Date(now).toISOString()
+  const voting: MockVoting = {
+    id: crypto.randomUUID(),
+    assemblyId: assembly.id,
+    itemId: item.id,
+    verificationId: check.id,
+    question: item.vote.question,
+    majority: item.vote.majority,
+    basis:
+      findCondominiumById(assembly.condominiumId)?.rules.votingBasis ??
+      "COEFFICIENT",
+    openedByName: `${user.firstName} ${user.lastName}`.trim(),
+    openedAt: at,
+    closedAt: null,
+    closedByName: null,
+    result: null,
+  }
+  db().votings.push(voting)
+  log(assembly, "VOTING_OPENED", user, at, item)
+  return {
+    id: voting.id,
+    message:
+      `Votación del punto ${item.position} abierta. Los asistentes ` +
+      "confirman su presencia con el QR de la sala y votan desde el " +
+      "celular.",
+  }
+}
+
+// POST /assemblies/:id/agenda/:itemId/voting/close
+export async function closeNow(ctx: MockContext): Promise<IdResult> {
+  const { assembly, user } = await load(ctx, "/asambleas/conducir")
+  const voting = votingsOf(assembly.id).find(
+    (v) => v.itemId === ctx.params.itemId && v.closedAt === null
+  )
+  if (!voting) throw Errors.votingNotOpen()
+  closeVoting(assembly, voting, user)
+  ctx.status = 200
+  return {
+    id: voting.id,
+    message: voting.result?.approved
+      ? "Votación cerrada: aprobado."
+      : "Votación cerrada: no aprobado.",
+  }
+}

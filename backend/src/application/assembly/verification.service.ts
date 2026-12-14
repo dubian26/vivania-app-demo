@@ -4,8 +4,12 @@ import { AttendeeRepository } from '@/domain/assembly/attendee-repository'
 import {
   absentees,
   isOpen,
+  VERIFICATION_MS,
   type Verification,
 } from '@/domain/assembly/verification'
+import { VerificationError } from '@/domain/assembly/verification-error'
+import type { UserInfo } from '@/base/models/user-info'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { VerificationRepository } from '@/domain/assembly/verification-repository'
 import { AssemblyLiveService } from './assembly-live.service'
 import { QuorumService } from './quorum.service'
@@ -40,6 +44,39 @@ export class VerificationService {
   async current(assembly: Assembly, now = new Date()) {
     const list = await this.list(assembly, now)
     return list.find((v) => isOpen(v, now)) ?? null
+  }
+
+  /**
+   * Opens a presence check (F3-06): by hand or with each voting (D-005).
+   * Throws if one is already open.
+   */
+  async open(
+    assembly: Assembly,
+    user: UserInfo,
+    now = new Date(),
+  ): Promise<Verification> {
+    if (assembly.status !== 'IN_PROGRESS') {
+      throw VerificationError.NotInProgress()
+    }
+    const list = await this.list(assembly, now)
+    if (list.some((v) => v.closedAt === null)) {
+      throw VerificationError.AlreadyOpen()
+    }
+    const verification: Verification = {
+      id: randomUUID(),
+      assemblyId: assembly.id,
+      number: list.length + 1,
+      secret: randomBytes(32).toString('hex'),
+      openedBy: user.id,
+      openedByName: `${user.firstName} ${user.lastName}`.trim(),
+      openedAt: now,
+      closesAt: new Date(now.getTime() + VERIFICATION_MS),
+      closedAt: null,
+      result: null,
+    }
+    await this.verificationRepository.insert(verification)
+    this.live.notify(assembly.id)
+    return verification
   }
 
   async close(assembly: Assembly, verification: Verification, at: Date) {

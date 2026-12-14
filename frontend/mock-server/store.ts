@@ -18,7 +18,9 @@ import {
   type MockAssemblyEvent,
   type MockAttendanceMove,
   type MockAttendee,
+  type MockBallot,
   type MockConfirmation,
+  type MockVoting,
   type MockVerification,
   type MockAssembly,
   type MockAssemblyDocument,
@@ -55,6 +57,8 @@ export interface MockDb {
   attendanceMoves: MockAttendanceMove[]
   verifications: MockVerification[]
   confirmations: MockConfirmation[]
+  votings: MockVoting[]
+  ballots: MockBallot[]
   rollUnits: RollUnitModel[]
   notices: NoticeModel[]
   documents: MockAssemblyDocument[]
@@ -82,6 +86,8 @@ const createDb = (): MockDb => {
     attendanceMoves: [],
     verifications: [],
     confirmations: [],
+    votings: [],
+    ballots: [],
     rollUnits: [],
     notices: [],
     documents: [],

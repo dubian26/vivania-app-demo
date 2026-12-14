@@ -33,6 +33,7 @@ import type {
   PassModel,
   VerificationCodeModel,
   VerificationsModel,
+  VotingModel,
 } from "@/models/presence-model"
 import type { Result } from "@/models/result"
 
@@ -204,6 +205,38 @@ class AssemblyRepository extends HttpClient {
     const response = await this.http("POST", "/attendance/confirm", {
       body: input,
     })
+    return this.getData<IdResult>(response)
+  }
+
+  // F3-09 (D-033): the vote from the phone bound to the pass.
+  async castVote(input: PassInputModel): Promise<IdResult | undefined> {
+    const response = await this.http("POST", "/attendance/vote", {
+      body: input,
+    })
+    return this.getData<IdResult>(response)
+  }
+
+  async listVotings(id: string): Promise<VotingModel[]> {
+    const url = `/assemblies/${id}/votings`
+    const response = await this.http("GET", url, { cache: "no-store" })
+    return (await this.getData<VotingModel[]>(response)) ?? []
+  }
+
+  async openVoting(
+    id: string,
+    itemId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/agenda/${itemId}/voting`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  async closeVoting(
+    id: string,
+    itemId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/agenda/${itemId}/voting/close`
+    const response = await this.http("POST", url)
     return this.getData<IdResult>(response)
   }
 

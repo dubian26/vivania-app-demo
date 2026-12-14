@@ -49,7 +49,7 @@ avance.
 | [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | ✅ Completa | 14 ✅ |
 | [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | ✅ Completa | 16 ✅ · 1 ⏸️ |
 | [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | ✅ Completa | 12 ✅ |
-| [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | 🔄 En curso | 10 ✅ · 1 🟡 · 3 ⬜ |
+| [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | 🔄 En curso | 13 ✅ · 1 ⬜ |
 | [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
 | [5 — Ampliaciones](fase-5-ampliaciones.md) | Funcionalidades posteriores al MVP | ⬜ Pendiente | 10 ⬜ |
 
@@ -72,8 +72,9 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 
 1. Fase 3: ejecución presencial de la asamblea, en 6 tandas
    ([fase-3-ejecucion-presencial.md](fase-3-ejecucion-presencial.md)).
-   Siguiente: tanda 5, votación desde el celular y resultados (F3-09,
-   F3-10), que lanza la verificación al abrir cada votación.
+   Siguiente: tanda 6, pantalla para proyectar y prueba completa con
+   varios celulares (F3-11).
+2. Pendiente: WebSockets en lugar de consultas periódicas (T-09).
 
 ## Bitácora
 
@@ -107,4 +108,5 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-13 | Tandas de la Fase 3 acordadas; F3-08 (base): conducir la asamblea, avance de puntos en orden, orden del día fijo al terminar el primer punto y bitácora (D-029) | PR #29 |
 | 2026-12-13 | F3-01, F3-02, F3-03: mesa de registro con QR personal (cámara del celular), registro manual de respaldo con constancia y varios operadores sin duplicar unidades (D-030) | PR #30 |
 | 2026-12-13 | F3-04, F3-05, F3-12: quórum en vivo (iniciar exige superarlo), salida y regreso en la mesa o «Me retiro», y avisos en tiempo real por SSE (D-031) | PR #31 |
+| 2026-12-14 | F3-09, F3-10: votación desde el celular con verificación al abrir, voto único por todas las unidades, mayoría simple sobre lo presente y calificada sobre el padrón, sin votación sin quórum; cierra F3-08 (D-033) | PR #33 |
 | 2026-12-14 | F3-13, F3-06, F3-07, F3-14: pase atado a un celular, verificación de presencia con QR de sala que rota, ausentes fuera del quórum e historial de verificaciones (D-032) | PR #32 |

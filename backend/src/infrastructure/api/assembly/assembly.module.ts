@@ -46,11 +46,20 @@ import {
   VerificationAccess,
 } from '@/application/assembly/verification.handlers'
 import {
+  CastVoteHandler,
   ConfirmPresenceHandler,
   GetPassHandler,
   LeaveByPassHandler,
   PassService,
+  PassVotingService,
 } from '@/application/assembly/pass.handlers'
+import { VotingService } from '@/application/assembly/voting.service'
+import {
+  CloseVotingHandler,
+  ListVotingsHandler,
+  OpenVotingHandler,
+} from '@/application/assembly/voting.handlers'
+import { VotingController } from './voting.controller'
 import { ReleaseDeviceHandler } from '@/application/assembly/release-device.handler'
 import { AttendanceController } from './attendance.controller'
 import { VerificationController } from './verification.controller'
@@ -77,6 +86,7 @@ import { MyAssemblyController } from './my-assembly.controller'
     DeskController,
     VerificationController,
     AttendanceController,
+    VotingController,
     AssemblyDocumentController,
     AssemblyProxyController,
   ],
@@ -100,6 +110,12 @@ import { MyAssemblyController } from './my-assembly.controller'
     GetPassHandler,
     ConfirmPresenceHandler,
     LeaveByPassHandler,
+    PassVotingService,
+    CastVoteHandler,
+    VotingService,
+    OpenVotingHandler,
+    CloseVotingHandler,
+    ListVotingsHandler,
     ReleaseDeviceHandler,
     GetQuorumHandler,
     MoveAttendeeHandler,

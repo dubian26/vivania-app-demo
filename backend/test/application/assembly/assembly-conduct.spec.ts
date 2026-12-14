@@ -13,6 +13,8 @@ import { TransitionAssemblyHandler } from '@/application/assembly/transition-ass
 import type { AssemblyLiveService } from '@/application/assembly/assembly-live.service'
 import type { QuorumService } from '@/application/assembly/quorum.service'
 import type { VerificationService } from '@/application/assembly/verification.service'
+import type { VotingService } from '@/application/assembly/voting.service'
+import type { VotingRepository } from '@/domain/assembly/voting-repository'
 import type { TxManager } from '@/base/contracts/tx-manager'
 import {
   AgendaItem,
@@ -114,10 +116,19 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
       reached: true,
     }),
   }
+  const votingService = { open: jest.fn().mockResolvedValue(null) }
+  const votingRepository = {
+    listByAssembly: jest.fn().mockResolvedValue([]),
+  }
   const transitionDeps = [
     ...deps,
     quorum as unknown as QuorumService,
     verifications as unknown as VerificationService,
+    votingService as unknown as VotingService,
+  ] as const
+  const finishDeps = [
+    ...deps,
+    votingRepository as unknown as VotingRepository,
   ] as const
   const as = <T>(paths: string[], work: () => Promise<T>) =>
     ctx.run(
@@ -135,6 +146,7 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
     logged,
     deps,
     transitionDeps,
+    finishDeps,
     live,
     quorum,
     as,
@@ -252,7 +264,7 @@ describe('Start and finish agenda items', () => {
     )
   const finish = (s: ReturnType<typeof setup>, n: number) =>
     s.as(CONDUCT, () =>
-      new FinishAgendaItemHandler(...s.deps).handle(
+      new FinishAgendaItemHandler(...s.finishDeps).handle(
         new FinishAgendaItemCommand({ assemblyId: ASSEMBLY, id: uuid(n) }),
       ),
     )

@@ -3,6 +3,7 @@ import * as assemblies from "./handlers/assemblies"
 import * as conduct from "./handlers/conduct"
 import * as desk from "./handlers/desk"
 import * as presence from "./handlers/presence"
+import * as voting from "./handlers/voting"
 import * as files from "./handlers/assembly-files"
 import * as mine from "./handlers/my-assemblies"
 import * as convocation from "./handlers/convocation"
@@ -152,6 +153,14 @@ define(
 define("POST", "/attendance/pass", presence.pass)
 define("POST", "/attendance/confirm", presence.confirm)
 define("POST", "/attendance/leave", presence.leave)
+define("POST", "/attendance/vote", presence.vote)
+define("GET", "/assemblies/:id/votings", voting.list)
+define("POST", "/assemblies/:id/agenda/:itemId/voting", voting.open)
+define(
+  "POST",
+  "/assemblies/:id/agenda/:itemId/voting/close",
+  voting.closeNow
+)
 define("GET", "/assemblies/:id/roll", convocation.roll)
 define("GET", "/assemblies/:id/notices", convocation.notices)
 define("POST", "/assemblies/:id/notices/resend", convocation.resend)
