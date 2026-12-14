@@ -141,6 +141,14 @@ export class AssemblyError {
     )
   }
 
+  static NoQuorum(summary: string) {
+    return new CustomError(
+      `No hay quórum para iniciar la asamblea: ${summary}.`,
+      'validation',
+      'Assembly.NoQuorum',
+    )
+  }
+
   static NotInProgress() {
     return new CustomError(
       'Los puntos del orden del día se tratan con la asamblea en curso.',

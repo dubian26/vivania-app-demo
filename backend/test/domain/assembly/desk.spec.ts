@@ -1,3 +1,4 @@
+import { quorumOf } from '@/domain/assembly/quorum'
 import { AssemblyProxy } from '@/domain/assembly/assembly-proxy'
 import type { RollUnit } from '@/domain/assembly/assembly-roll'
 import {
@@ -78,6 +79,7 @@ const attendee = (subject: string, units: string[]): Attendee => ({
   registeredBy: 'op',
   registeredName: 'Operador',
   registeredAt: new Date(),
+  leftAt: null,
   units: roll
     .filter((u) => units.includes(u.number))
     .map((u) => ({
@@ -135,10 +137,41 @@ describe('desk entitlement and preview (F3-01, D-030)', () => {
     const preview = deskPreview(user('ana'), entitlement, attendees)
     expect(preview.registered?.registeredName).toBe('Operador')
     expect(preview.canRegister).toBe(false)
+    expect(preview.canLeave).toBe(true)
     expect(deskTotals(attendees)).toEqual({
       attendees: 1,
       units: 1,
       coefficient: 25,
+      left: 0,
     })
+  })
+
+  it('who left does not count and may come back (F3-05)', () => {
+    const left = { ...attendee('user:ana', ['101']), leftAt: new Date() }
+    const attendees = [left, attendee('user:luis', ['102'])]
+    const entitlement = deskEntitlement(roll, [], user('ana'))
+    const preview = deskPreview(user('ana'), entitlement, attendees)
+    expect(preview).toMatchObject({ canLeave: false, canReturn: true })
+    expect(preview.alerts).toContain(
+      'Se retiró de la asamblea: su coeficiente no cuenta.',
+    )
+    expect(deskTotals(attendees)).toMatchObject({ attendees: 1, left: 1 })
+  })
+
+  it('quorum needs more than the threshold (F3-04)', () => {
+    // Three units of 25 % plus a fourth nobody attends: total 100 %.
+    const full = [...roll, { coefficient: 25 }]
+    const half = [attendee('user:ana', ['101']), attendee('user:luis', ['102'])]
+    expect(quorumOf(full, half, 50)).toMatchObject({
+      presentPercent: 50,
+      reached: false,
+    })
+    const more = [...half, attendee('user:sara', ['103'])]
+    expect(quorumOf(full, more, 50)).toMatchObject({
+      presentPercent: 75,
+      reached: true,
+      attendees: 3,
+    })
+    expect(quorumOf([], [], 50)).toMatchObject({ presentPercent: 0 })
   })
 })

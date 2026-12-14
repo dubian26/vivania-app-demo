@@ -410,6 +410,39 @@ export const Errors = {
       "validation",
       "Assembly.AgendaItemNotInProgress"
     ),
+  // F3-04 (D-031): the assembly starts only with quorum.
+  assemblyNoQuorum: (summary: string) =>
+    new MockError(
+      `No hay quórum para iniciar la asamblea: ${summary}.`,
+      "validation",
+      "Assembly.NoQuorum"
+    ),
+  // F3-05 (D-031): exits and returns.
+  deskNotPresent: () =>
+    new MockError(
+      "Esta persona no está en la sala: no se puede registrar su salida.",
+      "validation",
+      "Desk.NotPresent"
+    ),
+  deskNotLeft: () =>
+    new MockError(
+      "Esta persona está en la sala: no hay regreso que registrar.",
+      "validation",
+      "Desk.NotLeft"
+    ),
+  deskAttendeeNotFound: () =>
+    new MockError(
+      "El asistente no existe en esta asamblea.",
+      "validation",
+      "Desk.AttendeeNotFound"
+    ),
+  deskNotRegistered: () =>
+    new MockError(
+      "No estás registrada en esta asamblea: pasa primero por la mesa de " +
+        "registro.",
+      "validation",
+      "Desk.NotRegistered"
+    ),
   // F3-01/F3-02/F3-03 (D-030): registration desk.
   deskClosed: () =>
     new MockError(

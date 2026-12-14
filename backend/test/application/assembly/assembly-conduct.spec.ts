@@ -10,6 +10,8 @@ import { StartAgendaItemCommand } from '@/application/assembly/start-agenda-item
 import { StartAgendaItemHandler } from '@/application/assembly/start-agenda-item.handler'
 import { TransitionAssemblyCommand } from '@/application/assembly/transition-assembly.command'
 import { TransitionAssemblyHandler } from '@/application/assembly/transition-assembly.handler'
+import type { AssemblyLiveService } from '@/application/assembly/assembly-live.service'
+import type { QuorumService } from '@/application/assembly/quorum.service'
 import type { TxManager } from '@/base/contracts/tx-manager'
 import {
   AgendaItem,
@@ -89,6 +91,7 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
       return Promise.resolve()
     }),
   }
+  const live = { notify: jest.fn() }
   const tx = { run: (work: () => Promise<unknown>) => work() } as TxManager
   const deps = [
     ctx.validator,
@@ -97,6 +100,18 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
     assemblies as unknown as AssemblyRepository,
     agenda as unknown as AgendaRepository,
     events as unknown as AssemblyEventRepository,
+    live as unknown as AssemblyLiveService,
+  ] as const
+  const quorum = {
+    of: jest.fn().mockResolvedValue({
+      presentPercent: 60,
+      requiredPercent: 50,
+      reached: true,
+    }),
+  }
+  const transitionDeps = [
+    ...deps,
+    quorum as unknown as QuorumService,
   ] as const
   const as = <T>(paths: string[], work: () => Promise<T>) =>
     ctx.run(
@@ -106,7 +121,18 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
       },
       work,
     )
-  return { ...ctx, assembly, assemblies, agenda, logged, deps, as }
+  return {
+    ...ctx,
+    assembly,
+    assemblies,
+    agenda,
+    logged,
+    deps,
+    transitionDeps,
+    live,
+    quorum,
+    as,
+  }
 }
 
 const CONDUCT = ['/asambleas/conducir']
@@ -114,7 +140,7 @@ const CONDUCT = ['/asambleas/conducir']
 describe('TransitionAssemblyHandler', () => {
   const transition = (s: ReturnType<typeof setup>, status: ConductStatus) =>
     s.as(CONDUCT, () =>
-      new TransitionAssemblyHandler(...s.deps).handle(
+      new TransitionAssemblyHandler(...s.transitionDeps).handle(
         new TransitionAssemblyCommand({ id: ASSEMBLY, status }),
       ),
     )
@@ -149,6 +175,27 @@ describe('TransitionAssemblyHandler', () => {
     ])
   })
 
+  it('does not start without quorum (F3-04, art. 45)', async () => {
+    const s = setup('REGISTRATION', [])
+    s.quorum.of.mockResolvedValue({
+      presentPercent: 50,
+      requiredPercent: 50,
+      reached: false,
+    })
+    await expect(transition(s, 'IN_PROGRESS')).rejects.toMatchObject({
+      code: 'Assembly.NoQuorum',
+    })
+    expect(s.assembly.status).toBe('REGISTRATION')
+    expect(s.live.notify).not.toHaveBeenCalled()
+  })
+
+  it('starts with quorum and tells the open screens', async () => {
+    const s = setup('REGISTRATION', [])
+    await transition(s, 'IN_PROGRESS')
+    expect(s.assembly.status).toBe('IN_PROGRESS')
+    expect(s.live.notify).toHaveBeenCalledWith(s.assembly.id)
+  })
+
   it('finishes without quorum from the registration', async () => {
     const s = setup('REGISTRATION', [])
     const result = await transition(s, 'FINISHED')
@@ -179,7 +226,7 @@ describe('TransitionAssemblyHandler', () => {
     const s = setup('CONVENED', [])
     await expect(
       s.as(['/asambleas/editar'], () =>
-        new TransitionAssemblyHandler(...s.deps).handle(
+        new TransitionAssemblyHandler(...s.transitionDeps).handle(
           new TransitionAssemblyCommand({
             id: ASSEMBLY,
             status: 'REGISTRATION',

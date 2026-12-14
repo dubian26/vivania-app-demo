@@ -133,4 +133,50 @@ describe("Mesa de registro en el modo demo", () => {
     const stored = db().attendees.filter((a) => a.assemblyId === id)
     expect(stored).toHaveLength(2)
   })
+
+  it("registra salidas, regresos y «Me retiro» (F3-05)", async () => {
+    const desk = `/assemblies/${id}/desk`
+    const quorum = async () =>
+      (await call(diego, "GET", `/assemblies/${id}/quorum`)).body
+    const before = await quorum()
+    expect(before).toMatchObject({ attendees: 2, left: 0, reached: false })
+
+    const mine = await call(natalia, "GET", `/assemblies/${id}/mine`)
+    const token = mine.body.qr.token as string
+    const preview = await call(diego, "POST", `${desk}/preview`, { token })
+    expect(preview.body).toMatchObject({ canLeave: true, canReturn: false })
+    const attendeeId = preview.body.registered.attendeeId as string
+
+    const left = await call(
+      diego,
+      "POST",
+      `${desk}/attendees/${attendeeId}/leave`
+    )
+    expect(left.status).toBe(200)
+    const out = await quorum()
+    expect(out).toMatchObject({ attendees: 1, left: 1 })
+    expect(out.version).not.toBe(before.version)
+    const again = await call(diego, "POST", `${desk}/preview`, { token })
+    expect(again.body).toMatchObject({ canLeave: false, canReturn: true })
+
+    const back = await call(
+      diego,
+      "POST",
+      `${desk}/attendees/${attendeeId}/return`
+    )
+    expect(back.status).toBe(200)
+    expect(await quorum()).toMatchObject({ attendees: 2, left: 0 })
+
+    const ownView = await call(natalia, "GET", `/assemblies/${id}/mine`)
+    expect(ownView.body.canLeave).toBe(true)
+    const bye = await call(natalia, "POST", `/assemblies/${id}/mine/leave`)
+    expect(bye.status).toBe(200)
+    const twice = await call(natalia, "POST", `/assemblies/${id}/mine/leave`)
+    expect(twice.body.code).toBe("Desk.NotPresent")
+    const after = await call(natalia, "GET", `/assemblies/${id}/mine`)
+    expect(after.body.presence.leftAt).not.toBeNull()
+    expect(after.body.canLeave).toBe(false)
+    expect(db().attendanceMoves.filter((m) => m.assemblyId === id))
+      .toHaveLength(3)
+  })
 })

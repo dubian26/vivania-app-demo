@@ -1,3 +1,9 @@
+import { AttendeeRepository } from '@/domain/assembly/attendee-repository'
+import {
+  DESK_STATUSES,
+  isPresent,
+  subjectKey,
+} from '@/domain/assembly/desk'
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
 import { AuthService } from '@/base/util/auth-service'
@@ -38,6 +44,7 @@ export class GetMyAssemblyHandler
     private readonly agendaRepository: AgendaRepository,
     private readonly documentRepository: AssemblyDocumentRepository,
     private readonly qrService: AttendeeQrService,
+    private readonly attendeeRepository: AttendeeRepository,
   ) { }
 
   async handle(request: GetMyAssemblyQuery): Promise<MyAssemblyResult> {
@@ -67,6 +74,10 @@ export class GetMyAssemblyHandler
         ? this.qrService.issue(assembly, { kind: 'user', userId: user.id })
         : null
     const granted = attendance.granted?.toDB() ?? null
+    const attendee = await this.attendeeRepository.findBySubject(
+      assembly.id,
+      subjectKey({ kind: 'user', userId: user.id }),
+    )
 
     return {
       id: assembly.id,
@@ -114,6 +125,14 @@ export class GetMyAssemblyHandler
       proxiesOpen: PROXY_STATUSES_OPEN.includes(assembly.status),
       qr,
       noQrReason: showQr ? attendance.reason : 'CLOSED',
+      presence: attendee && {
+        registeredAt: attendee.registeredAt,
+        leftAt: attendee.leftAt,
+      },
+      canLeave:
+        attendee !== null &&
+        isPresent(attendee) &&
+        DESK_STATUSES.includes(assembly.status),
     }
   }
 }

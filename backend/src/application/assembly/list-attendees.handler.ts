@@ -46,6 +46,7 @@ export class ListAttendeesHandler
         method: attendee.method,
         registeredName: attendee.registeredName,
         registeredAt: attendee.registeredAt,
+        leftAt: attendee.leftAt,
         units: attendee.units,
         coefficient: totalCoefficient(attendee.units),
       })),

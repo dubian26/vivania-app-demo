@@ -366,11 +366,37 @@ model AssemblyAttendees {
   registeredBy   String        @map("registered_by")
   registeredName String        @map("registered_name") @db.VarChar(101)
   registeredAt   DateTime      @map("registered_at") @db.Timestamptz(3)
+  // F3-05: set while the person is out; their units leave the quorum.
+  leftAt         DateTime?     @map("left_at") @db.Timestamptz(3)
 
   assembly Assemblies              @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
   units    AssemblyAttendeeUnits[]
+  moves    AssemblyAttendanceMoves[]
 
   @@unique([assemblyId, subject])
+}
+
+enum AttendanceMoveKind {
+  LEFT
+  RETURNED
+}
+
+// F3-05 (D-031): each exit and return, with who recorded it. Evidence
+// of the continuity of the quorum (art. 42) for the minutes.
+model AssemblyAttendanceMoves {
+  id          String             @id @default(uuid())
+  attendeeId  String             @map("attendee_id")
+  assemblyId  String             @map("assembly_id")
+  kind        AttendanceMoveKind
+  // Desk operator, or the person themselves ("Me retiro").
+  byUserId    String             @map("by_user_id")
+  byName      String             @map("by_name") @db.VarChar(101)
+  selfService Boolean            @map("self_service")
+  at          DateTime           @map("at") @db.Timestamptz(3)
+
+  attendee AssemblyAttendees @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+
+  @@index([assemblyId, at])
 }
 
 // F3-03 a unit of the roll counts once per assembly, whatever desk

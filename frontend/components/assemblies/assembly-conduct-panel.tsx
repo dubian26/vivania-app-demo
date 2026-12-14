@@ -59,6 +59,10 @@ const STATUS_TEXT: Record<AssemblyModel["status"], string> = {
   FINISHED: "La asamblea finalizó.",
 }
 
+const NO_QUORUM_NOTICE =
+  "Para iniciar, el coeficiente presente debe superar el quórum del " +
+  "reglamento. El botón se habilita cuando la mesa lo alcance."
+
 const LOCK_NOTICE =
   "El orden del día se puede ajustar hasta que termine el primer punto; " +
   "después queda fijo."
@@ -66,6 +70,8 @@ const LOCK_NOTICE =
 interface Props {
   assembly: AssemblyModel
   agenda: AgendaModel
+  // F3-04 (D-031): without quorum the assembly cannot start.
+  quorumReached?: boolean
   // Injected by tests; the page uses the request time.
   now?: Date
 }
@@ -77,7 +83,12 @@ const timeOf = (instant: string | null) =>
  * F3-08 (D-029): the moderator opens the registration, starts, suspends,
  * resumes and finishes the assembly, and moves through its agenda.
  */
-export function AssemblyConductPanel({ assembly, agenda, now }: Props) {
+export function AssemblyConductPanel({
+  assembly,
+  agenda,
+  quorumReached = true,
+  now,
+}: Props) {
   const { refresh, isPending } = useRouteTransition()
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
@@ -135,6 +146,11 @@ export function AssemblyConductPanel({ assembly, agenda, now }: Props) {
             </p>
           )}
         </div>
+        {!quorumReached && actions.some((a) => a.key === "START") && (
+          <p className="text-xs text-amber-800 dark:text-amber-300">
+            {NO_QUORUM_NOTICE}
+          </p>
+        )}
         {actions.length > 0 && (
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {actions.map((action) => {
@@ -151,7 +167,9 @@ export function AssemblyConductPanel({ assembly, agenda, now }: Props) {
                   type="button"
                   variant={variant}
                   className="w-full sm:w-auto"
-                  disabled={busy}
+                  disabled={
+                    busy || (action.key === "START" && !quorumReached)
+                  }
                   onClick={() => setConfirming(action)}
                 >
                   <Icon data-icon="inline-start" />

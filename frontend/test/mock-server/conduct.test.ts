@@ -91,6 +91,23 @@ describe("Conducir la asamblea en el modo demo", () => {
     expect((await move(natalia, "IN_PROGRESS")).body.code)
       .toBe("Assembly.InvalidTransition")
     expect((await move(natalia, "REGISTRATION")).status).toBe(200)
+    // F3-04 (D-031): it starts only with quorum.
+    expect((await move(natalia, "IN_PROGRESS")).body.code)
+      .toBe("Assembly.NoQuorum")
+    const roll = (await call(jose, "GET", `/assemblies/${id}/roll`)).body
+    const owners = new Set<string>(
+      roll.units.flatMap((unit: { owners: { userId: string }[] }) =>
+        unit.owners.map((owner) => owner.userId)
+      )
+    )
+    for (const userId of owners) {
+      await call(jose, "POST", `/assemblies/${id}/desk/attendees`, {
+        subject: `user:${userId}`,
+      })
+    }
+    const quorum = (await call(natalia, "GET", `/assemblies/${id}/quorum`))
+      .body
+    expect(quorum.reached).toBe(true)
     expect((await move(natalia, "IN_PROGRESS")).status).toBe(200)
 
     let agenda = (await call(natalia, "GET", url)).body

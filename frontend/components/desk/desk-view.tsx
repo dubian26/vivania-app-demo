@@ -80,6 +80,22 @@ export function DeskView({ assemblyId, open }: Props) {
     refresh()
   }
 
+  // F3-05: exit or return of the person in the dialog.
+  const move = async (kind: "leave" | "return") => {
+    const attendeeId = preview?.registered?.attendeeId
+    if (!attendeeId) return
+    const repo = createAssemblyRepo()
+    const result = await saving.run(
+      repo.moveAttendee(assemblyId, attendeeId, kind)
+    )
+    if (!result) return
+    showMessage(result.message)
+    close()
+    setResults(null)
+    setQ("")
+    refresh()
+  }
+
   const handleSearch = async (event: FormEvent) => {
     event.preventDefault()
     if (q.trim().length < 2) return
@@ -148,6 +164,7 @@ export function DeskView({ assemblyId, open }: Props) {
           <p className="text-xs text-muted-foreground">
             Solo si el QR no carga. Busca por unidad (1-502), nombre o
             cédula del apoderado. Queda constancia de quién lo registró.
+            Para una salida, escanea el QR o busca a la persona.
           </p>
         </div>
         <form onSubmit={handleSearch} className="flex gap-2">
@@ -194,22 +211,19 @@ export function DeskView({ assemblyId, open }: Props) {
                   <span className="text-xs text-muted-foreground">
                     {candidate.detail}
                   </span>
+                  {candidate.registered && (
+                    <span className="text-xs text-primary">Registrada</span>
+                  )}
                 </div>
-                {candidate.registered ? (
-                  <span className="shrink-0 text-xs text-primary">
-                    Registrada
-                  </span>
-                ) : (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={lookup.loading}
-                    onClick={() => void review({ subject: candidate.subject })}
-                  >
-                    Revisar
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={lookup.loading}
+                  onClick={() => void review({ subject: candidate.subject })}
+                >
+                  Revisar
+                </Button>
               </li>
             ))}
           </ul>
@@ -220,6 +234,7 @@ export function DeskView({ assemblyId, open }: Props) {
         preview={preview}
         saving={saving.loading}
         onConfirm={confirm}
+        onMove={move}
         onClose={close}
       />
     </>

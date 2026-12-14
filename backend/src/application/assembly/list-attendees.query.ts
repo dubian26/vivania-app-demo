@@ -9,7 +9,12 @@ export type AttendeeResult = Omit<Attendee, 'assemblyId' | 'registeredBy'> & {
 
 export interface AttendeesResult {
   assemblyId: string
-  totals: { attendees: number; units: number; coefficient: number }
+  totals: {
+    attendees: number
+    units: number
+    coefficient: number
+    left: number
+  }
   attendees: AttendeeResult[]
 }
 

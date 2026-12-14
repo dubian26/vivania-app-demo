@@ -33,6 +33,8 @@ export function AttendeeList({ data }: { data: AttendeesModel }) {
           {`${count(totals.attendees, "persona", "personas")} · `}
           {`${count(totals.units, "unidad", "unidades")} · `}
           {`${percent(totals.coefficient)} del coeficiente`}
+          {totals.left > 0 &&
+            ` · ${count(totals.left, "se retiró", "se retiraron")}`}
         </p>
       </div>
       {attendees.length === 0 ? (
@@ -50,9 +52,19 @@ export function AttendeeList({ data }: { data: AttendeesModel }) {
               )}
             >
               <div className="flex min-w-0 flex-col">
-                <span className="text-sm font-medium break-words">
+                <span
+                  className={cn(
+                    "text-sm font-medium break-words",
+                    attendee.leftAt && "text-muted-foreground"
+                  )}
+                >
                   {attendee.fullName}
                 </span>
+                {attendee.leftAt && (
+                  <span className="text-xs text-amber-800 dark:text-amber-300">
+                    {`Salió a las ${formatAssemblyTime(attendee.leftAt)}`}
+                  </span>
+                )}
                 <span className="text-xs text-muted-foreground">
                   {attendee.units.map(unitLabel).join(", ")}
                 </span>
@@ -62,7 +74,12 @@ export function AttendeeList({ data }: { data: AttendeesModel }) {
                     attendee.registeredName}
                 </span>
               </div>
-              <span className="shrink-0 text-sm tabular-nums">
+              <span
+                className={cn(
+                  "shrink-0 text-sm tabular-nums",
+                  attendee.leftAt && "text-muted-foreground line-through"
+                )}
+              >
                 {percent(attendee.coefficient)}
               </span>
             </li>

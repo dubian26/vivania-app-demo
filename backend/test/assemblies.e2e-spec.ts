@@ -683,6 +683,23 @@ describe('Asambleas (e2e)', () => {
       const ownerToken = await tokenFor(owner.email, alpha.id)
       expectError(await move(ownerToken, 'REGISTRATION'), 'Auth.NoAutorizado')
       await move(mod, 'REGISTRATION').expect(200)
+      // F3-04: it starts only with more than half of the coefficient.
+      expectError(await move(mod, 'IN_PROGRESS'), 'Assembly.NoQuorum')
+      const desk = `/assemblies/${id}/desk`
+      for (const unit of alpha.units) {
+        const found = await send('get', admin, `${desk}/search`)
+          .query({ q: unit.number })
+          .expect(200)
+        for (const { subject, registered } of found.body as {
+          subject: string
+          registered: boolean
+        }[]) {
+          if (registered) continue
+          await send('post', admin, `${desk}/attendees`)
+            .send({ subject })
+            .expect(201)
+        }
+      }
       await move(mod, 'IN_PROGRESS').expect(200)
 
       const agendaOf = async () =>

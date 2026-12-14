@@ -120,6 +120,18 @@ define("POST", "/assemblies/:id/desk/preview", desk.previewCheckIn)
 define("POST", "/assemblies/:id/desk/attendees", desk.register)
 define("GET", "/assemblies/:id/desk/attendees", desk.list)
 define("GET", "/assemblies/:id/desk/search", desk.search)
+define(
+  "POST",
+  "/assemblies/:id/desk/attendees/:attendeeId/leave",
+  desk.leave
+)
+define(
+  "POST",
+  "/assemblies/:id/desk/attendees/:attendeeId/return",
+  desk.comeBack
+)
+define("GET", "/assemblies/:id/quorum", desk.quorum)
+define("POST", "/assemblies/:id/mine/leave", mine.leaveMine)
 define("GET", "/assemblies/:id/roll", convocation.roll)
 define("GET", "/assemblies/:id/notices", convocation.notices)
 define("POST", "/assemblies/:id/notices/resend", convocation.resend)

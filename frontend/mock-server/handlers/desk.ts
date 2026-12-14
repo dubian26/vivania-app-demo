@@ -5,6 +5,7 @@ import type {
   DeskCandidateModel,
   DeskPreviewModel,
   CheckInMethod,
+  QuorumModel,
 } from "@/models/desk-model"
 import type { IdResult } from "@/models/id-result"
 import { authorize, requireCondominiumId, requireContext } from "../access"
@@ -18,7 +19,7 @@ import { verifyAssemblyPass } from "../token"
 // list-attendees and search-desk, and domain/assembly/desk.ts (F3-01,
 // F3-02, F3-03, D-030).
 
-const DESK_STATUSES: AssemblyStatus[] = [
+export const DESK_STATUSES: AssemblyStatus[] = [
   "REGISTRATION",
   "IN_PROGRESS",
   "SUSPENDED",
@@ -169,7 +170,10 @@ function preview(assemblyId: string, person: Person): DeskPreviewModel {
   }))
   const free = units.filter((unit) => !unit.takenBy)
   const alerts: string[] = []
-  if (mine) alerts.push("Ya está registrada.")
+  if (mine && !mine.leftAt) alerts.push("Ya está registrada.")
+  if (mine?.leftAt) {
+    alerts.push("Se retiró de la asamblea: su coeficiente no cuenta.")
+  }
   if (rights.delegatedTo) {
     alerts.push(`Delegó su voto en ${rights.delegatedTo}.`)
   }
@@ -187,13 +191,19 @@ function preview(assemblyId: string, person: Person): DeskPreviewModel {
     fullName: person.fullName,
     registered: mine
       ? {
+          attendeeId: mine.id,
           registeredAt: mine.registeredAt,
           registeredName: mine.registeredName,
+          leftAt: mine.leftAt,
         }
       : null,
-    units,
-    coefficient: sum(free),
+    units: mine
+      ? mine.units.map((unit) => ({ ...unit, takenBy: null }))
+      : units,
+    coefficient: sum(mine ? mine.units : free),
     canRegister: !mine && free.length > 0,
+    canLeave: mine !== undefined && mine.leftAt === null,
+    canReturn: mine !== undefined && mine.leftAt !== null,
     alerts,
   }
 }
@@ -268,6 +278,7 @@ export async function register(ctx: MockContext): Promise<IdResult> {
     registeredBy: operator.id,
     registeredName: `${operator.firstName} ${operator.lastName}`.trim(),
     registeredAt: new Date().toISOString(),
+    leftAt: null,
     units,
     coefficient: sum(units),
   }
@@ -294,14 +305,9 @@ export async function list(ctx: MockContext): Promise<AttendeesModel> {
   if (!assembly) throw Errors.assemblyNotExists()
 
   const attendees = attendeesOf(assembly.id)
-  const units = attendees.flatMap((a) => a.units)
   return {
     assemblyId: assembly.id,
-    totals: {
-      attendees: attendees.length,
-      units: units.length,
-      coefficient: sum(units),
-    },
+    totals: deskTotals(attendees),
     attendees: attendees.map((attendee) => ({
       id: attendee.id,
       subject: attendee.subject,
@@ -311,11 +317,133 @@ export async function list(ctx: MockContext): Promise<AttendeesModel> {
       method: attendee.method,
       registeredName: attendee.registeredName,
       registeredAt: attendee.registeredAt,
+      leftAt: attendee.leftAt,
       units: attendee.units,
       coefficient: attendee.coefficient,
     })),
   }
 }
+
+// F3-05: those who left only count in `left`.
+function deskTotals(attendees: MockAttendee[]) {
+  const present = attendees.filter((a) => a.leftAt === null)
+  const units = present.flatMap((a) => a.units)
+  return {
+    attendees: present.length,
+    units: units.length,
+    coefficient: sum(units),
+    left: attendees.length - present.length,
+  }
+}
+
+const round4 = (value: number) => Math.round(value * 10_000) / 10_000
+const percentText = (value: number) =>
+  `${value.toLocaleString("es-CO", { maximumFractionDigits: 4 })} %`
+
+// Mirrors domain/assembly/quorum.ts (F3-04, D-031).
+export function quorumOf(assembly: MockAssembly): QuorumModel {
+  const total = sum(rollOf(assembly.id))
+  const attendees = attendeesOf(assembly.id)
+  const totals = deskTotals(attendees)
+  const condominium = db().condominiums.find(
+    (c) => c.id === assembly.condominiumId
+  )
+  const requiredPercent = condominium?.rules.quorumPercent ?? 50
+  const presentPercent =
+    total > 0 ? round4((totals.coefficient / total) * 100) : 0
+  const events = db().assemblyEvents.filter(
+    (e) => e.assemblyId === assembly.id
+  ).length
+  return {
+    assemblyId: assembly.id,
+    status: assembly.status,
+    totalCoefficient: total,
+    presentCoefficient: totals.coefficient,
+    presentPercent,
+    requiredPercent,
+    reached: presentPercent > requiredPercent,
+    attendees: totals.attendees,
+    units: totals.units,
+    left: totals.left,
+    version: [
+      assembly.status,
+      events,
+      totals.attendees,
+      totals.left,
+      totals.coefficient,
+    ].join(":"),
+  }
+}
+
+export const quorumSummary = (quorum: QuorumModel) =>
+  `${percentText(quorum.presentPercent)} presente; se requiere más del ` +
+  percentText(quorum.requiredPercent)
+
+// GET /assemblies/:id/quorum
+export async function quorum(ctx: MockContext): Promise<QuorumModel> {
+  const context = await requireContext(ctx)
+  const condominiumId = requireCondominiumId(context)
+  authorize(context, "/asambleas/acceso")
+  const assembly = db().assemblies.find(
+    (a) => a.id === ctx.params.id && a.condominiumId === condominiumId
+  )
+  if (!assembly) throw Errors.assemblyNotExists()
+  return quorumOf(assembly)
+}
+
+// F3-05: records an exit or a return with its move.
+export function saveMove(
+  attendee: MockAttendee,
+  kind: "LEFT" | "RETURNED",
+  by: { id: string; name: string; selfService: boolean }
+) {
+  const at = new Date().toISOString()
+  attendee.leftAt = kind === "LEFT" ? at : null
+  db().attendanceMoves.push({
+    id: crypto.randomUUID(),
+    attendeeId: attendee.id,
+    assemblyId: attendee.assemblyId,
+    kind,
+    byUserId: by.id,
+    byName: by.name,
+    selfService: by.selfService,
+    at,
+  })
+}
+
+async function move(
+  ctx: MockContext,
+  kind: "LEFT" | "RETURNED"
+): Promise<IdResult> {
+  const context = await requireContext(ctx)
+  const assembly = await openAssembly(ctx)
+  const attendee = db().attendees.find(
+    (a) => a.assemblyId === assembly.id && a.id === ctx.params.attendeeId
+  )
+  if (!attendee) throw Errors.deskAttendeeNotFound()
+  if (kind === "LEFT" && attendee.leftAt) throw Errors.deskNotPresent()
+  if (kind === "RETURNED" && !attendee.leftAt) throw Errors.deskNotLeft()
+  const operator = context.user
+  saveMove(attendee, kind, {
+    id: operator.id,
+    name: `${operator.firstName} ${operator.lastName}`.trim(),
+    selfService: false,
+  })
+  ctx.status = 200
+  return {
+    id: attendee.id,
+    message:
+      kind === "LEFT"
+        ? `Salida de ${attendee.fullName} registrada: su coeficiente ya ` +
+          "no cuenta para el quórum."
+        : `${attendee.fullName} volvió a la sala.`,
+  }
+}
+
+// POST /assemblies/:id/desk/attendees/:attendeeId/leave
+export const leave = (ctx: MockContext) => move(ctx, "LEFT")
+// POST /assemblies/:id/desk/attendees/:attendeeId/return
+export const comeBack = (ctx: MockContext) => move(ctx, "RETURNED")
 
 // GET /assemblies/:id/desk/search?q=
 export async function search(
