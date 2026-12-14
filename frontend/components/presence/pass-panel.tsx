@@ -14,7 +14,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useAppContext } from "@/contexts/app-context"
 import { useAsync } from "@/hooks/use-async"
-import type { VoteOption } from "@/models/agenda-model"
 import { formatAssemblyTime } from "@/lib/assembly-schedule"
 import { deviceKey, savePass } from "@/lib/device-key"
 import { cn } from "@/lib/utils"
@@ -22,6 +21,7 @@ import {
   PASS_STATE_LABELS,
   type PassModel,
   type PassState,
+  type VoteAnswer,
 } from "@/models/presence-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import {
@@ -136,13 +136,14 @@ export function PassPanel({ token }: Props) {
     await load()
   }
 
-  const handleVote = async (choice: VoteOption) => {
+  const handleVote = async ({ choice, option }: VoteAnswer) => {
     if (!pass.voting) return false
     const result = await run(
       createAssemblyRepo().castVote({
         ...input(),
         votingId: pass.voting.id,
         choice,
+        ...(option !== null && { option }),
       })
     )
     if (!result) return false

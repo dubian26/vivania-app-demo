@@ -80,7 +80,9 @@ describe("AgendaItemDialog", () => {
 
     await user.type(screen.getByLabelText("Pregunta"), "¿Aprueba?")
     expect(submit).toBeEnabled()
-    expect(screen.getByText(/Sí, No o Abstención/)).toBeVisible()
+    expect(
+      screen.getByRole("combobox", { name: "Respuestas" })
+    ).toHaveTextContent("Sí, No o Abstención")
   })
 
   it("edita un punto votado con la mayoría del reglamento", async () => {

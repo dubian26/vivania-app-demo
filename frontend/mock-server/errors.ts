@@ -469,10 +469,12 @@ export const Errors = {
       "Voting.AlreadyOpen"
     ),
   votingAlreadyHeld: () =>
+    new MockError("Este punto ya se votó.", "validation", "Voting.AlreadyHeld"),
+  votingInvalidChoice: () =>
     new MockError(
-      "Este punto ya se votó.",
+      "Esa respuesta no es una opción de esta votación.",
       "validation",
-      "Voting.AlreadyHeld"
+      "Voting.InvalidChoice"
     ),
   votingNotOpen: () =>
     new MockError(
@@ -501,8 +503,7 @@ export const Errors = {
     ),
   votingConfirmFirst: () =>
     new MockError(
-      "Confirma tu presencia escaneando el QR de la sala y luego " +
-        "vota.",
+      "Confirma tu presencia escaneando el QR de la sala y luego " + "vota.",
       "validation",
       "Voting.ConfirmFirst"
     ),

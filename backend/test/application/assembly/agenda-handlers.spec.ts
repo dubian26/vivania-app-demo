@@ -124,6 +124,7 @@ describe('CreateAgendaItemHandler', () => {
     expect(added.vote).toEqual({
       question: '¿Aprueba la reforma?',
       majority: 'QUALIFIED',
+      options: [],
     })
     expect(added.toResult().options).toEqual(['YES', 'NO', 'ABSTAIN'])
   })

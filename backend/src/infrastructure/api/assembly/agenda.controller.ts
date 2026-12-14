@@ -4,7 +4,7 @@ import {
   type OpenVotingInput,
 } from '@/application/assembly/voting.commands'
 
-type VotingBody = Pick<OpenVotingInput, 'question' | 'majority'>
+type VotingBody = Pick<OpenVotingInput, 'question' | 'majority' | 'options'>
 import { AddUsualAgendaItemsCommand } from '@/application/assembly/add-usual-agenda-items.command'
 import {
   CreateAgendaItemCommand,

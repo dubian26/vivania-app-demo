@@ -7,7 +7,8 @@
   [D-006](decisiones.md#d-006), [D-007](decisiones.md#d-007),
   [D-029](decisiones.md#d-029), [D-030](decisiones.md#d-030),
   [D-031](decisiones.md#d-031), [D-032](decisiones.md#d-032),
-  [D-033](decisiones.md#d-033)
+  [D-033](decisiones.md#d-033), [D-034](decisiones.md#d-034),
+  [D-035](decisiones.md#d-035)
 - Depende de: Fase 2
 - Volver al [plan](README.md)
 
@@ -192,6 +193,13 @@ decisión cuando se construya su tanda:
   (permiso `/asambleas/conducir`). `GET /assemblies/:id/votings`
   (`/asambleas/acceso`) devuelve los totales solo de las cerradas; de la
   abierta, cuántos votaron.
+- Opción múltiple (D-034): `vote.options` en el orden del día y
+  `options` al abrir una pregunta nueva (2 a 10). El voto llega como
+  `{ choice: 'OPTION', option }` o `ABSTAIN`; el resultado trae
+  `options` (peso por opción) y `winner`. Migración
+  `20261214181853_voting_options`.
+- Sin quórum al cerrar (D-035): `result.noQuorum`, nada se aprueba.
+  Migración `20261214181929_voting_no_quorum`.
 - Un punto puede tener varias votaciones: su pregunta preparada (una sola
   vez) y preguntas nuevas que escribe quien conduce, cada una con su
   mayoría (`{ question, majority }` en el cuerpo de `.../voting`).

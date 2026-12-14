@@ -82,4 +82,12 @@ export class VotingError {
       'Voting.ConfirmFirst',
     )
   }
+
+  static InvalidChoice() {
+    return new CustomError(
+      'Esa respuesta no es una opción de esta votación.',
+      'validation',
+      'Voting.InvalidChoice',
+    )
+  }
 }

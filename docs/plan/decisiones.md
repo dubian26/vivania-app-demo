@@ -628,3 +628,42 @@ Requisitos: F3-06, F3-07, F3-13, F3-14.
   (`AssemblyLiveService`), y ese canal es el que se cambiaría.
 
 Requisitos: F3-08, F3-09, F3-10.
+
+## D-034
+
+**Preguntas de opción múltiple con una respuesta** · 2026-12-14 · Vigente
+
+- Pedido de Dubian: además de Sí/No/Abstención, una pregunta puede
+  tener entre 2 y 10 opciones que escribe quien la prepara (en el orden
+  del día) o el moderador (pregunta nueva). No se repiten (sin
+  distinguir mayúsculas) y cada una admite hasta 120 caracteres.
+- Cada asistente marca una sola opción, o se abstiene; la abstención
+  siempre está. El voto pesa igual que en Sí/No (coeficiente o unidad,
+  por todas sus unidades) y no se cambia.
+- Resultado (decidido por Dubian): gana la opción con más peso solo si
+  alcanza la mayoría de la pregunta, la misma regla que el «Sí»
+  (simple: más de la mitad de lo presente; calificada: al menos el % del
+  reglamento sobre el padrón). Si ninguna la alcanza o hay empate
+  arriba, queda «sin decisión» y el moderador puede abrir una segunda
+  vuelta con una pregunta nueva (por ejemplo, las dos más votadas).
+- Se guarda el peso de cada opción (`optionWeights`) y la ganadora
+  (`winner`); el voto nominal guarda `choice = OPTION` y el índice
+  (`option`). Una respuesta que no corresponde a la pregunta responde
+  `Voting.InvalidChoice`.
+
+Requisitos: F3-09.
+
+## D-035
+
+**Votación cerrada sin quórum: sin efecto** · 2026-12-14 · Vigente
+
+- Decidido por Dubian. Al cerrar una votación, primero se cierra su
+  verificación (quien no confirmó queda ausente) y luego se mide el
+  quórum (D-031). Si ya no lo hay, el resultado se guarda marcado «sin
+  quórum» (`noQuorum`), nada se aprueba ni gana ninguna opción, y la
+  pantalla lo muestra con esa etiqueta.
+- Los totales se conservan para el acta. Para decidir de nuevo, el
+  moderador recupera el quórum (regresos en mesa) y abre una pregunta
+  nueva.
+
+Requisitos: F3-09, F3-10.

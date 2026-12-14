@@ -8,7 +8,7 @@ export interface CreateAgendaItemDTO {
   assemblyId: string
   title: string
   description?: string | null
-  vote?: { question: string; majority: MajorityType } | null
+  vote?: { question: string; majority: MajorityType; options?: string[] } | null
 }
 
 export class CreateAgendaItemCommand extends Command<IdResult> {

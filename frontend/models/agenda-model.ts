@@ -8,7 +8,7 @@ export const MAJORITY_LABELS: Record<MajorityType, string> = {
   QUALIFIED: "Mayoría calificada",
 }
 
-// Fixed in the MVP; every vote offers these three answers.
+// Answers of a Sí/No question; a multiple-choice one (D-034) has its own.
 export type VoteOption = "YES" | "NO" | "ABSTAIN"
 
 export const VOTE_OPTION_LABELS: Record<VoteOption, string> = {
@@ -17,9 +17,15 @@ export const VOTE_OPTION_LABELS: Record<VoteOption, string> = {
   ABSTAIN: "Abstención",
 }
 
+// D-034: multiple choice, single answer, 2 to 10 answers.
+export const MIN_VOTE_ANSWERS = 2
+export const MAX_VOTE_ANSWERS = 10
+
 export interface AgendaVote {
   question: string
   majority: MajorityType
+  // Answers of a multiple-choice question; empty = Sí/No/Abstención.
+  options?: string[]
 }
 
 // F3-08: progress of an item on the day of the assembly (D-029).
@@ -37,7 +43,8 @@ export interface AgendaItemModel {
   title: string
   description: string | null
   vote: AgendaVote | null
-  options: VoteOption[]
+  // Codes a ballot may carry ("OPTION" for multiple choice).
+  options: string[]
   status: AgendaItemStatus
   startedAt: string | null
   finishedAt: string | null

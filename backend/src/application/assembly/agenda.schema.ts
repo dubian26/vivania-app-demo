@@ -1,11 +1,39 @@
 import { uuidCheck } from '@/base/util/zod-custom-schemas'
-import { MAJORITY_TYPES } from '@/domain/assembly/agenda-item'
+import {
+  MAJORITY_TYPES,
+  MAX_VOTE_ANSWERS,
+  MIN_VOTE_ANSWERS,
+} from '@/domain/assembly/agenda-item'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import type { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { z } from 'zod'
 
 /** Long enough for any real assembly; keeps the screen usable. */
 export const MAX_AGENDA_ITEMS = 50
+
+/**
+ * D-034: answers of a multiple-choice question, 2 to 10, distinct. An
+ * empty list (or none) means Sí/No/Abstención.
+ */
+export const voteAnswersSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1, 'Escribe cada opción')
+      .max(120, 'Cada opción admite máximo 120 caracteres'),
+  )
+  .max(MAX_VOTE_ANSWERS, `Máximo ${MAX_VOTE_ANSWERS} opciones`)
+  .refine((list) => list.length === 0 || list.length >= MIN_VOTE_ANSWERS, {
+    message: `Escribe al menos ${MIN_VOTE_ANSWERS} opciones`,
+  })
+  .refine(
+    (list) =>
+      new Set(list.map((option) => option.toLocaleLowerCase('es')))
+        .size === list.length,
+    { message: 'Las opciones no se pueden repetir' },
+  )
+  .default([])
 
 export const agendaItemFields = {
   assemblyId: uuidCheck(),
@@ -29,6 +57,7 @@ export const agendaItemFields = {
       majority: z.enum(MAJORITY_TYPES, {
         message: 'La mayoría requerida no es válida',
       }),
+      options: voteAnswersSchema,
     })
     .nullable()
     .default(null),

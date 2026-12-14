@@ -51,6 +51,7 @@ const HELD: VotingModel = {
   planned: true,
   question: "¿Aprueba el presupuesto?",
   majority: "SIMPLE",
+  options: [],
   basis: "COEFFICIENT",
   openedByName: "Natalia",
   openedAt: "2099-01-01T00:00:00Z",
@@ -65,6 +66,9 @@ const HELD: VotingModel = {
     requiredPercent: 50,
     voters: 3,
     approved: true,
+    options: [],
+    winner: null,
+    noQuorum: false,
   },
 }
 
@@ -92,18 +96,18 @@ describe("VotingPanel", () => {
   it("ofrece la pregunta preparada y una nueva", () => {
     renderPanel([])
     expect(screen.getByText("¿Aprueba el presupuesto?")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Abrir votación" }))
-      .toBeEnabled()
-    expect(screen.getByRole("button", { name: /nueva pregunta/i }))
-      .toBeEnabled()
+    expect(screen.getByRole("button", { name: "Abrir votación" })).toBeEnabled()
+    expect(
+      screen.getByRole("button", { name: /nueva pregunta/i })
+    ).toBeEnabled()
   })
 
   it("tras votar la preparada solo deja escribir otra", () => {
     renderPanel([HELD])
-    expect(screen.queryByRole("button", { name: "Abrir votación" }))
-      .toBeNull()
-    expect(screen.getByText(/la pregunta preparada ya se votó/i))
-      .toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Abrir votación" })).toBeNull()
+    expect(
+      screen.getByText(/la pregunta preparada ya se votó/i)
+    ).toBeInTheDocument()
   })
 
   it("abre una pregunta nueva con su mayoría", async () => {
@@ -127,5 +131,45 @@ describe("VotingPanel", () => {
     )
     expect(showMessage).toHaveBeenCalledWith("Abierta")
     expect(mocks.refresh).toHaveBeenCalled()
+  })
+
+  it("abre una pregunta de opción múltiple (D-034)", async () => {
+    const user = userEvent.setup()
+    mocks.openVoting.mockResolvedValue({ message: "Abierta" })
+    renderPanel([HELD])
+    await user.click(screen.getByRole("button", { name: /nueva pregunta/i }))
+    await user.type(
+      screen.getByRole("textbox", { name: "Pregunta" }),
+      "¿Qué empresa hace la obra?"
+    )
+    await user.click(screen.getByRole("combobox", { name: "Respuestas" }))
+    await user.click(
+      await screen.findByRole("option", { name: /opción múltiple/i })
+    )
+    const submit = screen.getByRole("button", { name: "Abrir votación" })
+    expect(submit).toBeDisabled()
+    await user.type(screen.getByLabelText("Opción 1"), "Obras SAS")
+    await user.type(screen.getByLabelText("Opción 2"), "obras sas")
+    expect(screen.getByRole("alert")).toHaveTextContent(/no se pueden repetir/)
+    await user.clear(screen.getByLabelText("Opción 2"))
+    await user.type(screen.getByLabelText("Opción 2"), "Construye Ltda")
+    await user.click(submit)
+    await waitFor(() =>
+      expect(mocks.openVoting).toHaveBeenCalledWith("a1", "i1", {
+        question: "¿Qué empresa hace la obra?",
+        majority: "SIMPLE",
+        options: ["Obras SAS", "Construye Ltda"],
+      })
+    )
+  })
+
+  it("marca la votación cerrada sin quórum (D-035)", () => {
+    renderPanel([
+      {
+        ...HELD,
+        result: { ...HELD.result!, approved: false, noQuorum: true },
+      },
+    ])
+    expect(screen.getByText("Sin quórum")).toBeInTheDocument()
   })
 })

@@ -2,6 +2,7 @@ import type { Attendee } from '@/domain/assembly/desk'
 import {
   cannotVote,
   tally,
+  validChoice,
   weightOf,
   type Ballot,
 } from '@/domain/assembly/voting'
@@ -18,11 +19,16 @@ const attendee = (id: string, coefficients: number[], extra = {}) =>
     ...extra,
   }) as unknown as Attendee
 
-const ballot = (a: Attendee, choice: Ballot['choice']): Ballot => ({
+const ballot = (
+  a: Attendee,
+  choice: Ballot['choice'],
+  option: number | null = null,
+): Ballot => ({
   id: `b-${a.id}`,
   votingId: 'v-1',
   attendeeId: a.id,
   choice,
+  option,
   coefficient: weightOf('COEFFICIENT', a.units),
   units: a.units.length,
   at: OPENED,
@@ -41,6 +47,7 @@ describe('voting tally (F3-09, D-033)', () => {
       attendees: [ana, luis, eva],
       rollWeight: 100,
       qualifiedPercent: 70,
+      quorumReached: true,
     })
     expect(result).toMatchObject({
       yes: 30,
@@ -62,6 +69,7 @@ describe('voting tally (F3-09, D-033)', () => {
       attendees: [ana, gone, { ...eva, absentSince: OPENED }],
       rollWeight: 100,
       qualifiedPercent: 70,
+      quorumReached: true,
     })
     expect(result).toMatchObject({ base: 45, approved: true })
   })
@@ -74,6 +82,7 @@ describe('voting tally (F3-09, D-033)', () => {
       attendees: [big, ana],
       rollWeight: 100,
       qualifiedPercent: 70,
+      quorumReached: true,
     }
     expect(tally({ ...input, ballots: [ballot(big, 'YES')] })).toMatchObject(
       { base: 100, required: 70, approved: true },
@@ -91,8 +100,94 @@ describe('voting tally (F3-09, D-033)', () => {
       attendees: [ana, luis, eva],
       rollWeight: 10,
       qualifiedPercent: 70,
+      quorumReached: true,
     })
     expect(result).toMatchObject({ yes: 2, no: 1, base: 4, approved: false })
+  })
+})
+
+describe('multiple choice (D-034) and no quorum (D-035)', () => {
+  const ana = attendee('ana', [30])
+  const luis = attendee('luis', [15])
+  const eva = attendee('eva', [10])
+  const input = {
+    majority: 'SIMPLE' as const,
+    basis: 'COEFFICIENT' as const,
+    options: ['Cotización A', 'Cotización B', 'Cotización C'],
+    attendees: [ana, luis, eva],
+    rollWeight: 100,
+    qualifiedPercent: 70,
+    quorumReached: true,
+  }
+
+  it('the answer with most weight wins if it reaches the majority', () => {
+    const result = tally({
+      ...input,
+      ballots: [
+        ballot(ana, 'OPTION', 1),
+        ballot(luis, 'OPTION', 0),
+        ballot(eva, 'ABSTAIN'),
+      ],
+    })
+    expect(result).toMatchObject({
+      options: [15, 30, 0],
+      abstain: 10,
+      base: 55,
+      required: 27.5,
+      winner: 1,
+      approved: true,
+      noQuorum: false,
+    })
+  })
+
+  it('no decision when the leader stays below the majority', () => {
+    const result = tally({
+      ...input,
+      ballots: [
+        ballot(luis, 'OPTION', 0),
+        ballot(eva, 'OPTION', 2),
+        ballot(ana, 'ABSTAIN'),
+      ],
+    })
+    expect(result).toMatchObject({ winner: null, approved: false })
+  })
+
+  it('a tie at the top is no decision', () => {
+    const twin = attendee('twin', [30])
+    const result = tally({
+      ...input,
+      attendees: [ana, twin],
+      ballots: [ballot(ana, 'OPTION', 0), ballot(twin, 'OPTION', 1)],
+    })
+    expect(result).toMatchObject({ options: [30, 30, 0], winner: null })
+  })
+
+  it('without quorum when it closes nothing is approved', () => {
+    const result = tally({
+      majority: 'SIMPLE',
+      basis: 'COEFFICIENT',
+      ballots: [ballot(ana, 'YES')],
+      attendees: [ana],
+      rollWeight: 100,
+      qualifiedPercent: 70,
+      quorumReached: false,
+    })
+    expect(result).toMatchObject({
+      yes: 30,
+      approved: false,
+      noQuorum: true,
+    })
+  })
+
+  it('checks the answer against the question', () => {
+    const yesNo = { options: [] }
+    const multiple = { options: ['A', 'B'] }
+    expect(validChoice(yesNo, 'YES', null)).toBe(true)
+    expect(validChoice(yesNo, 'OPTION', 0)).toBe(false)
+    expect(validChoice(multiple, 'YES', null)).toBe(false)
+    expect(validChoice(multiple, 'OPTION', 1)).toBe(true)
+    expect(validChoice(multiple, 'OPTION', 2)).toBe(false)
+    expect(validChoice(multiple, 'ABSTAIN', null)).toBe(true)
   })
 })
 

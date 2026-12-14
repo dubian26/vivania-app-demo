@@ -1,7 +1,11 @@
 // F3-06/F3-07/F3-13/F3-14 (D-032): the pass on a phone and the presence
 // checks of an assembly.
 
-import type { MajorityType, VoteOption } from "./agenda-model"
+import {
+  VOTE_OPTION_LABELS,
+  type MajorityType,
+  type VoteOption,
+} from "./agenda-model"
 import type { AssemblyStatus, AssemblyType } from "./assembly-model"
 import type { VotingBasis } from "./condominium-model"
 
@@ -53,22 +57,45 @@ export const CANNOT_VOTE_TEXT: Record<CannotVote, string> = {
   OTHER_DEVICE: "Tu pase está activo en otro celular: vota desde ese.",
 }
 
+// What a ballot holds: Sí/No/Abstención, or an answer of a
+// multiple-choice question (D-034), by its index in `options`.
+export type BallotChoice = VoteOption | "OPTION"
+
 export interface PassVotingModel {
   id: string
   itemPosition: number
   itemTitle: string
   question: string
   majority: MajorityType
-  choice: VoteOption | null
+  // D-034: answers of a multiple-choice question; [] = Sí/No.
+  options: string[]
+  choice: BallotChoice | null
+  option: number | null
   cannotVote: CannotVote | null
 }
+
+// One answer of a ballot, as sent and shown.
+export interface VoteAnswer {
+  choice: BallotChoice
+  option: number | null
+}
+
+// Text of an answer: Sí/No/Abstención or the answer written (D-034).
+export const answerLabel = (
+  options: string[],
+  { choice, option }: VoteAnswer
+) =>
+  choice === "OPTION"
+    ? (options[option ?? -1] ?? "")
+    : VOTE_OPTION_LABELS[choice]
 
 export interface PassInputModel {
   token: string
   deviceKey: string
   code?: string
   votingId?: string
-  choice?: VoteOption
+  choice?: BallotChoice
+  option?: number
 }
 
 // F3-09 (D-033): tally stored when a voting closes. Weights are
@@ -77,6 +104,11 @@ export interface VotingResultModel {
   yes: number
   no: number
   abstain: number
+  // D-034: weight of each answer, and the one that reached the majority.
+  options: number[]
+  winner: number | null
+  // D-035: closed without quorum, so it has no effect.
+  noQuorum: boolean
   base: number
   required: number
   requiredPercent: number
@@ -88,6 +120,8 @@ export interface VotingResultModel {
 export interface VotingQuestionModel {
   question: string
   majority: MajorityType
+  // D-034: 2 to 10 answers for multiple choice; empty = Sí/No.
+  options?: string[]
 }
 
 // What screens see of a voting: totals only, never who voted what.
@@ -100,6 +134,7 @@ export interface VotingModel {
   planned: boolean
   question: string
   majority: MajorityType
+  options: string[]
   basis: VotingBasis
   openedByName: string
   openedAt: string

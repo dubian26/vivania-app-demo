@@ -19,6 +19,8 @@ interface ItemRef {
 export interface OpenVotingInput extends ItemRef {
   question?: string
   majority?: MajorityType
+  /** D-034: answers of a multiple-choice question; none = Sí/No. */
+  options?: string[]
 }
 
 export class OpenVotingCommand extends Command<IdResult> {
@@ -49,6 +51,8 @@ export interface VotingView {
   planned: boolean
   question: string
   majority: MajorityType
+  /** D-034: answers of a multiple-choice question; [] = Sí/No. */
+  options: string[]
   basis: VotingBasis
   openedByName: string
   openedAt: Date

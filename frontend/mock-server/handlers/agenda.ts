@@ -12,13 +12,13 @@ import type { MockContext } from "../http"
 import { USUAL_AGENDA_ITEMS, type UsualItem } from "../agenda-usual"
 import type { MockAgendaItem, MockAssembly } from "../seed"
 import { db, findCondominiumById } from "../store"
+import { ballotCodes, parseAnswers } from "../vote-answers"
 
 // Mirrors backend application/assembly/*agenda* (F2-03, F2-04, F2-05):
 // the assembly is looked up in the active condominium first, and the
 // agenda changes until the first item of the assembly finishes.
 
 const MAX_AGENDA_ITEMS = 50
-const VOTE_OPTIONS = ["YES", "NO", "ABSTAIN"] as const
 
 async function loadAssembly(ctx: MockContext, path: string) {
   const context = await requireContext(ctx)
@@ -56,7 +56,7 @@ const toModel = (item: MockAgendaItem): AgendaItemModel => ({
   title: item.title,
   description: item.description,
   vote: item.vote,
-  options: item.vote ? [...VOTE_OPTIONS] : [],
+  options: ballotCodes(item.vote),
   status: item.status,
   startedAt: item.startedAt,
   finishedAt: item.finishedAt,
@@ -100,7 +100,9 @@ function parseItem(raw: Record<string, unknown>): UsualItem {
     if (!MAJORITY_TYPES.includes(majority)) {
       messages.push("La mayoría requerida no es válida")
     }
-    vote = { question, majority }
+    const answers = parseAnswers(rawVote.options)
+    messages.push(...answers.messages)
+    vote = { question, majority, options: answers.options }
   }
 
   if (messages.length > 0) {

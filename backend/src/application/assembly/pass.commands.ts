@@ -1,8 +1,8 @@
 import { Command, Query } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
 import type { AssemblyStatus, AssemblyType } from '@/domain/assembly/assembly'
-import type { MajorityType, VoteOption } from '@/domain/assembly/agenda-item'
-import type { CannotVote } from '@/domain/assembly/voting'
+import type { MajorityType } from '@/domain/assembly/agenda-item'
+import type { BallotChoice, CannotVote } from '@/domain/assembly/voting'
 import { LoggingBehavior } from '@/shared/util/logging-behavior'
 import {
   CastVoteHandler,
@@ -19,7 +19,9 @@ export interface PassInput {
   code?: string
   /** F3-09: the voting and the option chosen. */
   votingId?: string
-  choice?: VoteOption
+  choice?: BallotChoice
+  /** D-034: index of the answer when choice is OPTION. */
+  option?: number
 }
 
 export type PassState = 'NOT_REGISTERED' | 'PRESENT' | 'ABSENT' | 'LEFT'
@@ -50,7 +52,10 @@ export interface PassResult {
     itemTitle: string
     question: string
     majority: MajorityType
-    choice: VoteOption | null
+    /** D-034: answers of a multiple-choice question; [] = Sí/No. */
+    options: string[]
+    choice: BallotChoice | null
+    option: number | null
     cannotVote: CannotVote | null
   } | null
 }
