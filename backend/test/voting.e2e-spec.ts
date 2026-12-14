@@ -17,6 +17,7 @@ const ROLE_DESK_OPERATOR = 'a0000000-0000-4000-8000-000000000006'
 
 interface VotingView {
   itemId: string
+  planned: boolean
   voters: number
   closedAt: string | null
   result: {
@@ -160,7 +161,13 @@ describe('Votación (e2e)', () => {
     const status = async (label: string) =>
       (await pass('pass', phone(label)).expect(200)).body as {
         verification: { id: string } | null
-        voting: { id: string; choice: string | null; cannotVote: string }
+        voting: {
+          id: string
+          choice: string | null
+          cannotVote: string
+          question: string
+          majority: string
+        }
       }
     const ana = await status('ana')
     expect(ana.verification).not.toBeNull()
@@ -264,11 +271,35 @@ describe('Votación (e2e)', () => {
       approved: false,
     })
 
+    // The planned question is voted once; the moderator may write more.
+    expectError(
+      await send('post', admin, `${agenda}/${reform}/voting`),
+      'Voting.AlreadyHeld',
+    )
+    await send('post', admin, `${agenda}/${reform}/voting`)
+      .send({ question: '¿Se aplaza la reforma a la próxima asamblea?' })
+      .expect(201)
+    const live = (await status('ana')).voting
+    expect(live).toMatchObject({
+      question: '¿Se aplaza la reforma a la próxima asamblea?',
+      majority: 'SIMPLE',
+    })
+    await confirm('ana')
+    await pass('vote', { ...phone('ana'), votingId: live.id, choice: 'YES' })
+      .expect(200)
+    await send('post', admin, `${agenda}/${reform}/voting/close`)
+      .expect(200)
+    const all = await votings()
+    expect(all.map((v) => v.planned)).toEqual([true, true, false])
+    expect(all[2].result).toMatchObject({ yes: 25, base: 25, approved: true })
+
     const events = (await send('get', admin, `${base}/events`).expect(200))
       .body as { type: string }[]
     expect(
       events.filter((e) => e.type.startsWith('VOTING_')).map((e) => e.type),
     ).toEqual([
+      'VOTING_OPENED',
+      'VOTING_CLOSED',
       'VOTING_OPENED',
       'VOTING_CLOSED',
       'VOTING_OPENED',

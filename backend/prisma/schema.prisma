@@ -431,13 +431,17 @@ model AssemblyVerificationConfirmations {
   @@unique([verificationId, attendeeId])
 }
 
-// F3-09/F3-10 (D-033): the vote of an agenda item, one per item. The
-// question, majority and basis are copied when it opens; the tally is
-// stored when it closes. Weights are coefficient or units (votingBasis).
+// F3-09/F3-10 (D-033): a vote within an agenda item. An item may have
+// several: its planned question (once) and others the moderator writes
+// during the session. The question, majority and basis are copied when
+// it opens; the tally is stored when it closes. Weights are coefficient
+// or units (votingBasis).
 model AssemblyVotings {
   id              String      @id @default(uuid())
   assemblyId      String      @map("assembly_id")
-  itemId          String      @unique @map("item_id")
+  itemId          String      @map("item_id")
+  // True for the question prepared in the agenda; false if written live.
+  planned         Boolean     @default(true)
   // Presence check launched with it (D-005).
   verificationId  String?     @map("verification_id")
   question        String      @db.VarChar(300)
@@ -462,6 +466,7 @@ model AssemblyVotings {
   ballots  AssemblyBallots[]
 
   @@index([assemblyId])
+  @@index([itemId])
 }
 
 // One ballot per person and voting, with the weight it carried. Never

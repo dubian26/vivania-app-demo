@@ -587,8 +587,14 @@ Requisitos: F3-06, F3-07, F3-13, F3-14.
 
 **Votación desde el celular y mayorías** · 2026-12-14 · Vigente
 
-- Cada punto con pregunta se vota una sola vez. Quien conduce pulsa
-  «Abrir votación» en el punto en curso. Si no hay quórum, la votación
+- Un punto puede tener varias votaciones, una tras otra. Su pregunta
+  preparada se vota una sola vez (`Voting.AlreadyHeld`); además, quien
+  conduce puede escribir preguntas nuevas según lo que surja en la
+  discusión, cada una con su mayoría (simple o calificada). Quedan en la
+  bitácora con quién y cuándo, y marcadas como nuevas (`planned`). En una
+  asamblea extraordinaria se advierte que solo se decide lo convocado
+  (art. 39). Decidido por Dubian el 2026-12-14.
+- Quien conduce pulsa «Abrir votación» en el punto en curso. Si no hay quórum, la votación
   no abre (F3-10, `Voting.NoQuorum`). Solo puede haber una votación
   abierta a la vez.
 - Al abrirla se lanza una verificación de presencia (D-005), o se usa la

@@ -60,6 +60,7 @@ describe("resultText", () => {
       itemId: "i1",
       itemPosition: 3,
       itemTitle: "Presupuesto",
+      planned: true,
       question: "¿Aprueba?",
       majority: "SIMPLE",
       basis: "COEFFICIENT",

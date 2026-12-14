@@ -85,6 +85,7 @@ export default async function ConducirAsambleaPage({ params }: Props) {
       {showQuorum && <LiveQuorum initial={quorum} />}
       <VotingPanel
         assemblyId={assembly.id}
+        assemblyType={assembly.type}
         status={assembly.status}
         agenda={agenda}
         votings={votings}

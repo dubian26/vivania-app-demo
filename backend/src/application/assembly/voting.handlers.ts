@@ -14,6 +14,8 @@ import { DEFAULT_RULES } from '@/domain/condominium/condominium'
 import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
 import { randomUUID } from 'node:crypto'
 import { agendaItemRefSchema } from './agenda.schema'
+import { MAJORITY_TYPES } from '@/domain/assembly/agenda-item'
+import { z } from 'zod'
 import { newAssemblyEvent } from './assembly-conduct'
 import { AssemblyLiveService } from './assembly-live.service'
 import { QuorumService } from './quorum.service'
@@ -27,8 +29,21 @@ import type {
 } from './voting.commands'
 import { VotingService } from './voting.service'
 
+const openVotingSchema = agendaItemRefSchema.extend({
+  question: z
+    .string()
+    .trim()
+    .min(5, 'Escribe la pregunta (mínimo 5 caracteres)')
+    .max(300, 'La pregunta admite máximo 300 caracteres')
+    .optional(),
+  majority: z
+    .enum(MAJORITY_TYPES, { message: 'La mayoría no es válida' })
+    .optional(),
+})
+
 /**
- * F3-09/F3-10 (D-033): opens the vote of the item being treated. Needs
+ * F3-09/F3-10 (D-033): opens a vote in the item being treated: its
+ * planned question (once) or one the moderator writes now. Needs
  * quorum; launches a presence check with it (D-005), or reuses the one
  * already open.
  */
@@ -49,9 +64,11 @@ export class OpenVotingHandler
   ) { }
 
   async handle(request: OpenVotingCommand): Promise<IdResult> {
-    const input = this.validator.parse(agendaItemRefSchema, {
+    const input = this.validator.parse(openVotingSchema, {
       assemblyId: request.input.assemblyId,
       id: request.input.itemId,
+      question: request.input.question,
+      majority: request.input.majority,
     })
     const assembly = await this.access.load(
       input.assemblyId,
@@ -60,10 +77,18 @@ export class OpenVotingHandler
     if (assembly.status !== 'IN_PROGRESS') throw AssemblyError.NotInProgress()
     const item = await this.agendaRepository.findById(assembly.id, input.id)
     if (!item) throw AssemblyError.AgendaItemNotExists()
-    if (!item.vote) throw VotingError.NoVote()
     if (item.status !== 'IN_PROGRESS') throw VotingError.ItemNotInProgress()
+    // The planned question, once; or one the moderator writes now.
+    const live = input.question
+      ? { question: input.question, majority: input.majority ?? 'SIMPLE' }
+      : null
+    const vote = live ?? item.vote
+    if (!vote) throw VotingError.NoVote()
     const list = await this.votingRepository.listByAssembly(assembly.id)
-    if (list.some((voting) => voting.itemId === item.id)) {
+    if (
+      !live &&
+      list.some((voting) => voting.itemId === item.id && voting.planned)
+    ) {
       throw VotingError.AlreadyHeld()
     }
     if (list.some((voting) => voting.closedAt === null)) {
@@ -85,9 +110,10 @@ export class OpenVotingHandler
       id: randomUUID(),
       assemblyId: assembly.id,
       itemId: item.id,
+      planned: !live,
       verificationId: check.id,
-      question: item.vote.question,
-      majority: item.vote.majority,
+      question: vote.question,
+      majority: vote.majority,
       basis: rules.votingBasis,
       openedBy: user.id,
       openedByName: `${user.firstName} ${user.lastName}`.trim(),
@@ -187,6 +213,7 @@ export class ListVotingsHandler
           itemId: voting.itemId,
           itemPosition: item?.position ?? 0,
           itemTitle: item?.title ?? '',
+          planned: voting.planned,
           question: voting.question,
           majority: voting.majority,
           basis: voting.basis,

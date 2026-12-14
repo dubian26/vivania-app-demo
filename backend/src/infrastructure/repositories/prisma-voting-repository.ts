@@ -15,6 +15,7 @@ const toDomain = (record: Record): Voting => ({
   id: record.id,
   assemblyId: record.assemblyId,
   itemId: record.itemId,
+  planned: record.planned,
   verificationId: record.verificationId,
   question: record.question,
   majority: record.majority,
@@ -56,25 +57,21 @@ export class PrismaVotingRepository implements VotingRepository {
   }
 
   async insert(voting: Voting): Promise<void> {
-    try {
-      await this.dbContext.client().assemblyVotings.create({
-        data: {
-          id: voting.id,
-          assemblyId: voting.assemblyId,
-          itemId: voting.itemId,
-          verificationId: voting.verificationId,
-          question: voting.question,
-          majority: voting.majority,
-          basis: voting.basis,
-          openedBy: voting.openedBy,
-          openedByName: voting.openedByName,
-          openedAt: voting.openedAt,
-        },
-      })
-    } catch (error) {
-      if (isUnique(error)) throw VotingError.AlreadyHeld()
-      throw error
-    }
+    await this.dbContext.client().assemblyVotings.create({
+      data: {
+        id: voting.id,
+        assemblyId: voting.assemblyId,
+        itemId: voting.itemId,
+        planned: voting.planned,
+        verificationId: voting.verificationId,
+        question: voting.question,
+        majority: voting.majority,
+        basis: voting.basis,
+        openedBy: voting.openedBy,
+        openedByName: voting.openedByName,
+        openedAt: voting.openedAt,
+      },
+    })
   }
 
   async close(id: string, at: Date, byName: string): Promise<boolean> {

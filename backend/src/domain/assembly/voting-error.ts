@@ -3,7 +3,7 @@ import { CustomError } from '@/base/errors/custom-error'
 export class VotingError {
   static NoVote() {
     return new CustomError(
-      'Este punto no se vota: no tiene pregunta.',
+      'Este punto no tiene pregunta preparada: escribe la pregunta.',
       'validation',
       'Voting.NoVote',
     )
@@ -35,7 +35,8 @@ export class VotingError {
 
   static AlreadyHeld() {
     return new CustomError(
-      'Este punto ya se votó.',
+      'La pregunta preparada de este punto ya se votó. Para otra ' +
+        'decisión, escribe una pregunta nueva.',
       'validation',
       'Voting.AlreadyHeld',
     )

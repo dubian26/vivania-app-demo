@@ -17,6 +17,7 @@ CREATE TABLE "AssemblyVotings" (
     "id" TEXT NOT NULL,
     "assembly_id" TEXT NOT NULL,
     "item_id" TEXT NOT NULL,
+    "planned" BOOLEAN NOT NULL DEFAULT true,
     "verification_id" TEXT,
     "question" VARCHAR(300) NOT NULL,
     "majority" "MajorityType" NOT NULL,
@@ -52,7 +53,7 @@ CREATE TABLE "AssemblyBallots" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "AssemblyVotings_item_id_key" ON "AssemblyVotings"("item_id");
+CREATE INDEX "AssemblyVotings_item_id_idx" ON "AssemblyVotings"("item_id");
 
 -- CreateIndex
 CREATE INDEX "AssemblyVotings_assembly_id_idx" ON "AssemblyVotings"("assembly_id");

@@ -1,7 +1,10 @@
 import {
   CloseVotingCommand,
   OpenVotingCommand,
+  type OpenVotingInput,
 } from '@/application/assembly/voting.commands'
+
+type VotingBody = Pick<OpenVotingInput, 'question' | 'majority'>
 import { AddUsualAgendaItemsCommand } from '@/application/assembly/add-usual-agenda-items.command'
 import {
   CreateAgendaItemCommand,
@@ -95,8 +98,11 @@ export class AgendaController {
   openVoting(
     @Param('assemblyId') assemblyId: string,
     @Param('id') itemId: string,
+    @Body() req: VotingBody = {},
   ): Promise<IdResult> {
-    return this.mediator.send(new OpenVotingCommand({ assemblyId, itemId }))
+    return this.mediator.send(
+      new OpenVotingCommand({ ...req, assemblyId, itemId }),
+    )
   }
 
   @Post(':id/voting/close')

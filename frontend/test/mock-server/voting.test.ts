@@ -166,13 +166,38 @@ describe("Votación en el modo demo", () => {
     expect(closed.status).toBe(200)
 
     // Only Natalia confirmed: the rest is absent and the base is hers.
-    const [result] = (await call(diego, "GET", `/assemblies/${id}/votings`))
-      .body
-    expect(result).toMatchObject({ itemId: budget, voters: 1 })
+    // The planned question is voted once; the moderator may write more.
+    const twice = await call(natalia, "POST", `${agenda}/${budget}/voting`)
+    expect(twice.body.code).toBe("Voting.AlreadyHeld")
+    const short = await call(natalia, "POST", `${agenda}/${budget}/voting`, {
+      question: "¿Sí?",
+    })
+    expect(short.status).toBe(422)
+    // Those absent come back through the desk, so there is quorum again.
+    const desk = `/assemblies/${id}/desk`
+    const listed = (await call(diego, "GET", `${desk}/attendees`)).body
+    for (const a of listed.attendees as { id: string; state: string }[]) {
+      if (a.state !== "ABSENT") continue
+      await call(diego, "POST", `${desk}/attendees/${a.id}/return`)
+    }
+    const live = await call(natalia, "POST", `${agenda}/${budget}/voting`, {
+      question: "¿Se fija una cuota extraordinaria?",
+      majority: "QUALIFIED",
+    })
+    expect(live.status).toBe(201)
+    await call(natalia, "POST", `${agenda}/${budget}/voting/close`)
+
+    const [result, extra] = (
+      await call(diego, "GET", `/assemblies/${id}/votings`)
+    ).body
+    expect(extra).toMatchObject({
+      planned: false,
+      majority: "QUALIFIED",
+      question: "¿Se fija una cuota extraordinaria?",
+    })
+    expect(result).toMatchObject({ itemId: budget, voters: 1, planned: true })
     expect(result.result.approved).toBe(true)
     expect(result.result.yes).toBe(result.result.base)
-    const quorum = (await call(diego, "GET", `/assemblies/${id}/quorum`)).body
-    expect(quorum.attendees).toBe(1)
 
     // F3-10: without quorum no other vote opens.
     await call(natalia, "POST", `${agenda}/${budget}/finish`)

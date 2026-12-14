@@ -7,6 +7,7 @@ import type {
   PassDevice,
   PassVotingModel,
   VotingModel,
+  VotingQuestionModel,
   VotingResultModel,
 } from "@/models/presence-model"
 import type { UserInfoModel } from "@/models/user-info-model"
@@ -217,6 +218,7 @@ export async function list(ctx: MockContext): Promise<VotingModel[]> {
       itemId: voting.itemId,
       itemPosition: item?.position ?? 0,
       itemTitle: item?.title ?? "",
+      planned: voting.planned,
       question: voting.question,
       majority: voting.majority,
       basis: voting.basis,
@@ -229,16 +231,43 @@ export async function list(ctx: MockContext): Promise<VotingModel[]> {
   })
 }
 
+function liveQuestion(body: {
+  question?: unknown
+  majority?: unknown
+}): VotingQuestionModel | null {
+  if (body.question === undefined || body.question === null) return null
+  const question = typeof body.question === "string" ? body.question.trim() : ""
+  if (question.length < 5 || question.length > 300) {
+    const message =
+      question.length < 5
+        ? "Escribe la pregunta (mínimo 5 caracteres)"
+        : "La pregunta admite máximo 300 caracteres"
+    throw Errors.validation([{ property: "question", message }])
+  }
+  const majority = body.majority ?? "SIMPLE"
+  if (majority !== "SIMPLE" && majority !== "QUALIFIED") {
+    const message = "La mayoría no es válida"
+    throw Errors.validation([{ property: "majority", message }])
+  }
+  return { question, majority }
+}
+
 // POST /assemblies/:id/agenda/:itemId/voting
 export async function open(ctx: MockContext): Promise<IdResult> {
   const { assembly, user } = await load(ctx, "/asambleas/conducir")
   if (assembly.status !== "IN_PROGRESS") throw Errors.assemblyNotInProgress()
   const item = itemOf(assembly.id, ctx.params.itemId)
   if (!item) throw Errors.agendaItemNotExists()
-  if (!item.vote) throw Errors.votingNoVote()
   if (item.status !== "IN_PROGRESS") throw Errors.votingItemNotInProgress()
+  // The planned question, once; or one the moderator writes now.
+  const body = await ctx.body<{ question?: unknown; majority?: unknown }>()
+  const live = liveQuestion(body)
+  const vote = live ?? item.vote
+  if (!vote) throw Errors.votingNoVote()
   const all = votingsOf(assembly.id)
-  if (all.some((v) => v.itemId === item.id)) throw Errors.votingAlreadyHeld()
+  if (!live && all.some((v) => v.itemId === item.id && v.planned)) {
+    throw Errors.votingAlreadyHeld()
+  }
   if (all.some((v) => v.closedAt === null)) throw Errors.votingAlreadyOpen()
   const quorum = quorumOf(assembly)
   if (!quorum.reached) throw Errors.votingNoQuorum(quorumSummary(quorum))
@@ -250,9 +279,10 @@ export async function open(ctx: MockContext): Promise<IdResult> {
     id: crypto.randomUUID(),
     assemblyId: assembly.id,
     itemId: item.id,
+    planned: !live,
     verificationId: check.id,
-    question: item.vote.question,
-    majority: item.vote.majority,
+    question: vote.question,
+    majority: vote.majority,
     basis:
       findCondominiumById(assembly.condominiumId)?.rules.votingBasis ??
       "COEFFICIENT",

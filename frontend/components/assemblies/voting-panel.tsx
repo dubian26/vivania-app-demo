@@ -1,17 +1,19 @@
 "use client"
 
 import { AuthButton } from "@/components/common/auth-button"
+import { VotingQuestionDialog } from "@/components/assemblies/voting-question-dialog"
 import { Badge } from "@/components/ui/badge"
 import { useAppContext } from "@/contexts/app-context"
 import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import { cn } from "@/lib/utils"
 import { majorityLabel, type AgendaModel } from "@/models/agenda-model"
-import type { AssemblyStatus } from "@/models/assembly-model"
+import type { AssemblyStatus, AssemblyType } from "@/models/assembly-model"
 import type { VotingBasis } from "@/models/condominium-model"
 import type { VotingModel } from "@/models/presence-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { Loader2, Vote } from "lucide-react"
+import { Loader2, Plus, Vote } from "lucide-react"
+import { useState } from "react"
 
 const PERMISSION = "/asambleas/conducir"
 
@@ -60,6 +62,7 @@ function ResultBadge({ approved }: { approved: boolean }) {
 
 interface Props {
   assemblyId: string
+  assemblyType: AssemblyType
   status: AssemblyStatus
   agenda: AgendaModel
   votings: VotingModel[]
@@ -67,12 +70,14 @@ interface Props {
 }
 
 /**
- * F3-09/F3-10 (D-033): votes of the agenda items. Opening one launches a
- * presence check (D-005); while open only the participation shows, the
- * totals appear when it closes.
+ * F3-09/F3-10 (D-033): votes of the agenda items. An item may hold several:
+ * its prepared question (once) and new ones the moderator writes. Opening
+ * one launches a presence check (D-005); while open only the participation
+ * shows, the totals appear when it closes.
  */
 export function VotingPanel({
   assemblyId,
+  assemblyType,
   status,
   agenda,
   votings,
@@ -81,16 +86,15 @@ export function VotingPanel({
   const { refresh } = useRouteTransition()
   const { showMessage } = useAppContext()
   const { run, loading } = useAsync()
+  const [asking, setAsking] = useState(false)
 
   const current = agenda.items.find((item) => item.status === "IN_PROGRESS")
   const open = votings.find((voting) => voting.closedAt === null)
-  const held = new Set(votings.map((voting) => voting.itemId))
-  const canOpen =
-    status === "IN_PROGRESS" &&
-    !open &&
-    current?.vote !== null &&
-    current !== undefined &&
-    !held.has(current.id)
+  const canOpen = status === "IN_PROGRESS" && !open && current !== undefined
+  const plannedHeld = votings.some(
+    (voting) => voting.itemId === current?.id && voting.planned
+  )
+  const planned = canOpen && !plannedHeld ? current?.vote : null
   const closed = votings.filter((voting) => voting.closedAt !== null)
 
   if (!canOpen && !open && closed.length === 0) return null
@@ -122,31 +126,66 @@ export function VotingPanel({
         Votaciones
       </h2>
 
-      {canOpen && current?.vote && (
-        <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+      {canOpen && current && (
+        <div className="flex flex-col gap-3 rounded-lg border p-3 text-sm">
           <p className="font-medium">
-            {`Punto ${current.position} · ${current.vote.question}`}
+            {`Punto ${current.position} · ${current.title}`}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {majorityLabel(
-              current.vote.majority,
-              agenda.qualifiedMajorityPercent
-            )}
-            . Al abrirla se lanza una verificación de presencia: vota quien
-            confirme.
-          </p>
+          {planned && (
+            <div className="flex flex-col gap-1">
+              <p>{planned.question}</p>
+              <p className="text-xs text-muted-foreground">
+                {`Pregunta preparada · ${majorityLabel(
+                  planned.majority,
+                  agenda.qualifiedMajorityPercent
+                )}. Al abrirla se lanza una verificación de presencia: ` +
+                  "vota quien confirme."}
+              </p>
+            </div>
+          )}
+          {!planned && (
+            <p className="text-xs text-muted-foreground">
+              {plannedHeld
+                ? "La pregunta preparada ya se votó. Si hay otra decisión, " +
+                  "escribe una pregunta nueva."
+                : "Si hay que decidir algo en este punto, escribe la " +
+                  "pregunta."}
+            </p>
+          )}
           {!quorumReached && (
             <p className="text-amber-800 dark:text-amber-300">{NO_QUORUM}</p>
           )}
-          <AuthButton
-            permissionPath={PERMISSION}
-            className="self-start"
-            disabled={loading || !quorumReached}
-            onClick={() => act(repo().openVoting(assemblyId, current.id))}
-          >
-            {loading && spinner}
-            Abrir votación
-          </AuthButton>
+          <div className="flex flex-wrap gap-2">
+            {planned && (
+              <AuthButton
+                permissionPath={PERMISSION}
+                disabled={loading || !quorumReached}
+                onClick={() => act(repo().openVoting(assemblyId, current.id))}
+              >
+                {loading && spinner}
+                Abrir votación
+              </AuthButton>
+            )}
+            <AuthButton
+              permissionPath={PERMISSION}
+              variant={planned ? "outline" : "default"}
+              disabled={loading || !quorumReached}
+              onClick={() => setAsking(true)}
+            >
+              <Plus data-icon="inline-start" />
+              Nueva pregunta
+            </AuthButton>
+          </div>
+          <VotingQuestionDialog
+            open={asking}
+            assemblyId={assemblyId}
+            itemId={current.id}
+            itemLabel={`Punto ${current.position} · ${current.title}`}
+            extraordinary={assemblyType === "EXTRAORDINARY"}
+            qualifiedPercent={agenda.qualifiedMajorityPercent}
+            onOpenChange={setAsking}
+            onOpened={refresh}
+          />
         </div>
       )}
 
@@ -193,7 +232,11 @@ export function VotingPanel({
                   <ResultBadge approved={voting.result.approved} />
                 )}
               </div>
-              <span className="text-muted-foreground">{voting.question}</span>
+              <span className="text-muted-foreground">
+                {voting.planned
+                  ? voting.question
+                  : `${voting.question} (pregunta nueva)`}
+              </span>
               <span className="text-xs text-muted-foreground">
                 {resultText(voting)}
               </span>

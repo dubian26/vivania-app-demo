@@ -34,6 +34,7 @@ import type {
   VerificationCodeModel,
   VerificationsModel,
   VotingModel,
+  VotingQuestionModel,
 } from "@/models/presence-model"
 import type { Result } from "@/models/result"
 
@@ -222,12 +223,14 @@ class AssemblyRepository extends HttpClient {
     return (await this.getData<VotingModel[]>(response)) ?? []
   }
 
+  // Without a question, the one prepared in the agenda is voted.
   async openVoting(
     id: string,
-    itemId: string
+    itemId: string,
+    question?: VotingQuestionModel
   ): Promise<IdResult | undefined> {
     const url = `/assemblies/${id}/agenda/${itemId}/voting`
-    const response = await this.http("POST", url)
+    const response = await this.http("POST", url, { body: question ?? {} })
     return this.getData<IdResult>(response)
   }
 

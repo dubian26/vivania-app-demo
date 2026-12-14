@@ -84,12 +84,20 @@ export interface VotingResultModel {
   approved: boolean
 }
 
+// A question the moderator writes during the session (D-033).
+export interface VotingQuestionModel {
+  question: string
+  majority: MajorityType
+}
+
 // What screens see of a voting: totals only, never who voted what.
 export interface VotingModel {
   id: string
   itemId: string
   itemPosition: number
   itemTitle: string
+  // The question prepared in the agenda, or one written live.
+  planned: boolean
   question: string
   majority: MajorityType
   basis: VotingBasis

@@ -15,11 +15,17 @@ interface ItemRef {
   itemId: string
 }
 
+/** Without a question, the one prepared in the agenda is voted. */
+export interface OpenVotingInput extends ItemRef {
+  question?: string
+  majority?: MajorityType
+}
+
 export class OpenVotingCommand extends Command<IdResult> {
   readonly handlerType = OpenVotingHandler
   readonly behaviorTypes = [LoggingBehavior]
 
-  constructor(readonly input: ItemRef) {
+  constructor(readonly input: OpenVotingInput) {
     super()
   }
 }
@@ -39,6 +45,8 @@ export interface VotingView {
   itemId: string
   itemPosition: number
   itemTitle: string
+  /** The question prepared in the agenda, or one written live. */
+  planned: boolean
   question: string
   majority: MajorityType
   basis: VotingBasis

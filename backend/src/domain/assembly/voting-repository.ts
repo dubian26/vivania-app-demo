@@ -4,7 +4,6 @@ import type { Ballot, Voting, VotingResult } from './voting'
 export abstract class VotingRepository {
   /** Oldest first. */
   abstract listByAssembly(assemblyId: string): Promise<Voting[]>
-  /** Throws VotingError.AlreadyHeld if the item already has one. */
   abstract insert(voting: Voting): Promise<void>
   /** Marks it closed; false if another request closed it first. */
   abstract close(id: string, at: Date, byName: string): Promise<boolean>

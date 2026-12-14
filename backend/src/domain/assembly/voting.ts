@@ -17,11 +17,16 @@ export interface VotingResult {
   approved: boolean
 }
 
-/** F3-09/F3-10 (D-033): the vote of one agenda item. */
+/**
+ * F3-09/F3-10 (D-033): one vote within an agenda item. An item may have
+ * several, one after the other.
+ */
 export interface Voting {
   id: string
   assemblyId: string
   itemId: string
+  /** The question prepared in the agenda, or one written live. */
+  planned: boolean
   verificationId: string | null
   question: string
   majority: MajorityType

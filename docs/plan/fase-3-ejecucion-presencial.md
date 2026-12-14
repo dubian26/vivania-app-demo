@@ -23,7 +23,7 @@
 | F3-06 | Verificación con QR dinámico: se lanza al abrir cada votación, rota cada ~20 s, ventana de 2 min, una confirmación por persona desde el dispositivo del check-in | ✅ Hecho | D-005, D-032. Lanzada a mano desde «Conducir» (la tanda 5 la lanzará al abrir cada votación); QR `/verificar/<id>?c=` leído desde el pase o con la cámara; PR #32 |
 | F3-07 | Estados del asistente: Habilitado → Registrado → Confirmado → Ausente; quien no confirma sale del quórum y no vota | ✅ Hecho | D-005, D-032. Presente, Ausente, Se retiró; ausente al cerrar sin confirmar, vuelve al confirmar o pasar por la mesa. Quien no confirma no vota (D-033, PR #33); PR #32 |
 | F3-08 | Panel del moderador: abrir la asamblea, avanzar puntos, lanzar verificaciones, abrir y cerrar votaciones, suspender y reanudar | ✅ Hecho | Tanda 1: estados de la asamblea, avance de puntos y bitácora (D-029). Tanda 4: verificaciones de presencia (D-032). Tanda 5: abrir y cerrar votaciones (D-033). PR #29, PR #32, PR #33 |
-| F3-09 | Votación ponderada por coeficiente (incluidos los poderes) o por unidad según el reglamento; resultado contra la mayoría requerida | ✅ Hecho | D-001, D-033. Voto desde el pase en el celular, uno por persona por todas sus unidades; simple sobre lo presente, calificada sobre el padrón; peso por coeficiente o unidad según el reglamento; PR #33 |
+| F3-09 | Votación ponderada por coeficiente (incluidos los poderes) o por unidad según el reglamento; resultado contra la mayoría requerida | ✅ Hecho | D-001, D-033. Varias preguntas por punto (la preparada y las que escribe el moderador); voto desde el pase en el celular, uno por persona por todas sus unidades; simple sobre lo presente, calificada sobre el padrón; peso por coeficiente o unidad según el reglamento; PR #33 |
 | F3-10 | Votaciones bloqueadas mientras no haya quórum | ✅ Hecho | D-033. `Voting.NoQuorum` al abrir; «Abrir votación» deshabilitado con aviso; PR #33 |
 | F3-11 | Pantalla para proyectar: quórum, punto actual, QR dinámico, avance de la votación y resultados | ⬜ Pendiente | |
 | F3-12 | Tiempo real: SSE en el backend; consultas periódicas en el modo demo | ✅ Hecho | D-031. SSE `/assemblies/:id/live` (avisa cambios); consultas cada 3 s en el demo o si el flujo falla; PR #31 |
@@ -192,8 +192,11 @@ decisión cuando se construya su tanda:
   (permiso `/asambleas/conducir`). `GET /assemblies/:id/votings`
   (`/asambleas/acceso`) devuelve los totales solo de las cerradas; de la
   abierta, cuántos votaron.
-- `AssemblyVotings` (una por punto, con la pregunta, la mayoría y la base
-  copiadas al abrir, y el resultado al cerrar) y `AssemblyBallots` (una
+- Un punto puede tener varias votaciones: su pregunta preparada (una sola
+  vez) y preguntas nuevas que escribe quien conduce, cada una con su
+  mayoría (`{ question, majority }` en el cuerpo de `.../voting`).
+- `AssemblyVotings` (varias por punto, `planned` distingue la preparada;
+  pregunta, mayoría y base copiadas al abrir, resultado al cerrar) y `AssemblyBallots` (una
   por persona: opción, coeficiente y unidades que pesó). Migración
   `20261214030358_assembly_votings`.
 - El pase (`POST /attendance/pass`) trae `voting` con la opción ya
@@ -201,5 +204,6 @@ decisión cuando se construya su tanda:
   `NOT_PRESENT`, `OTHER_DEVICE`, `ALREADY_VOTED`). El voto se emite con
   `POST /attendance/vote` `{ token, deviceKey, votingId, choice }`.
 - Pantallas: `VoteCard` en el pase (Sí, No o Abstención, con
-  confirmación); `VotingPanel` en «Conducir» (abrir, participación,
-  cerrar y resultados con su base).
+  confirmación); `VotingPanel` en «Conducir» (abrir la preparada,
+  «Nueva pregunta» con `VotingQuestionDialog`, participación, cerrar y
+  resultados con su base; las nuevas se marcan «pregunta nueva»).
