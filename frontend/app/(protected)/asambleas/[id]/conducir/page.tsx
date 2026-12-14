@@ -15,7 +15,7 @@ import { errorMessage, isCondominiumNotSelected } from "@/lib/condominium-page"
 import { cn } from "@/lib/utils"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { createUserRepo } from "@/repositories/user-repository"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, MonitorPlay } from "lucide-react"
 import { cookies } from "next/headers"
 import Link from "next/link"
 
@@ -77,6 +77,20 @@ export default async function ConducirAsambleaPage({ params }: Props) {
           <div className="flex flex-wrap items-center gap-2">
             <Title className="mb-0">Conducir asamblea</Title>
             <AssemblyStatusBadge status={assembly.status} />
+            {/* F3-11: opens in another window for the projector. */}
+            <a
+              href={`/asambleas/${assembly.id}/proyectar`}
+              target="_blank"
+              rel="noopener"
+              className={cn(
+                "ml-auto flex items-center gap-1.5 rounded-full border",
+                "border-border px-3 py-1 text-sm font-medium",
+                "hover:bg-muted"
+              )}
+            >
+              <MonitorPlay aria-hidden="true" className="size-4" />
+              Proyectar
+            </a>
           </div>
           <p className="text-sm font-medium">{assemblyLabel(assembly)}</p>
           <AssemblySchedule assembly={assembly} />

@@ -49,7 +49,7 @@ avance.
 | [0 — Base multitenant](fase-0-multitenant.md) | Todo funciona dentro de una copropiedad activa | ✅ Completa | 14 ✅ |
 | [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | ✅ Completa | 16 ✅ · 1 ⏸️ |
 | [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | ✅ Completa | 12 ✅ |
-| [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | 🔄 En curso | 13 ✅ · 1 ⬜ |
+| [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ✅ Completa | 14 ✅ |
 | [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
 | [5 — Ampliaciones](fase-5-ampliaciones.md) | Funcionalidades posteriores al MVP | ⬜ Pendiente | 10 ⬜ |
 
@@ -70,10 +70,8 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 
 ## Próximos pasos
 
-1. Fase 3: ejecución presencial de la asamblea, en 6 tandas
-   ([fase-3-ejecucion-presencial.md](fase-3-ejecucion-presencial.md)).
-   Siguiente: tanda 6, pantalla para proyectar y prueba completa con
-   varios celulares (F3-11).
+1. Fase 4: cierre, acta y evidencia
+   ([fase-4-cierre-acta.md](fase-4-cierre-acta.md)); acordar sus tandas.
 2. Pendiente: WebSockets en lugar de consultas periódicas (T-09).
 
 ## Bitácora
@@ -111,3 +109,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-14 | F3-09, F3-10: votación desde el celular con verificación al abrir, voto único por todas las unidades, mayoría simple sobre lo presente y calificada sobre el padrón, sin votación sin quórum; varias preguntas por punto (la preparada y las que escribe el moderador); cierra F3-08 (D-033) | PR #33 |
 | 2026-12-14 | F3-13, F3-06, F3-07, F3-14: pase atado a un celular, verificación de presencia con QR de sala que rota, ausentes fuera del quórum e historial de verificaciones (D-032) | PR #32 |
 | 2026-12-14 | F3-09: preguntas de opción múltiple con una respuesta (gana la opción que alcanza la mayoría) y votación cerrada sin quórum queda sin efecto (D-034, D-035) | PR #34 |
+| 2026-12-14 | F3-11: pantalla para proyectar en la sala (quórum, orden del día, QR de verificación, votación abierta y resultados por respuesta); con esto la Fase 3 queda completa | PR #35 |
