@@ -1,4 +1,5 @@
 import {
+  CastVoteCommand,
   ConfirmPresenceCommand,
   GetPassQuery,
   LeaveByPassCommand,
@@ -37,5 +38,13 @@ export class AttendanceController {
   @HttpCode(200)
   leave(@Body() req: PassInput): Promise<IdResult> {
     return this.mediator.send(new LeaveByPassCommand(req))
+  }
+
+  /** F3-09 (D-033): the vote, from the phone bound to the pass. */
+  @Public()
+  @Post('vote')
+  @HttpCode(200)
+  vote(@Body() req: PassInput): Promise<IdResult> {
+    return this.mediator.send(new CastVoteCommand(req))
   }
 }

@@ -582,3 +582,49 @@ Requisitos: F3-04, F3-05, F3-12.
   D-031.
 
 Requisitos: F3-06, F3-07, F3-13, F3-14.
+
+## D-033
+
+**Votación desde el celular y mayorías** · 2026-12-14 · Vigente
+
+- Un punto puede tener varias votaciones, una tras otra. Su pregunta
+  preparada se vota una sola vez (`Voting.AlreadyHeld`); además, quien
+  conduce puede escribir preguntas nuevas según lo que surja en la
+  discusión, cada una con su mayoría (simple o calificada). Quedan en la
+  bitácora con quién y cuándo, y marcadas como nuevas (`planned`). En una
+  asamblea extraordinaria se advierte que solo se decide lo convocado
+  (art. 39). Decidido por Dubian el 2026-12-14.
+- Quien conduce pulsa «Abrir votación» en el punto en curso. Si no hay quórum, la votación
+  no abre (F3-10, `Voting.NoQuorum`). Solo puede haber una votación
+  abierta a la vez.
+- Al abrirla se lanza una verificación de presencia (D-005), o se usa la
+  que ya esté abierta. Mientras esa verificación siga abierta, vota quien
+  la confirmó o quien se registró en mesa después de abrirla. Cuando se
+  cierra, quien no confirmó ya quedó Ausente y no vota.
+- El voto se emite desde el pase en el celular atado (D-032),
+  `POST /attendance/vote`. Hay uno por persona y votación, y cuenta por
+  todas sus unidades, propias y de poderes. No se puede cambiar y se
+  guarda nominal para el acta (`AssemblyBallots`).
+- Mientras la votación está abierta, las pantallas solo muestran cuántos
+  han votado. Los totales aparecen al cerrarla.
+- Al cerrar, primero se cierra su verificación y luego se cuenta el
+  resultado:
+  - Simple: se aprueba si «Sí» supera la mitad del peso presente. El
+    peso presente son quienes siguen en la sala al cerrar, más quienes
+    votaron y salieron (art. 45).
+  - Calificada: se aprueba si «Sí» llega al menos al porcentaje del
+    reglamento sobre el total del padrón (art. 46).
+  - La abstención cuenta como presente y no suma al «Sí».
+  - El peso es el coeficiente o la unidad, según `votingBasis` del
+    reglamento.
+- No se puede terminar un punto con su votación abierta
+  (`Voting.StillOpen`). Suspender o finalizar la asamblea cierra la
+  votación abierta y la cuenta.
+- La apertura y el cierre quedan en la bitácora (`VOTING_OPENED`,
+  `VOTING_CLOSED`).
+- Pendiente pedido por Dubian: cambiar las consultas periódicas (pase
+  cada 4 s, quórum en el demo) por WebSockets para no saturar el
+  servidor (T-09). El backend ya avisa los cambios por un único servicio
+  (`AssemblyLiveService`), y ese canal es el que se cambiaría.
+
+Requisitos: F3-08, F3-09, F3-10.

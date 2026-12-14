@@ -4,9 +4,16 @@ import type {
   CondominiumRulesModel,
 } from "@/models/condominium-model"
 import type { RoleModel } from "@/models/role-model"
-import type { AgendaItemStatus, AgendaVote } from "@/models/agenda-model"
+import type {
+  AgendaItemStatus,
+  AgendaVote,
+  VoteOption,
+} from "@/models/agenda-model"
 import type { AttendeeModel } from "@/models/desk-model"
-import type { VerificationModel } from "@/models/presence-model"
+import type {
+  VerificationModel,
+  VotingModel,
+} from "@/models/presence-model"
 import type {
   AssemblyEventModel,
   AssemblyModel,
@@ -23,7 +30,7 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 14
+export const MOCK_SEED_VERSION = 16
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
@@ -756,6 +763,26 @@ export type MockAttendee = Omit<AttendeeModel, "state" | "hasDevice"> & {
 export type MockVerification = Omit<VerificationModel, "confirmed"> & {
   assemblyId: string
   secret: string
+}
+
+// F3-09 (D-033): the vote of an agenda item and its ballots.
+export type MockVoting = Omit<
+  VotingModel,
+  "itemPosition" | "itemTitle" | "voters"
+> & {
+  assemblyId: string
+  verificationId: string | null
+  closedByName: string | null
+}
+
+export interface MockBallot {
+  id: string
+  votingId: string
+  attendeeId: string
+  choice: VoteOption
+  coefficient: number
+  units: number
+  at: string
 }
 
 export interface MockConfirmation {

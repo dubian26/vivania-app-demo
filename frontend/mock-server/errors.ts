@@ -443,6 +443,69 @@ export const Errors = {
       "validation",
       "Desk.NotRegistered"
     ),
+  // F3-09/F3-10 (D-033): votings.
+  votingNoQuorum: (summary: string) =>
+    new MockError(
+      `No hay quórum para votar: ${summary}.`,
+      "validation",
+      "Voting.NoQuorum"
+    ),
+  votingNoVote: () =>
+    new MockError(
+      "Este punto no se vota: no tiene pregunta.",
+      "validation",
+      "Voting.NoVote"
+    ),
+  votingItemNotInProgress: () =>
+    new MockError(
+      "La votación se abre en el punto que se está tratando.",
+      "validation",
+      "Voting.ItemNotInProgress"
+    ),
+  votingAlreadyOpen: () =>
+    new MockError(
+      "Ya hay una votación abierta: ciérrala primero.",
+      "validation",
+      "Voting.AlreadyOpen"
+    ),
+  votingAlreadyHeld: () =>
+    new MockError(
+      "Este punto ya se votó.",
+      "validation",
+      "Voting.AlreadyHeld"
+    ),
+  votingNotOpen: () =>
+    new MockError(
+      "La votación ya se cerró o no existe.",
+      "validation",
+      "Voting.NotOpen"
+    ),
+  votingStillOpen: () =>
+    new MockError(
+      "Cierra la votación antes de terminar el punto.",
+      "validation",
+      "Voting.StillOpen"
+    ),
+  votingAlreadyVoted: () =>
+    new MockError(
+      "Ya votaste en este punto. El voto no se puede cambiar.",
+      "validation",
+      "Voting.AlreadyVoted"
+    ),
+  votingNotPresent: () =>
+    new MockError(
+      "No estás presente en la asamblea: pasa por la mesa de " +
+        "registro para votar.",
+      "validation",
+      "Voting.NotPresent"
+    ),
+  votingConfirmFirst: () =>
+    new MockError(
+      "Confirma tu presencia escaneando el QR de la sala y luego " +
+        "vota.",
+      "validation",
+      "Voting.ConfirmFirst"
+    ),
   // F3-06/F3-07/F3-13 (D-032): presence checks and the pass.
   verificationAlreadyOpen: () =>
     new MockError(

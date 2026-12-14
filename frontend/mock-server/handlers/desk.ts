@@ -14,6 +14,7 @@ import type { MockContext } from "../http"
 import type { MockAssembly, MockAttendee, MockProxy } from "../seed"
 import { db } from "../store"
 import { verifyAssemblyPass } from "../token"
+import { countBallots } from "./voting"
 
 // Mirrors backend desk.service, preview-check-in, register-attendee,
 // list-attendees and search-desk, and domain/assembly/desk.ts (F3-01,
@@ -407,6 +408,7 @@ export function quorumOf(assembly: MockAssembly): QuorumModel {
       verifications.length,
       closed,
       confirmations,
+      countBallots(assembly.id),
     ].join(":"),
   }
 }

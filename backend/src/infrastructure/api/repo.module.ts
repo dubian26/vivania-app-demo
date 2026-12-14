@@ -21,6 +21,8 @@ import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
 import { AttendeeRepository } from '@/domain/assembly/attendee-repository'
 import { VerificationRepository } from '@/domain/assembly/verification-repository'
+import { VotingRepository } from '@/domain/assembly/voting-repository'
+import { PrismaVotingRepository } from '@/infrastructure/repositories/prisma-voting-repository'
 import { PrismaVerificationRepository } from '@/infrastructure/repositories/prisma-verification-repository'
 import { PrismaAttendeeRepository } from '@/infrastructure/repositories/prisma-attendee-repository'
 import { PrismaAssemblyEventRepository } from '@/infrastructure/repositories/prisma-assembly-event-repository'
@@ -92,6 +94,10 @@ import { Global, Module } from '@nestjs/common'
       useClass: PrismaVerificationRepository,
     },
     {
+      provide: VotingRepository,
+      useClass: PrismaVotingRepository,
+    },
+    {
       provide: AssemblyRollRepository,
       useClass: PrismaAssemblyRollRepository,
     },
@@ -121,6 +127,7 @@ import { Global, Module } from '@nestjs/common'
     AssemblyEventRepository,
     AttendeeRepository,
     VerificationRepository,
+    VotingRepository,
     AssemblyRollRepository,
     AssemblyDocumentRepository,
     AssemblyProxyRepository,

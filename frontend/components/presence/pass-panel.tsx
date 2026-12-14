@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useAppContext } from "@/contexts/app-context"
 import { useAsync } from "@/hooks/use-async"
+import type { VoteOption } from "@/models/agenda-model"
 import { formatAssemblyTime } from "@/lib/assembly-schedule"
 import { deviceKey, savePass } from "@/lib/device-key"
 import { cn } from "@/lib/utils"
@@ -33,6 +34,7 @@ import {
 } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { RoomQrDialog } from "./room-qr-dialog"
+import { VoteCard } from "./vote-card"
 
 /** How often the pass asks for news (a verification may open). */
 export const PASS_POLL_MS = 4000
@@ -134,6 +136,21 @@ export function PassPanel({ token }: Props) {
     await load()
   }
 
+  const handleVote = async (choice: VoteOption) => {
+    if (!pass.voting) return false
+    const result = await run(
+      createAssemblyRepo().castVote({
+        ...input(),
+        votingId: pass.voting.id,
+        choice,
+      })
+    )
+    if (!result) return false
+    showMessage(result.message)
+    await load()
+    return true
+  }
+
   const handleLeave = async () => {
     const result = await run(createAssemblyRepo().leaveByPass(input()))
     if (!result) return
@@ -212,6 +229,9 @@ export function PassPanel({ token }: Props) {
             Confirmar presencia
           </Button>
         </div>
+      )}
+      {pass.voting && pass.device !== "OTHER" && (
+        <VoteCard voting={pass.voting} saving={loading} onVote={handleVote} />
       )}
       {verification?.confirmed && (
         <p className="flex items-center gap-2 text-sm text-primary">

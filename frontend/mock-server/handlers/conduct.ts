@@ -14,6 +14,7 @@ import type { MockAgendaItem, MockAssembly } from "../seed"
 import { db } from "../store"
 import { quorumOf, quorumSummary } from "./desk"
 import { closeOpenVerification } from "./presence"
+import { closeOpenVoting, hasOpenVoting } from "./voting"
 
 // Mirrors backend transition-assembly, start/finish-agenda-item and
 // get-assembly-events (F3-08, D-029).
@@ -89,6 +90,8 @@ const MESSAGES: Record<AssemblyEventType, string> = {
   FINISHED: "Asamblea finalizada.",
   ITEM_STARTED: "",
   ITEM_FINISHED: "",
+  VOTING_OPENED: "",
+  VOTING_CLOSED: "",
 }
 
 function finishItem(
@@ -133,8 +136,12 @@ export async function transition(ctx: MockContext): Promise<IdResult> {
     }
   }
 
-  // F3-06 (D-032): suspending or finishing ends the presence check.
-  if (to === "SUSPENDED" || to === "FINISHED") closeOpenVerification(assembly)
+  // F3-06/F3-09: suspending or finishing counts the open voting and ends
+  // the presence check.
+  if (to === "SUSPENDED" || to === "FINISHED") {
+    closeOpenVoting(assembly, user)
+    closeOpenVerification(assembly)
+  }
   const at = new Date().toISOString()
   if (to === "FINISHED") {
     const current = itemsOf(assembly.id).find(
@@ -214,6 +221,7 @@ export async function finishItemEndpoint(
   const { assembly, user } = await load(ctx, "/asambleas/conducir")
   const { item } = findItem(assembly, ctx.params.itemId)
   if (item.status !== "IN_PROGRESS") throw Errors.agendaItemNotInProgress()
+  if (hasOpenVoting(assembly.id, item.id)) throw Errors.votingStillOpen()
 
   const locks = finishItem(assembly, item, user, new Date().toISOString())
   ctx.status = 200

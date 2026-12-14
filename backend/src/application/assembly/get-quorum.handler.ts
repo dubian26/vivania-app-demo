@@ -9,6 +9,7 @@ import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import type { GetQuorumQuery, QuorumResult } from './get-quorum.query'
 import { QuorumService } from './quorum.service'
 import { VerificationService } from './verification.service'
+import { VotingRepository } from '@/domain/assembly/voting-repository'
 import { VerificationRepository } from '@/domain/assembly/verification-repository'
 
 /** F3-04 (D-031): quorum in the room right now. */
@@ -23,6 +24,7 @@ export class GetQuorumHandler
     private readonly quorumService: QuorumService,
     private readonly verificationService: VerificationService,
     private readonly verificationRepository: VerificationRepository,
+    private readonly votingRepository: VotingRepository,
   ) { }
 
   async handle(request: GetQuorumQuery): Promise<QuorumResult> {
@@ -52,6 +54,7 @@ export class GetQuorumHandler
         verifications.length,
         verifications.filter((v) => v.closedAt !== null).length,
         confirmations,
+        await this.votingRepository.countBallots(assembly.id),
       ].join(':'),
     }
   }

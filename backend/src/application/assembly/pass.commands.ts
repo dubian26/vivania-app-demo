@@ -1,8 +1,11 @@
 import { Command, Query } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
 import type { AssemblyStatus, AssemblyType } from '@/domain/assembly/assembly'
+import type { MajorityType, VoteOption } from '@/domain/assembly/agenda-item'
+import type { CannotVote } from '@/domain/assembly/voting'
 import { LoggingBehavior } from '@/shared/util/logging-behavior'
 import {
+  CastVoteHandler,
   ConfirmPresenceHandler,
   GetPassHandler,
   LeaveByPassHandler,
@@ -14,6 +17,9 @@ export interface PassInput {
   deviceKey: string
   /** Code read from the room QR (F3-06). */
   code?: string
+  /** F3-09: the voting and the option chosen. */
+  votingId?: string
+  choice?: VoteOption
 }
 
 export type PassState = 'NOT_REGISTERED' | 'PRESENT' | 'ABSENT' | 'LEFT'
@@ -37,6 +43,16 @@ export interface PassResult {
     confirmed: boolean
   } | null
   canLeave: boolean
+  /** F3-09 (D-033): the open voting, what this person voted or why not. */
+  voting: {
+    id: string
+    itemPosition: number
+    itemTitle: string
+    question: string
+    majority: MajorityType
+    choice: VoteOption | null
+    cannotVote: CannotVote | null
+  } | null
 }
 
 export class GetPassQuery extends Query<PassResult> {
@@ -59,6 +75,15 @@ export class ConfirmPresenceCommand extends Command<IdResult> {
 
 export class LeaveByPassCommand extends Command<IdResult> {
   readonly handlerType = LeaveByPassHandler
+  readonly behaviorTypes = [LoggingBehavior]
+
+  constructor(readonly input: PassInput) {
+    super()
+  }
+}
+
+export class CastVoteCommand extends Command<IdResult> {
+  readonly handlerType = CastVoteHandler
   readonly behaviorTypes = [LoggingBehavior]
 
   constructor(readonly input: PassInput) {

@@ -1,7 +1,9 @@
 // F3-06/F3-07/F3-13/F3-14 (D-032): the pass on a phone and the presence
 // checks of an assembly.
 
+import type { MajorityType, VoteOption } from "./agenda-model"
 import type { AssemblyStatus, AssemblyType } from "./assembly-model"
+import type { VotingBasis } from "./condominium-model"
 
 export type PassState = "NOT_REGISTERED" | "PRESENT" | "ABSENT" | "LEFT"
 // Whether the pass is bound to this device, to another one or to none.
@@ -30,12 +32,80 @@ export interface PassModel {
     confirmed: boolean
   } | null
   canLeave: boolean
+  // F3-09 (D-033): the open voting, what this person voted or why not.
+  voting: PassVotingModel | null
+}
+
+export type CannotVote =
+  | "ALREADY_VOTED"
+  | "NOT_PRESENT"
+  | "CONFIRM_FIRST"
+  | "OTHER_DEVICE"
+
+export const CANNOT_VOTE_TEXT: Record<CannotVote, string> = {
+  ALREADY_VOTED: "Ya votaste en este punto.",
+  NOT_PRESENT:
+    "No estás presente en la asamblea: pasa por la mesa de registro para " +
+    "votar.",
+  CONFIRM_FIRST:
+    "Primero confirma tu presencia escaneando el QR que se proyecta en la " +
+    "sala.",
+  OTHER_DEVICE: "Tu pase está activo en otro celular: vota desde ese.",
+}
+
+export interface PassVotingModel {
+  id: string
+  itemPosition: number
+  itemTitle: string
+  question: string
+  majority: MajorityType
+  choice: VoteOption | null
+  cannotVote: CannotVote | null
 }
 
 export interface PassInputModel {
   token: string
   deviceKey: string
   code?: string
+  votingId?: string
+  choice?: VoteOption
+}
+
+// F3-09 (D-033): tally stored when a voting closes. Weights are
+// coefficient points or units, as the rules say (basis).
+export interface VotingResultModel {
+  yes: number
+  no: number
+  abstain: number
+  base: number
+  required: number
+  requiredPercent: number
+  voters: number
+  approved: boolean
+}
+
+// A question the moderator writes during the session (D-033).
+export interface VotingQuestionModel {
+  question: string
+  majority: MajorityType
+}
+
+// What screens see of a voting: totals only, never who voted what.
+export interface VotingModel {
+  id: string
+  itemId: string
+  itemPosition: number
+  itemTitle: string
+  // The question prepared in the agenda, or one written live.
+  planned: boolean
+  question: string
+  majority: MajorityType
+  basis: VotingBasis
+  openedByName: string
+  openedAt: string
+  closedAt: string | null
+  voters: number
+  result: VotingResultModel | null
 }
 
 export interface VerificationResultModel {

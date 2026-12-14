@@ -17,9 +17,24 @@ import { VerificationError } from '@/domain/assembly/verification-error'
 import { VerificationRepository } from '@/domain/assembly/verification-repository'
 import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import { uuidCheck } from '@/base/util/zod-custom-schemas'
+import { AgendaRepository } from '@/domain/assembly/agenda-repository'
+import {
+  VOTE_OPTIONS,
+  type VoteOption,
+} from '@/domain/assembly/agenda-item'
+import {
+  cannotVote,
+  weightOf,
+  type CannotVote,
+} from '@/domain/assembly/voting'
+import { VotingError } from '@/domain/assembly/voting-error'
+import { VotingRepository } from '@/domain/assembly/voting-repository'
+import { VotingService } from './voting.service'
 import { AssemblyLiveService } from './assembly-live.service'
 import { AttendeeQrService } from './attendee-qr.service'
 import type {
+  CastVoteCommand,
   ConfirmPresenceCommand,
   GetPassQuery,
   LeaveByPassCommand,
@@ -33,6 +48,10 @@ const passSchema = z.object({
   token: z.string().trim().min(10).max(2000),
   deviceKey: z.string().trim().min(16).max(100),
   code: z.string().trim().max(40).optional(),
+  votingId: uuidCheck().optional(),
+  choice: z
+    .enum(VOTE_OPTIONS, { message: 'Elige Sí, No o Abstención' })
+    .optional(),
 })
 
 const hashOf = (deviceKey: string) =>
@@ -92,6 +111,69 @@ export class PassService {
   }
 }
 
+/**
+ * F3-09 (D-033): the open voting as one attendee sees it. The presence
+ * check is read first: closing an expired one may make them absent.
+ */
+@Injectable()
+export class PassVotingService {
+  constructor(
+    private readonly votingService: VotingService,
+    private readonly votingRepository: VotingRepository,
+    private readonly verificationService: VerificationService,
+    private readonly verificationRepository: VerificationRepository,
+    private readonly attendeeRepository: AttendeeRepository,
+    private readonly agendaRepository: AgendaRepository,
+  ) { }
+
+  async of(
+    assembly: Assembly,
+    attendee: Attendee,
+    device: PassDevice,
+    now = new Date(),
+  ) {
+    const voting = await this.votingService.open(assembly)
+    if (!voting) return null
+    const check = await this.verificationService.current(assembly, now)
+    const fresh =
+      (await this.attendeeRepository.findById(assembly.id, attendee.id)) ??
+      attendee
+    const ballots = await this.votingRepository.listBallots(voting.id)
+    const mine = ballots.find((ballot) => ballot.attendeeId === fresh.id)
+    const ownCheck = check && check.id === voting.verificationId
+    const confirmed = ownCheck
+      ? (await this.verificationRepository.confirmedIds(check.id)).has(
+          fresh.id,
+        )
+      : false
+    const reason: CannotVote | null = cannotVote({
+      attendee: fresh,
+      deviceIsThis: device === 'THIS',
+      voted: mine !== undefined,
+      checkOpenedAt: ownCheck ? check.openedAt : null,
+      confirmedCheck: confirmed,
+    })
+    const item = await this.agendaRepository.findById(
+      assembly.id,
+      voting.itemId,
+    )
+    return {
+      voting,
+      attendee: fresh,
+      reason,
+      view: {
+        id: voting.id,
+        itemPosition: item?.position ?? 0,
+        itemTitle: item?.title ?? '',
+        question: voting.question,
+        majority: voting.majority,
+        choice: mine?.choice ?? null,
+        cannotVote: reason,
+      },
+    }
+  }
+}
+
 /** F3-13/F3-07: state of the pass on this device. */
 @Injectable()
 export class GetPassHandler
@@ -100,6 +182,7 @@ export class GetPassHandler
     private readonly passService: PassService,
     private readonly verificationService: VerificationService,
     private readonly verificationRepository: VerificationRepository,
+    private readonly passVoting: PassVotingService,
   ) { }
 
   async handle(request: GetPassQuery): Promise<PassResult> {
@@ -134,6 +217,10 @@ export class GetPassHandler
         device === 'THIS' &&
         state !== 'LEFT' &&
         DESK_STATUSES.includes(assembly.status),
+      voting: attendee
+        ? ((await this.passVoting.of(assembly, attendee, device))?.view ??
+          null)
+        : null,
     }
   }
 }
@@ -205,6 +292,62 @@ export class LeaveByPassHandler
       id: attendee.id,
       message:
         'Registramos tu salida. Si vuelves, pasa por la mesa de registro.',
+    }
+  }
+}
+
+const CHOICE_LABELS: Record<VoteOption, string> = {
+  YES: 'Sí',
+  NO: 'No',
+  ABSTAIN: 'Abstención',
+}
+
+/** F3-09 (D-033): one vote per person and voting, never changed. */
+@Injectable()
+export class CastVoteHandler
+  implements RequestHandler<CastVoteCommand, IdResult> {
+  constructor(
+    private readonly passService: PassService,
+    private readonly passVoting: PassVotingService,
+    private readonly votingRepository: VotingRepository,
+    private readonly live: AssemblyLiveService,
+  ) { }
+
+  async handle(request: CastVoteCommand): Promise<IdResult> {
+    const { input, assembly, attendee, device } =
+      await this.passService.load(request.input)
+    if (!attendee) throw DeskError.NotRegistered()
+    if (!input.votingId || !input.choice) {
+      throw VotingError.NotOpen()
+    }
+    const now = new Date()
+    const open = await this.passVoting.of(assembly, attendee, device, now)
+    if (!open || open.voting.id !== input.votingId) {
+      throw VotingError.NotOpen()
+    }
+    switch (open.reason) {
+      case 'OTHER_DEVICE':
+        throw VerificationError.OtherDevice()
+      case 'ALREADY_VOTED':
+        throw VotingError.AlreadyVoted()
+      case 'NOT_PRESENT':
+        throw VotingError.NotPresent()
+      case 'CONFIRM_FIRST':
+        throw VotingError.ConfirmFirst()
+    }
+    await this.votingRepository.insertBallot({
+      id: randomUUID(),
+      votingId: open.voting.id,
+      attendeeId: open.attendee.id,
+      choice: input.choice,
+      coefficient: weightOf('COEFFICIENT', open.attendee.units),
+      units: open.attendee.units.length,
+      at: now,
+    })
+    this.live.notify(assembly.id)
+    return {
+      id: open.voting.id,
+      message: `Voto registrado: ${CHOICE_LABELS[input.choice]}.`,
     }
   }
 }

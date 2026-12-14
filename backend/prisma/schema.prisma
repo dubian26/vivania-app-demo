@@ -81,6 +81,14 @@ enum AssemblyEventType {
   FINISHED
   ITEM_STARTED
   ITEM_FINISHED
+  VOTING_OPENED
+  VOTING_CLOSED
+}
+
+enum VoteChoice {
+  YES
+  NO
+  ABSTAIN
 }
 
 // F3-02 how a person was registered at the desk (D-030).
@@ -309,6 +317,7 @@ model Assemblies {
   events      AssemblyEvents[]
   attendees   AssemblyAttendees[]
   verifications AssemblyVerifications[]
+  votings       AssemblyVotings[]
 
   @@index([condominiumId, scheduledAt])
 }
@@ -379,6 +388,7 @@ model AssemblyAttendees {
   units    AssemblyAttendeeUnits[]
   moves    AssemblyAttendanceMoves[]
   confirmations AssemblyVerificationConfirmations[]
+  ballots       AssemblyBallots[]
 
   @@unique([assemblyId, subject])
 }
@@ -419,6 +429,61 @@ model AssemblyVerificationConfirmations {
   attendee     AssemblyAttendees     @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
 
   @@unique([verificationId, attendeeId])
+}
+
+// F3-09/F3-10 (D-033): a vote within an agenda item. An item may have
+// several: its planned question (once) and others the moderator writes
+// during the session. The question, majority and basis are copied when
+// it opens; the tally is stored when it closes. Weights are coefficient
+// or units (votingBasis).
+model AssemblyVotings {
+  id              String      @id @default(uuid())
+  assemblyId      String      @map("assembly_id")
+  itemId          String      @map("item_id")
+  // True for the question prepared in the agenda; false if written live.
+  planned         Boolean     @default(true)
+  // Presence check launched with it (D-005).
+  verificationId  String?     @map("verification_id")
+  question        String      @db.VarChar(300)
+  majority        MajorityType
+  basis           VotingBasis
+  openedBy        String      @map("opened_by")
+  openedByName    String      @map("opened_by_name") @db.VarChar(101)
+  openedAt        DateTime    @map("opened_at") @db.Timestamptz(3)
+  closedAt        DateTime?   @map("closed_at") @db.Timestamptz(3)
+  closedByName    String?     @map("closed_by_name") @db.VarChar(101)
+  yes             Decimal?    @db.Decimal(12, 6)
+  no              Decimal?    @db.Decimal(12, 6)
+  abstain         Decimal?    @db.Decimal(12, 6)
+  // Present (simple) or whole roll (qualified), in the same weight.
+  base            Decimal?    @db.Decimal(12, 6)
+  required        Decimal?    @db.Decimal(12, 6)
+  requiredPercent Decimal?    @map("required_percent") @db.Decimal(5, 2)
+  voters          Int?
+  approved        Boolean?
+
+  assembly Assemblies        @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  ballots  AssemblyBallots[]
+
+  @@index([assemblyId])
+  @@index([itemId])
+}
+
+// One ballot per person and voting, with the weight it carried. Never
+// changes (D-033); the acta (Phase 4) reads it nominally.
+model AssemblyBallots {
+  id          String     @id @default(uuid())
+  votingId    String     @map("voting_id")
+  attendeeId  String     @map("attendee_id")
+  choice      VoteChoice
+  coefficient Decimal    @db.Decimal(9, 6)
+  units       Int
+  at          DateTime   @db.Timestamptz(3)
+
+  voting   AssemblyVotings   @relation(fields: [votingId], references: [id], onDelete: Cascade)
+  attendee AssemblyAttendees @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+
+  @@unique([votingId, attendeeId])
 }
 
 enum AttendanceMoveKind {

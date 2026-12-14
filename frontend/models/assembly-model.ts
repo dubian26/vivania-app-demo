@@ -66,6 +66,8 @@ export type AssemblyEventType =
   | "FINISHED"
   | "ITEM_STARTED"
   | "ITEM_FINISHED"
+  | "VOTING_OPENED"
+  | "VOTING_CLOSED"
 
 export const ASSEMBLY_EVENT_LABELS: Record<AssemblyEventType, string> = {
   REGISTRATION_OPENED: "Abrió el registro de asistencia",
@@ -75,6 +77,8 @@ export const ASSEMBLY_EVENT_LABELS: Record<AssemblyEventType, string> = {
   FINISHED: "Finalizó la asamblea",
   ITEM_STARTED: "Inició el punto",
   ITEM_FINISHED: "Terminó el punto",
+  VOTING_OPENED: "Abrió la votación del punto",
+  VOTING_CLOSED: "Cerró la votación del punto",
 }
 
 export interface AssemblyEventModel {

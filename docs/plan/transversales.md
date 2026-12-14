@@ -13,4 +13,5 @@ Volver al [plan](README.md).
 | T-05 | Pruebas de extremo a extremo automatizadas (backend con Postgres y flujos del frontend) | 🟡 Parcial | D-020: e2e del backend contra Postgres (PR #12); faltan los flujos en navegador y la integración continua |
 | T-06 | Convenciones de código: 80 columnas, una operación por línea, `cn()` para clases largas | 🟡 Parcial | D-017. Código de las fases cumple; el código anterior tenía 211 avisos `max-len` en el frontend y 137 en el backend (medido 2026-11-30) |
 | T-07 | Arquitectura limpia en el backend (dominio, aplicación, infraestructura) | ✅ Hecho | Revisar en cada fase |
+| T-09 | Tiempo real con WebSockets en lugar de consultas periódicas (pase del asistente cada 4 s, quórum cada 3 s en el demo) | ⬜ Pendiente | Pedido por Dubian (2026-12-14) para no saturar el servidor durante las votaciones; D-033 |
 | T-08 | Documentación al día: `AGENTS.md` y este plan se actualizan con cada cambio | ✅ Hecho | Este plan desde 2026-12-05 |

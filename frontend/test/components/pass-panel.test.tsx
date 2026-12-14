@@ -29,6 +29,7 @@ const PASS: PassModel = {
   device: "THIS",
   verification: null,
   canLeave: true,
+  voting: null,
 }
 
 describe("PassPanel", () => {

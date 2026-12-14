@@ -12,6 +12,8 @@ import type { MockContext } from "../http"
 import type { MockAssembly, MockAttendee, MockVerification } from "../seed"
 import { db } from "../store"
 import { verifyAssemblyPass } from "../token"
+import { VOTE_OPTION_LABELS, type VoteOption } from "@/models/agenda-model"
+import { passVoting, VOTE_OPTIONS, weightOf } from "./voting"
 import {
   attendeeState,
   DESK_STATUSES,
@@ -64,7 +66,7 @@ const hashOf = async (deviceKey: string) =>
 const isOpen = (v: MockVerification, at: number) =>
   v.closedAt === null && at < Date.parse(v.closesAt)
 
-const confirmedIds = (verificationId: string) =>
+export const confirmedIds = (verificationId: string) =>
   new Set(
     db()
       .confirmations.filter((c) => c.verificationId === verificationId)
@@ -75,7 +77,7 @@ const attendeesOf = (assemblyId: string) =>
   db().attendees.filter((a) => a.assemblyId === assemblyId)
 
 // Closes a verification: who did not confirm becomes absent (F3-07).
-function close(assembly: MockAssembly, v: MockVerification, at: string) {
+export function close(assembly: MockAssembly, v: MockVerification, at: string) {
   if (v.closedAt !== null) return
   v.closedAt = at
   const confirmed = confirmedIds(v.id)
@@ -104,7 +106,7 @@ function listOf(assembly: MockAssembly, now = Date.now()) {
   return list
 }
 
-const currentOf = (assembly: MockAssembly, now = Date.now()) =>
+export const currentOf = (assembly: MockAssembly, now = Date.now()) =>
   listOf(assembly, now).find((v) => isOpen(v, now)) ?? null
 
 // Transition to SUSPENDED/FINISHED closes the open verification.
@@ -149,30 +151,38 @@ export async function list(ctx: MockContext): Promise<VerificationsModel> {
   }
 }
 
-// POST /assemblies/:id/verifications
-export async function open(ctx: MockContext): Promise<IdResult> {
-  const { assembly, user } = await load(ctx, "/asambleas/conducir")
+// Opens a presence check: by hand or with each voting (D-005).
+export function openCheck(
+  assembly: MockAssembly,
+  user: { firstName: string; lastName: string },
+  now = Date.now()
+): MockVerification {
   if (assembly.status !== "IN_PROGRESS") {
     throw Errors.verificationNotInProgress()
   }
-  const now = Date.now()
   const all = listOf(assembly, now)
   if (all.some((v) => v.closedAt === null)) {
     throw Errors.verificationAlreadyOpen()
   }
-  const id = crypto.randomUUID()
-  const number = all.length + 1
-  db().verifications.push({
-    id,
+  const verification: MockVerification = {
+    id: crypto.randomUUID(),
     assemblyId: assembly.id,
-    number,
+    number: all.length + 1,
     secret: crypto.randomUUID(),
     openedByName: `${user.firstName} ${user.lastName}`.trim(),
     openedAt: new Date(now).toISOString(),
     closesAt: new Date(now + VERIFICATION_MS).toISOString(),
     closedAt: null,
     result: null,
-  })
+  }
+  db().verifications.push(verification)
+  return verification
+}
+
+// POST /assemblies/:id/verifications
+export async function open(ctx: MockContext): Promise<IdResult> {
+  const { assembly, user } = await load(ctx, "/asambleas/conducir")
+  const { id, number } = openCheck(assembly, user)
   return {
     id,
     message:
@@ -215,6 +225,7 @@ interface LoadedPass {
   attendee: MockAttendee | null
   device: PassDevice
   code: string
+  body: { votingId?: string; choice?: string }
 }
 
 // F3-13: the pass on a phone; the first device after the desk keeps it.
@@ -223,6 +234,8 @@ async function loadPass(ctx: MockContext): Promise<LoadedPass> {
     token?: unknown
     deviceKey?: unknown
     code?: unknown
+    votingId?: string
+    choice?: string
   }>()
   const token = typeof body.token === "string" ? body.token.trim() : ""
   const key = typeof body.deviceKey === "string" ? body.deviceKey.trim() : ""
@@ -246,7 +259,7 @@ async function loadPass(ctx: MockContext): Promise<LoadedPass> {
   }
   const code = typeof body.code === "string" ? body.code.trim() : ""
   ctx.status = 200
-  return { assembly, attendee, device, code }
+  return { assembly, attendee, device, code, body }
 }
 
 // POST /attendance/pass
@@ -273,6 +286,9 @@ export async function pass(ctx: MockContext): Promise<PassModel> {
       device === "THIS" &&
       state !== "LEFT" &&
       DESK_STATUSES.includes(assembly.status),
+    voting: attendee
+      ? (passVoting(assembly, attendee, device)?.view ?? null)
+      : null,
   }
 }
 
@@ -298,6 +314,35 @@ export async function confirm(ctx: MockContext): Promise<IdResult> {
   })
   attendee.absentSince = null
   return { id: current.id, message: "Presencia confirmada. ¡Gracias!" }
+}
+
+// POST /attendance/vote (F3-09, D-033)
+export async function vote(ctx: MockContext): Promise<IdResult> {
+  const { assembly, attendee, device, body } = await loadPass(ctx)
+  if (!attendee) throw Errors.deskNotRegistered()
+  const choice = body.choice as VoteOption | undefined
+  if (!body.votingId || !choice || !VOTE_OPTIONS.includes(choice)) {
+    throw Errors.votingNotOpen()
+  }
+  const open = passVoting(assembly, attendee, device)
+  if (!open || open.voting.id !== body.votingId) throw Errors.votingNotOpen()
+  if (open.reason === "OTHER_DEVICE") throw Errors.verificationOtherDevice()
+  if (open.reason === "ALREADY_VOTED") throw Errors.votingAlreadyVoted()
+  if (open.reason === "NOT_PRESENT") throw Errors.votingNotPresent()
+  if (open.reason === "CONFIRM_FIRST") throw Errors.votingConfirmFirst()
+  db().ballots.push({
+    id: crypto.randomUUID(),
+    votingId: open.voting.id,
+    attendeeId: attendee.id,
+    choice,
+    coefficient: weightOf("COEFFICIENT", attendee.units),
+    units: attendee.units.length,
+    at: new Date().toISOString(),
+  })
+  return {
+    id: open.voting.id,
+    message: `Voto registrado: ${VOTE_OPTION_LABELS[choice]}.`,
+  }
 }
 
 // POST /attendance/leave
