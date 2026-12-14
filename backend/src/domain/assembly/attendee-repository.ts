@@ -25,4 +25,17 @@ export abstract class AttendeeRepository {
    * move, in one statement.
    */
   abstract saveMove(move: AttendanceMove): Promise<void>
+  /**
+   * F3-13: binds the pass to a device if it has none yet. False when
+   * another device took it first.
+   */
+  abstract bindDevice(
+    attendeeId: string,
+    deviceHash: string,
+    at: Date,
+  ): Promise<boolean>
+  /** F3-13: the desk frees the pass for a new phone. */
+  abstract releaseDevice(attendeeId: string): Promise<void>
+  /** F3-07: marks absent (a date) or present again (null). */
+  abstract setAbsent(attendeeIds: string[], since: Date | null): Promise<void>
 }

@@ -1,5 +1,4 @@
 import type { AssemblyStatus } from "@/models/assembly-model"
-import type { IdResult } from "@/models/id-result"
 import type {
   MyAssemblyItemModel,
   MyAssemblyModel,
@@ -18,7 +17,6 @@ import type { MockAssembly, MockProxy } from "../seed"
 import { db, findCondominiumById } from "../store"
 import { signAssemblyPass } from "../token"
 import { fileResponse, OPEN_STATUSES, rollOwners } from "./assembly-files"
-import { DESK_STATUSES, saveMove } from "./desk"
 
 // Mirrors backend get-my-assembly / list-my-assemblies handlers and
 // domain/assembly/attendee.ts (F2-10, F2-11, D-027).
@@ -89,11 +87,6 @@ async function loadMine(ctx: MockContext) {
   return { context, assembly, attendance }
 }
 
-const myAttendee = (assemblyId: string, userId: string) =>
-  db().attendees.find(
-    (a) => a.assemblyId === assemblyId && a.subject === `user:${userId}`
-  )
-
 // GET /assemblies/mine
 export async function listMine(
   ctx: MockContext
@@ -138,7 +131,6 @@ export async function getMine(ctx: MockContext): Promise<MyAssemblyModel> {
   }
 
   const granted = attendance.granted
-  const attendee = myAttendee(assembly.id, context.user.id)
   return {
     id: assembly.id,
     condominiumName: findCondominiumById(assembly.condominiumId)?.name ?? "",
@@ -186,33 +178,6 @@ export async function getMine(ctx: MockContext): Promise<MyAssemblyModel> {
     proxiesOpen: OPEN_STATUSES.includes(assembly.status),
     qr,
     noQrReason: showQr ? attendance.reason : "CLOSED",
-    presence: attendee
-      ? { registeredAt: attendee.registeredAt, leftAt: attendee.leftAt }
-      : null,
-    canLeave:
-      attendee !== undefined &&
-      attendee.leftAt === null &&
-      DESK_STATUSES.includes(assembly.status),
-  }
-}
-
-// POST /assemblies/:id/mine/leave: «Me retiro» (F3-05, D-031).
-export async function leaveMine(ctx: MockContext): Promise<IdResult> {
-  const { context, assembly } = await loadMine(ctx)
-  if (!DESK_STATUSES.includes(assembly.status)) throw Errors.deskClosed()
-  const attendee = myAttendee(assembly.id, context.user.id)
-  if (!attendee) throw Errors.deskNotRegistered()
-  if (attendee.leftAt) throw Errors.deskNotPresent()
-  saveMove(attendee, "LEFT", {
-    id: context.user.id,
-    name: attendee.fullName,
-    selfService: true,
-  })
-  ctx.status = 200
-  return {
-    id: attendee.id,
-    message:
-      "Registramos tu salida. Si vuelves, pasa por la mesa de registro.",
   }
 }
 

@@ -12,6 +12,11 @@ export abstract class AssemblyRepository {
     condominiumId: string,
     id: string,
   ): Promise<Assembly | null>
+  /**
+   * Only after verifying a signed personal QR (D-027), which carries the
+   * assembly: the pass of a person without a session (F3-13).
+   */
+  abstract findForPass(id: string): Promise<Assembly | null>
   /** Most recent date first. */
   abstract search(params: AssemblySearchModel): Promise<Assembly[]>
   abstract totalRows(

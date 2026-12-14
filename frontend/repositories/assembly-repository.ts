@@ -28,6 +28,12 @@ import type {
   QuorumModel,
 } from "@/models/desk-model"
 import type { IdResult } from "@/models/id-result"
+import type {
+  PassInputModel,
+  PassModel,
+  VerificationCodeModel,
+  VerificationsModel,
+} from "@/models/presence-model"
 import type { Result } from "@/models/result"
 
 // Assemblies of the active condominium (F2-01, F2-02); the tenant comes
@@ -146,18 +152,74 @@ class AssemblyRepository extends HttpClient {
     return this.getData<IdResult>(response)
   }
 
+  // F3-13 (D-032): frees the pass for a new phone.
+  async releaseDevice(
+    id: string,
+    attendeeId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/desk/attendees/${attendeeId}/release-device`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  // F3-06/F3-14 (D-032): presence checks.
+  async listVerifications(id: string): Promise<VerificationsModel | undefined> {
+    const url = `/assemblies/${id}/verifications`
+    const response = await this.http("GET", url, { cache: "no-store" })
+    return this.getData<VerificationsModel>(response)
+  }
+
+  async openVerification(id: string): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/verifications`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  async closeVerification(
+    id: string,
+    verificationId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/verifications/${verificationId}/close`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  async getVerificationCode(
+    id: string
+  ): Promise<VerificationCodeModel | undefined> {
+    const url = `/assemblies/${id}/verifications/current/code`
+    const response = await this.http("GET", url, { cache: "no-store" })
+    return this.getData<VerificationCodeModel>(response)
+  }
+
+  // F3-13: the personal pass on this phone (public: the token is the key).
+  async getPass(input: PassInputModel): Promise<PassModel | undefined> {
+    const response = await this.http("POST", "/attendance/pass", {
+      body: input,
+    })
+    return this.getData<PassModel>(response)
+  }
+
+  async confirmPresence(input: PassInputModel): Promise<IdResult | undefined> {
+    const response = await this.http("POST", "/attendance/confirm", {
+      body: input,
+    })
+    return this.getData<IdResult>(response)
+  }
+
+  async leaveByPass(input: PassInputModel): Promise<IdResult | undefined> {
+    const response = await this.http("POST", "/attendance/leave", {
+      body: input,
+    })
+    return this.getData<IdResult>(response)
+  }
+
   // F3-04 (D-031): quorum in the room right now.
   async getQuorum(id: string): Promise<QuorumModel | undefined> {
     const response = await this.http("GET", `/assemblies/${id}/quorum`, {
       cache: "no-store",
     })
     return this.getData<QuorumModel>(response)
-  }
-
-  // F3-05: «Me retiro» from «Mis asambleas».
-  async leaveMyAssembly(id: string): Promise<IdResult | undefined> {
-    const response = await this.http("POST", `/assemblies/${id}/mine/leave`)
-    return this.getData<IdResult>(response)
   }
 
   // F3-02: manual back-up by unit, name or document.

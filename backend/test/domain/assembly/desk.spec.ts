@@ -80,6 +80,8 @@ const attendee = (subject: string, units: string[]): Attendee => ({
   registeredName: 'Operador',
   registeredAt: new Date(),
   leftAt: null,
+  absentSince: null,
+  deviceHash: null,
   units: roll
     .filter((u) => units.includes(u.number))
     .map((u) => ({
@@ -143,6 +145,7 @@ describe('desk entitlement and preview (F3-01, D-030)', () => {
       units: 1,
       coefficient: 25,
       left: 0,
+      absent: 0,
     })
   })
 
@@ -156,6 +159,22 @@ describe('desk entitlement and preview (F3-01, D-030)', () => {
       'Se retiró de la asamblea: su coeficiente no cuenta.',
     )
     expect(deskTotals(attendees)).toMatchObject({ attendees: 1, left: 1 })
+  })
+
+  it('who did not confirm a check is absent, not gone (F3-07)', () => {
+    const absent = {
+      ...attendee('user:ana', ['101']),
+      absentSince: new Date(),
+    }
+    const attendees = [absent, attendee('user:luis', ['102'])]
+    const entitlement = deskEntitlement(roll, [], user('ana'))
+    const preview = deskPreview(user('ana'), entitlement, attendees)
+    expect(preview).toMatchObject({ canLeave: false, canReturn: true })
+    expect(deskTotals(attendees)).toMatchObject({
+      attendees: 1,
+      left: 0,
+      absent: 1,
+    })
   })
 
   it('quorum needs more than the threshold (F3-04)', () => {

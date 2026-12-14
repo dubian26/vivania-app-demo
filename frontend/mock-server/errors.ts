@@ -443,6 +443,51 @@ export const Errors = {
       "validation",
       "Desk.NotRegistered"
     ),
+  // F3-06/F3-07/F3-13 (D-032): presence checks and the pass.
+  verificationAlreadyOpen: () =>
+    new MockError(
+      "Ya hay una verificación abierta: espera a que cierre.",
+      "validation",
+      "Verification.AlreadyOpen"
+    ),
+  verificationNotOpen: () =>
+    new MockError(
+      "No hay una verificación de presencia abierta.",
+      "validation",
+      "Verification.NotOpen"
+    ),
+  verificationInvalidCode: () =>
+    new MockError(
+      "El código de la sala ya cambió o no es válido: vuelve a escanear " +
+        "el QR que se proyecta.",
+      "validation",
+      "Verification.InvalidCode"
+    ),
+  verificationAlreadyConfirmed: () =>
+    new MockError(
+      "Ya confirmaste tu presencia en esta verificación.",
+      "validation",
+      "Verification.AlreadyConfirmed"
+    ),
+  verificationOtherDevice: () =>
+    new MockError(
+      "Tu pase está activo en otro dispositivo. Si cambiaste de teléfono, " +
+        "pide a la mesa de registro que lo libere.",
+      "validation",
+      "Verification.OtherDevice"
+    ),
+  verificationLeft: () =>
+    new MockError(
+      "Saliste de la asamblea: pasa por la mesa de registro para volver.",
+      "validation",
+      "Verification.Left"
+    ),
+  verificationNotInProgress: () =>
+    new MockError(
+      "Las verificaciones de presencia se hacen con la asamblea en curso.",
+      "validation",
+      "Verification.NotInProgress"
+    ),
   // F3-01/F3-02/F3-03 (D-030): registration desk.
   deskClosed: () =>
     new MockError(

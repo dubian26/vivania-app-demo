@@ -47,8 +47,6 @@ const BASE: MyAssemblyModel = {
   proxiesOpen: true,
   qr: { token: "pass.signature", expiresAt: "2099-03-23T00:00:00.000Z" },
   noQrReason: null,
-  presence: null,
-  canLeave: false,
 }
 
 describe("MyAssemblyView", () => {

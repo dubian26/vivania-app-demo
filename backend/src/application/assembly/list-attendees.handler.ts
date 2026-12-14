@@ -7,7 +7,7 @@ import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { totalCoefficient } from '@/domain/assembly/assembly-roll'
 import { AttendeeRepository } from '@/domain/assembly/attendee-repository'
-import { deskTotals } from '@/domain/assembly/desk'
+import { deskTotals, attendeeState } from '@/domain/assembly/desk'
 import type {
   AttendeesResult,
   ListAttendeesQuery,
@@ -47,6 +47,9 @@ export class ListAttendeesHandler
         registeredName: attendee.registeredName,
         registeredAt: attendee.registeredAt,
         leftAt: attendee.leftAt,
+        absentSince: attendee.absentSince,
+        state: attendeeState(attendee),
+        hasDevice: attendee.deviceHash !== null,
         units: attendee.units,
         coefficient: totalCoefficient(attendee.units),
       })),

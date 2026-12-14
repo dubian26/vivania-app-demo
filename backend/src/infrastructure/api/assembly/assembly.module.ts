@@ -35,9 +35,25 @@ import { TransitionAssemblyHandler } from '@/application/assembly/transition-ass
 import { DeskService } from '@/application/assembly/desk.service'
 import { AssemblyLiveService } from '@/application/assembly/assembly-live.service'
 import { GetQuorumHandler } from '@/application/assembly/get-quorum.handler'
-import { LeaveMyAssemblyHandler } from '@/application/assembly/leave-my-assembly.handler'
 import { MoveAttendeeHandler } from '@/application/assembly/move-attendee.handler'
 import { QuorumService } from '@/application/assembly/quorum.service'
+import { VerificationService } from '@/application/assembly/verification.service'
+import {
+  CloseVerificationHandler,
+  GetVerificationCodeHandler,
+  ListVerificationsHandler,
+  OpenVerificationHandler,
+  VerificationAccess,
+} from '@/application/assembly/verification.handlers'
+import {
+  ConfirmPresenceHandler,
+  GetPassHandler,
+  LeaveByPassHandler,
+  PassService,
+} from '@/application/assembly/pass.handlers'
+import { ReleaseDeviceHandler } from '@/application/assembly/release-device.handler'
+import { AttendanceController } from './attendance.controller'
+import { VerificationController } from './verification.controller'
 import { ListAttendeesHandler } from '@/application/assembly/list-attendees.handler'
 import { PreviewCheckInHandler } from '@/application/assembly/preview-check-in.handler'
 import { RegisterAttendeeHandler } from '@/application/assembly/register-attendee.handler'
@@ -59,6 +75,8 @@ import { MyAssemblyController } from './my-assembly.controller'
     AssemblyController,
     AgendaController,
     DeskController,
+    VerificationController,
+    AttendanceController,
     AssemblyDocumentController,
     AssemblyProxyController,
   ],
@@ -72,9 +90,19 @@ import { MyAssemblyController } from './my-assembly.controller'
     DeskService,
     AssemblyLiveService,
     QuorumService,
+    VerificationService,
+    VerificationAccess,
+    OpenVerificationHandler,
+    CloseVerificationHandler,
+    ListVerificationsHandler,
+    GetVerificationCodeHandler,
+    PassService,
+    GetPassHandler,
+    ConfirmPresenceHandler,
+    LeaveByPassHandler,
+    ReleaseDeviceHandler,
     GetQuorumHandler,
     MoveAttendeeHandler,
-    LeaveMyAssemblyHandler,
     PreviewCheckInHandler,
     RegisterAttendeeHandler,
     ListAttendeesHandler,

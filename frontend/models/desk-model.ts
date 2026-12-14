@@ -33,6 +33,10 @@ export interface DeskPreviewModel {
     registeredName: string
     // F3-05: set while the person is out of the room.
     leftAt: string | null
+    // F3-07: set when a verification closed without their confirmation.
+    absentSince: string | null
+    // F3-13: a phone is bound to the pass; the desk may release it.
+    hasDevice: boolean
   } | null
   units: PreviewUnitModel[]
   // Coefficient of the units that would be registered now.
@@ -56,6 +60,11 @@ export interface AttendeeModel {
   registeredAt: string
   // F3-05: set while the person is out; their units do not count.
   leftAt: string | null
+  // F3-07: absent since a verification they did not confirm.
+  absentSince: string | null
+  state: "PRESENT" | "ABSENT" | "LEFT"
+  // F3-13: a phone is bound to the pass.
+  hasDevice: boolean
   units: AttendeeUnitModel[]
   coefficient: number
 }
@@ -68,6 +77,8 @@ export interface AttendeesModel {
     units: number
     coefficient: number
     left: number
+    // Absent since a presence check (F3-07).
+    absent: number
   }
   attendees: AttendeeModel[]
 }
@@ -100,6 +111,7 @@ export interface QuorumModel {
   attendees: number
   units: number
   left: number
+  absent: number
   // Moves whenever attendance, status or agenda change.
   version: string
 }

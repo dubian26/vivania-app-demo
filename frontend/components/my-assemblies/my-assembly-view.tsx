@@ -16,6 +16,7 @@ import {
   assemblyLabel,
 } from "@/components/assemblies/assembly-schedule"
 import { AssemblyStatusBadge } from "@/components/assemblies/assembly-status-badge"
+import { PassPanel } from "@/components/presence/pass-panel"
 import { ProxyRegisterDialog } from "@/components/assemblies/proxy-register-dialog"
 import { Title } from "@/components/common/title"
 import { Badge } from "@/components/ui/badge"
@@ -23,7 +24,6 @@ import { Button } from "@/components/ui/button"
 import { useAppContext } from "@/contexts/app-context"
 import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
-import { formatAssemblyTime } from "@/lib/assembly-schedule"
 import { formatCoefficient } from "@/lib/number-format"
 import { saveFile } from "@/lib/save-file"
 import { cn } from "@/lib/utils"
@@ -32,6 +32,7 @@ import {
   PROXY_STATUS_LABELS,
 } from "@/models/assembly-files-model"
 import { NO_QR_TEXT, type MyAssemblyModel } from "@/models/my-assembly-model"
+import type { AssemblyStatus } from "@/models/assembly-model"
 import { UNIT_TYPE_LABELS } from "@/models/unit-model"
 import { formatFileSize } from "@/models/upload-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
@@ -42,7 +43,6 @@ import {
   FileText,
   ListOrdered,
   Loader2,
-  LogOut,
   QrCode,
   Signature,
   Vote,
@@ -50,6 +50,9 @@ import {
 import Link from "next/link"
 import { useState, type ReactNode } from "react"
 import { AttendeeQr } from "./attendee-qr"
+
+// F3-13 (D-032): the pass works on the phone while the desk is open.
+const DESK_OPEN: AssemblyStatus[] = ["REGISTRATION", "IN_PROGRESS", "SUSPENDED"]
 
 type Unit = MyAssemblyModel["units"][number]
 
@@ -101,77 +104,12 @@ function Section({
   )
 }
 
-const LEAVE_MESSAGE =
-  "Tu coeficiente deja de contar para el quórum y no podrás votar. Si " +
-  "vuelves, pasa por la mesa de registro."
-
-// F3-05 (D-031): registration at the desk and «Me retiro».
-function Presence({ data }: { data: MyAssemblyModel }) {
-  const { refresh } = useRouteTransition()
-  const { run, loading } = useAsync()
-  const { showMessage } = useAppContext()
-  const [open, setOpen] = useState(false)
-  const presence = data.presence
-  if (!presence) return null
-
-  const handleLeave = async () => {
-    const result = await run(createAssemblyRepo().leaveMyAssembly(data.id))
-    if (!result) return
-    showMessage(result.message)
-    setOpen(false)
-    refresh()
-  }
-
-  const text = presence.leftAt
-    ? `Saliste a las ${formatAssemblyTime(presence.leftAt)}; si vuelves, ` +
-      "pasa por la mesa de registro."
-    : "Estás registrada en la asamblea desde las " +
-      formatAssemblyTime(presence.registeredAt)
-  return (
-    <div
-      className={cn(
-        "flex flex-col gap-2 rounded-lg border border-border/70 p-3",
-        "text-sm sm:flex-row sm:items-center sm:justify-between"
-      )}
-    >
-      <p className="text-muted-foreground">{text}</p>
-      {data.canLeave && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="self-start sm:self-auto"
-          onClick={() => setOpen(true)}
-        >
-          <LogOut data-icon="inline-start" />
-          Me retiro
-        </Button>
-      )}
-      <AlertDialog open={open} onOpenChange={(next) => !next && setOpen(false)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Retirarme de la asamblea</AlertDialogTitle>
-            <AlertDialogDescription>{LEAVE_MESSAGE}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={loading}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleLeave} disabled={loading}>
-              {loading && (
-                <Loader2 className="animate-spin" data-icon="inline-start" />
-              )}
-              Me retiro
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
-  )
-}
-
 function QrSection({ data }: { data: MyAssemblyModel }) {
   return (
     <Section id="qr-heading" title="Mi código QR" icon={<QrCode />}>
-      <Presence data={data} />
+      {data.qr && DESK_OPEN.includes(data.status) && (
+        <PassPanel token={data.qr.token} />
+      )}
       {data.qr ? (
         <div className="flex flex-col items-center gap-3 text-center">
           <AttendeeQr token={data.qr.token} />

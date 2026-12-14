@@ -2,6 +2,7 @@ import * as agenda from "./handlers/agenda"
 import * as assemblies from "./handlers/assemblies"
 import * as conduct from "./handlers/conduct"
 import * as desk from "./handlers/desk"
+import * as presence from "./handlers/presence"
 import * as files from "./handlers/assembly-files"
 import * as mine from "./handlers/my-assemblies"
 import * as convocation from "./handlers/convocation"
@@ -130,8 +131,27 @@ define(
   "/assemblies/:id/desk/attendees/:attendeeId/return",
   desk.comeBack
 )
+define(
+  "POST",
+  "/assemblies/:id/desk/attendees/:attendeeId/release-device",
+  desk.releaseDevice
+)
 define("GET", "/assemblies/:id/quorum", desk.quorum)
-define("POST", "/assemblies/:id/mine/leave", mine.leaveMine)
+define("GET", "/assemblies/:id/verifications", presence.list)
+define("POST", "/assemblies/:id/verifications", presence.open)
+define(
+  "GET",
+  "/assemblies/:id/verifications/current/code",
+  presence.code
+)
+define(
+  "POST",
+  "/assemblies/:id/verifications/:verificationId/close",
+  presence.closeNow
+)
+define("POST", "/attendance/pass", presence.pass)
+define("POST", "/attendance/confirm", presence.confirm)
+define("POST", "/attendance/leave", presence.leave)
 define("GET", "/assemblies/:id/roll", convocation.roll)
 define("GET", "/assemblies/:id/notices", convocation.notices)
 define("POST", "/assemblies/:id/notices/resend", convocation.resend)

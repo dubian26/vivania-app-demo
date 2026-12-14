@@ -29,6 +29,8 @@ const toAttendee = (record: AttendeeRecord): Attendee => ({
   registeredName: record.registeredName,
   registeredAt: record.registeredAt,
   leftAt: record.leftAt,
+  absentSince: record.absentSince,
+  deviceHash: record.deviceHash,
   units: record.units.map((unit) => ({
     rollUnitId: unit.rollUnitId,
     tower: unit.tower,
@@ -79,6 +81,8 @@ export class PrismaAttendeeRepository implements AttendeeRepository {
       where: { id: move.attendeeId },
       data: {
         leftAt: move.kind === 'LEFT' ? move.at : null,
+        // Coming back through the desk also ends an absence (F3-07).
+        ...(move.kind === 'RETURNED' ? { absentSince: null } : {}),
         moves: {
           create: {
             id: move.id,
@@ -115,5 +119,32 @@ export class PrismaAttendeeRepository implements AttendeeRepository {
       if (isUniqueViolation(error)) throw DeskError.Conflict()
       throw error
     }
+  }
+
+  async bindDevice(
+    attendeeId: string,
+    deviceHash: string,
+    at: Date,
+  ): Promise<boolean> {
+    const result = await this.dbContext.client().assemblyAttendees.updateMany({
+      where: { id: attendeeId, deviceHash: null },
+      data: { deviceHash, deviceBoundAt: at },
+    })
+    return result.count === 1
+  }
+
+  async releaseDevice(attendeeId: string): Promise<void> {
+    await this.dbContext.client().assemblyAttendees.update({
+      where: { id: attendeeId },
+      data: { deviceHash: null, deviceBoundAt: null },
+    })
+  }
+
+  async setAbsent(attendeeIds: string[], since: Date | null): Promise<void> {
+    if (attendeeIds.length === 0) return
+    await this.dbContext.client().assemblyAttendees.updateMany({
+      where: { id: { in: attendeeIds } },
+      data: { absentSince: since },
+    })
   }
 }

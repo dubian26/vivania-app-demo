@@ -12,6 +12,7 @@ import { TransitionAssemblyCommand } from '@/application/assembly/transition-ass
 import { TransitionAssemblyHandler } from '@/application/assembly/transition-assembly.handler'
 import type { AssemblyLiveService } from '@/application/assembly/assembly-live.service'
 import type { QuorumService } from '@/application/assembly/quorum.service'
+import type { VerificationService } from '@/application/assembly/verification.service'
 import type { TxManager } from '@/base/contracts/tx-manager'
 import {
   AgendaItem,
@@ -102,6 +103,10 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
     events as unknown as AssemblyEventRepository,
     live as unknown as AssemblyLiveService,
   ] as const
+  const verifications = {
+    current: jest.fn().mockResolvedValue(null),
+    close: jest.fn(),
+  }
   const quorum = {
     of: jest.fn().mockResolvedValue({
       presentPercent: 60,
@@ -112,6 +117,7 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
   const transitionDeps = [
     ...deps,
     quorum as unknown as QuorumService,
+    verifications as unknown as VerificationService,
   ] as const
   const as = <T>(paths: string[], work: () => Promise<T>) =>
     ctx.run(

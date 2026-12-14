@@ -35,6 +35,8 @@ export function AttendeeList({ data }: { data: AttendeesModel }) {
           {`${percent(totals.coefficient)} del coeficiente`}
           {totals.left > 0 &&
             ` · ${count(totals.left, "se retiró", "se retiraron")}`}
+          {totals.absent > 0 &&
+            ` · ${count(totals.absent, "ausente", "ausentes")}`}
         </p>
       </div>
       {attendees.length === 0 ? (
@@ -55,7 +57,7 @@ export function AttendeeList({ data }: { data: AttendeesModel }) {
                 <span
                   className={cn(
                     "text-sm font-medium break-words",
-                    attendee.leftAt && "text-muted-foreground"
+                    attendee.state !== "PRESENT" && "text-muted-foreground"
                   )}
                 >
                   {attendee.fullName}
@@ -63,6 +65,12 @@ export function AttendeeList({ data }: { data: AttendeesModel }) {
                 {attendee.leftAt && (
                   <span className="text-xs text-amber-800 dark:text-amber-300">
                     {`Salió a las ${formatAssemblyTime(attendee.leftAt)}`}
+                  </span>
+                )}
+                {attendee.state === "ABSENT" && attendee.absentSince && (
+                  <span className="text-xs text-amber-800 dark:text-amber-300">
+                    {"Ausente desde las " +
+                      formatAssemblyTime(attendee.absentSince)}
                   </span>
                 )}
                 <span className="text-xs text-muted-foreground">
@@ -77,7 +85,8 @@ export function AttendeeList({ data }: { data: AttendeesModel }) {
               <span
                 className={cn(
                   "shrink-0 text-sm tabular-nums",
-                  attendee.leftAt && "text-muted-foreground line-through"
+                  attendee.state !== "PRESENT" &&
+                    "text-muted-foreground line-through"
                 )}
               >
                 {percent(attendee.coefficient)}

@@ -66,6 +66,10 @@ export interface Attendee {
   registeredAt: Date
   /** F3-05: set while the person is out of the room. */
   leftAt: Date | null
+  /** F3-07: set when a verification closed without their confirmation. */
+  absentSince: Date | null
+  /** F3-13: sha256 of the key of the device bound to the pass. */
+  deviceHash: string | null
   units: AttendeeUnit[]
 }
 
@@ -82,8 +86,18 @@ export interface AttendanceMove {
   at: Date
 }
 
-export const isPresent = (attendee: Pick<Attendee, 'leftAt'>) =>
-  attendee.leftAt === null
+/** Counts for the quorum: in the room and not absent (F3-05, F3-07). */
+export const isPresent = (
+  attendee: Pick<Attendee, 'leftAt' | 'absentSince'>,
+) => attendee.leftAt === null && attendee.absentSince === null
+
+/** F3-07 (D-032): state of a registered person. */
+export type AttendeeState = 'PRESENT' | 'ABSENT' | 'LEFT'
+
+export const attendeeState = (
+  attendee: Pick<Attendee, 'leftAt' | 'absentSince'>,
+): AttendeeState =>
+  attendee.leftAt ? 'LEFT' : attendee.absentSince ? 'ABSENT' : 'PRESENT'
 
 /** What the person may bring according to the roll and the proxies. */
 export interface DeskEntitlement {
@@ -165,8 +179,13 @@ export interface DeskPreview {
   fullName: string
   /** This person's registration, if it already exists. */
   registered:
-    | (Pick<Attendee, 'registeredAt' | 'registeredName' | 'leftAt'> & {
+    | (Pick<
+        Attendee,
+        'registeredAt' | 'registeredName' | 'leftAt' | 'absentSince'
+      > & {
         attendeeId: string
+        /** F3-13: a phone is bound; the desk may release it. */
+        hasDevice: boolean
       })
     | null
   units: PreviewUnit[]
@@ -207,8 +226,13 @@ export function deskPreview(
   const free = units.filter((unit) => !unit.takenBy)
   const alerts: string[] = []
   if (mine && isPresent(mine)) alerts.push('Ya está registrada.')
-  if (mine && !isPresent(mine)) {
+  if (mine?.leftAt) {
     alerts.push('Se retiró de la asamblea: su coeficiente no cuenta.')
+  } else if (mine?.absentSince) {
+    alerts.push(
+      'Quedó ausente en la última verificación: no cuenta hasta que ' +
+        'confirme o pase por la mesa.',
+    )
   }
   if (entitlement.delegatedTo) {
     alerts.push(`Delegó su voto en ${entitlement.delegatedTo}.`)
@@ -237,6 +261,8 @@ export function deskPreview(
           registeredAt: mine.registeredAt,
           registeredName: mine.registeredName,
           leftAt: mine.leftAt,
+          absentSince: mine.absentSince,
+          hasDevice: mine.deviceHash !== null,
         }
       : null,
     units: mine
@@ -252,7 +278,8 @@ export function deskPreview(
 
 /**
  * Coefficient and units present among the registered attendees. Those
- * who left (F3-05) only count in `left`.
+ * who left (F3-05) only count in `left`; those who did not confirm a
+ * presence check (F3-07), in `absent`.
  */
 export function deskTotals(attendees: Attendee[]) {
   const present = attendees.filter(isPresent)
@@ -261,6 +288,9 @@ export function deskTotals(attendees: Attendee[]) {
     attendees: present.length,
     units: units.length,
     coefficient: totalCoefficient(units),
-    left: attendees.length - present.length,
+    left: attendees.filter((attendee) => attendee.leftAt !== null).length,
+    absent: attendees.filter(
+      (attendee) => attendee.leftAt === null && attendee.absentSince !== null,
+    ).length,
   }
 }

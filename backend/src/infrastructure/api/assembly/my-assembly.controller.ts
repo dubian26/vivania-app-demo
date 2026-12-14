@@ -1,16 +1,8 @@
 import { GetMyAssemblyQuery } from '@/application/assembly/get-my-assembly.query'
 import { GetMyDocumentFileQuery } from '@/application/assembly/get-my-document-file.query'
-import { LeaveMyAssemblyCommand } from '@/application/assembly/leave-my-assembly.command'
 import { ListMyAssembliesQuery } from '@/application/assembly/list-my-assemblies.query'
 import { Mediator } from '@/base/mediator'
-import {
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Res,
-} from '@nestjs/common'
+import { Controller, Get, Param, Res } from '@nestjs/common'
 import { type FastifyReply } from 'fastify'
 import { sendFile } from '../send-file'
 
@@ -31,13 +23,6 @@ export class MyAssemblyController {
   @Get(':assemblyId/mine')
   get(@Param('assemblyId') assemblyId: string) {
     return this.mediator.send(new GetMyAssemblyQuery(assemblyId))
-  }
-
-  /** F3-05 (D-031): «Me retiro». */
-  @Post(':assemblyId/mine/leave')
-  @HttpCode(200)
-  leave(@Param('assemblyId') assemblyId: string) {
-    return this.mediator.send(new LeaveMyAssemblyCommand(assemblyId))
   }
 
   @Get(':assemblyId/mine/documents/:id/file')

@@ -8,6 +8,8 @@ import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-reposi
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import type { GetQuorumQuery, QuorumResult } from './get-quorum.query'
 import { QuorumService } from './quorum.service'
+import { VerificationService } from './verification.service'
+import { VerificationRepository } from '@/domain/assembly/verification-repository'
 
 /** F3-04 (D-031): quorum in the room right now. */
 @Injectable()
@@ -19,6 +21,8 @@ export class GetQuorumHandler
     private readonly assemblyRepository: AssemblyRepository,
     private readonly eventRepository: AssemblyEventRepository,
     private readonly quorumService: QuorumService,
+    private readonly verificationService: VerificationService,
+    private readonly verificationRepository: VerificationRepository,
   ) { }
 
   async handle(request: GetQuorumQuery): Promise<QuorumResult> {
@@ -28,6 +32,10 @@ export class GetQuorumHandler
     const assembly = await this.assemblyRepository.findById(condominiumId, id)
     if (!assembly) throw AssemblyError.NotExists()
 
+    // Closes a verification whose time ended (F3-06).
+    const verifications = await this.verificationService.list(assembly)
+    const confirmations =
+      await this.verificationRepository.countConfirmations(assembly.id)
     const quorum = await this.quorumService.of(assembly)
     const events = await this.eventRepository.listByAssembly(assembly.id)
     return {
@@ -39,7 +47,11 @@ export class GetQuorumHandler
         events.length,
         quorum.attendees,
         quorum.left,
+        quorum.absent,
         quorum.presentCoefficient,
+        verifications.length,
+        verifications.filter((v) => v.closedAt !== null).length,
+        confirmations,
       ].join(':'),
     }
   }
