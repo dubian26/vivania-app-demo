@@ -35,6 +35,15 @@ interface Person {
   fullName: string
 }
 
+// Counts for the quorum: in the room and not absent (F3-05, F3-07).
+export const isPresent = (a: Pick<MockAttendee, "leftAt" | "absentSince">) =>
+  a.leftAt === null && a.absentSince === null
+
+export const attendeeState = (
+  a: Pick<MockAttendee, "leftAt" | "absentSince">
+): "PRESENT" | "ABSENT" | "LEFT" =>
+  a.leftAt ? "LEFT" : a.absentSince ? "ABSENT" : "PRESENT"
+
 const round = (value: number) => Math.round(value * 1e6) / 1e6
 const sum = (units: { coefficient: number }[]) =>
   round(units.reduce((total, unit) => total + unit.coefficient, 0))
@@ -170,9 +179,14 @@ function preview(assemblyId: string, person: Person): DeskPreviewModel {
   }))
   const free = units.filter((unit) => !unit.takenBy)
   const alerts: string[] = []
-  if (mine && !mine.leftAt) alerts.push("Ya está registrada.")
+  if (mine && isPresent(mine)) alerts.push("Ya está registrada.")
   if (mine?.leftAt) {
     alerts.push("Se retiró de la asamblea: su coeficiente no cuenta.")
+  } else if (mine?.absentSince) {
+    alerts.push(
+      "Quedó ausente en la última verificación: no cuenta hasta que " +
+        "confirme o pase por la mesa."
+    )
   }
   if (rights.delegatedTo) {
     alerts.push(`Delegó su voto en ${rights.delegatedTo}.`)
@@ -195,6 +209,8 @@ function preview(assemblyId: string, person: Person): DeskPreviewModel {
           registeredAt: mine.registeredAt,
           registeredName: mine.registeredName,
           leftAt: mine.leftAt,
+          absentSince: mine.absentSince,
+          hasDevice: mine.deviceHash !== null,
         }
       : null,
     units: mine
@@ -202,8 +218,8 @@ function preview(assemblyId: string, person: Person): DeskPreviewModel {
       : units,
     coefficient: sum(mine ? mine.units : free),
     canRegister: !mine && free.length > 0,
-    canLeave: mine !== undefined && mine.leftAt === null,
-    canReturn: mine !== undefined && mine.leftAt !== null,
+    canLeave: mine !== undefined && isPresent(mine),
+    canReturn: mine !== undefined && !isPresent(mine),
     alerts,
   }
 }
@@ -279,6 +295,8 @@ export async function register(ctx: MockContext): Promise<IdResult> {
     registeredName: `${operator.firstName} ${operator.lastName}`.trim(),
     registeredAt: new Date().toISOString(),
     leftAt: null,
+    absentSince: null,
+    deviceHash: null,
     units,
     coefficient: sum(units),
   }
@@ -318,6 +336,9 @@ export async function list(ctx: MockContext): Promise<AttendeesModel> {
       registeredName: attendee.registeredName,
       registeredAt: attendee.registeredAt,
       leftAt: attendee.leftAt,
+      absentSince: attendee.absentSince,
+      state: attendeeState(attendee),
+      hasDevice: attendee.deviceHash !== null,
       units: attendee.units,
       coefficient: attendee.coefficient,
     })),
@@ -326,13 +347,15 @@ export async function list(ctx: MockContext): Promise<AttendeesModel> {
 
 // F3-05: those who left only count in `left`.
 function deskTotals(attendees: MockAttendee[]) {
-  const present = attendees.filter((a) => a.leftAt === null)
+  const present = attendees.filter(isPresent)
   const units = present.flatMap((a) => a.units)
   return {
     attendees: present.length,
     units: units.length,
     coefficient: sum(units),
-    left: attendees.length - present.length,
+    left: attendees.filter((a) => a.leftAt !== null).length,
+    absent: attendees.filter((a) => a.leftAt === null && a.absentSince)
+      .length,
   }
 }
 
@@ -354,6 +377,14 @@ export function quorumOf(assembly: MockAssembly): QuorumModel {
   const events = db().assemblyEvents.filter(
     (e) => e.assemblyId === assembly.id
   ).length
+  const verifications = db().verifications.filter(
+    (v) => v.assemblyId === assembly.id
+  )
+  const closed = verifications.filter((v) => v.closedAt !== null).length
+  const ids = new Set(verifications.map((v) => v.id))
+  const confirmations = db().confirmations.filter((c) =>
+    ids.has(c.verificationId)
+  ).length
   return {
     assemblyId: assembly.id,
     status: assembly.status,
@@ -365,12 +396,17 @@ export function quorumOf(assembly: MockAssembly): QuorumModel {
     attendees: totals.attendees,
     units: totals.units,
     left: totals.left,
+    absent: totals.absent,
     version: [
       assembly.status,
       events,
       totals.attendees,
       totals.left,
+      totals.absent,
       totals.coefficient,
+      verifications.length,
+      closed,
+      confirmations,
     ].join(":"),
   }
 }
@@ -399,6 +435,8 @@ export function saveMove(
 ) {
   const at = new Date().toISOString()
   attendee.leftAt = kind === "LEFT" ? at : null
+  // Coming back through the desk also ends an absence (F3-07).
+  if (kind === "RETURNED") attendee.absentSince = null
   db().attendanceMoves.push({
     id: crypto.randomUUID(),
     attendeeId: attendee.id,
@@ -421,8 +459,8 @@ async function move(
     (a) => a.assemblyId === assembly.id && a.id === ctx.params.attendeeId
   )
   if (!attendee) throw Errors.deskAttendeeNotFound()
-  if (kind === "LEFT" && attendee.leftAt) throw Errors.deskNotPresent()
-  if (kind === "RETURNED" && !attendee.leftAt) throw Errors.deskNotLeft()
+  if (kind === "LEFT" && !isPresent(attendee)) throw Errors.deskNotPresent()
+  if (kind === "RETURNED" && isPresent(attendee)) throw Errors.deskNotLeft()
   const operator = context.user
   saveMove(attendee, kind, {
     id: operator.id,
@@ -440,15 +478,30 @@ async function move(
   }
 }
 
+// POST /assemblies/:id/desk/attendees/:attendeeId/release-device (F3-13)
+export async function releaseDevice(ctx: MockContext): Promise<IdResult> {
+  const assembly = await openAssembly(ctx)
+  const attendee = db().attendees.find(
+    (a) => a.assemblyId === assembly.id && a.id === ctx.params.attendeeId
+  )
+  if (!attendee) throw Errors.deskAttendeeNotFound()
+  attendee.deviceHash = null
+  ctx.status = 200
+  return {
+    id: attendee.id,
+    message:
+      `Dispositivo de ${attendee.fullName} liberado: el próximo celular ` +
+      "que abra su pase queda activo.",
+  }
+}
+
 // POST /assemblies/:id/desk/attendees/:attendeeId/leave
 export const leave = (ctx: MockContext) => move(ctx, "LEFT")
 // POST /assemblies/:id/desk/attendees/:attendeeId/return
 export const comeBack = (ctx: MockContext) => move(ctx, "RETURNED")
 
 // GET /assemblies/:id/desk/search?q=
-export async function search(
-  ctx: MockContext
-): Promise<DeskCandidateModel[]> {
+export async function search(ctx: MockContext): Promise<DeskCandidateModel[]> {
   const assembly = await openAssembly(ctx)
   const raw = (ctx.query.get("q") ?? "").trim()
   if (raw.length < 2) {

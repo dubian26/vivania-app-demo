@@ -16,7 +16,7 @@ import type {
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { Loader2, RefreshCw, Search } from "lucide-react"
 import { useState, type FormEvent } from "react"
-import { CheckInDialog } from "./check-in-dialog"
+import { CheckInDialog, type DeskMove } from "./check-in-dialog"
 import { QrScanner } from "./qr-scanner"
 
 const NOT_A_PASS =
@@ -81,12 +81,14 @@ export function DeskView({ assemblyId, open }: Props) {
   }
 
   // F3-05: exit or return of the person in the dialog.
-  const move = async (kind: "leave" | "return") => {
+  const move = async (kind: DeskMove) => {
     const attendeeId = preview?.registered?.attendeeId
     if (!attendeeId) return
     const repo = createAssemblyRepo()
     const result = await saving.run(
-      repo.moveAttendee(assemblyId, attendeeId, kind)
+      kind === "release"
+        ? repo.releaseDevice(assemblyId, attendeeId)
+        : repo.moveAttendee(assemblyId, attendeeId, kind)
     )
     if (!result) return
     showMessage(result.message)

@@ -214,20 +214,28 @@ describe('Quórum en vivo y salida (e2e)', () => {
     expect(await quorum()).toMatchObject({ presentPercent: 75, left: 0 })
     await start().expect(200)
 
-    // «Me retiro» from «Mis asambleas».
+    // «Me retiro» from the pass on the phone (D-032).
     const ana = await tokenFor(users.ana.email)
-    const before = await send('get', ana, `/assemblies/${id}/mine`).expect(200)
-    expect(before.body).toMatchObject({ canLeave: true })
-    await send('post', ana, `/assemblies/${id}/mine/leave`).expect(200)
+    const mine = await send('get', ana, `/assemblies/${id}/mine`).expect(200)
+    const pass = {
+      token: (mine.body as { qr: { token: string } }).qr.token,
+      deviceKey: 'telefono-de-ana-0001',
+    }
+    const before = await request(server())
+      .post('/attendance/pass')
+      .send(pass)
+      .expect(200)
+    expect(before.body).toMatchObject({ canLeave: true, device: 'THIS' })
+    await request(server()).post('/attendance/leave').send(pass).expect(200)
     expectError(
-      await send('post', ana, `/assemblies/${id}/mine/leave`),
+      await request(server()).post('/attendance/leave').send(pass),
       'Desk.NotPresent',
     )
-    const after = await send('get', ana, `/assemblies/${id}/mine`).expect(200)
-    const presence = (after.body as { presence: { leftAt: string | null } })
-      .presence
-    expect(presence.leftAt).not.toBeNull()
-    expect(after.body).toMatchObject({ canLeave: false })
+    const after = await request(server())
+      .post('/attendance/pass')
+      .send(pass)
+      .expect(200)
+    expect(after.body).toMatchObject({ canLeave: false, state: 'LEFT' })
     expect(await quorum()).toMatchObject({ presentPercent: 50, left: 1 })
 
     // F3-12: the live stream opens with a «ready» event.

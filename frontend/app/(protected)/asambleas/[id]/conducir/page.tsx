@@ -2,6 +2,7 @@ import { AccessDeniedCard } from "@/components/common/access-denied-card"
 import { Title } from "@/components/common/title"
 import { AssemblyConductPanel } from "@/components/assemblies/assembly-conduct-panel"
 import { LiveQuorum } from "@/components/assemblies/live-quorum"
+import { VerificationPanel } from "@/components/assemblies/verification-panel"
 import { AssemblyEventLog } from "@/components/assemblies/assembly-event-log"
 import {
   AssemblySchedule,
@@ -32,12 +33,14 @@ export default async function ConducirAsambleaPage({ params }: Props) {
   let agenda
   let events
   let quorum
+  let verifications
   try {
-    ;[assembly, agenda, events, quorum] = await Promise.all([
+    ;[assembly, agenda, events, quorum, verifications] = await Promise.all([
       repo.get(id),
       repo.getAgenda(id),
       repo.listEvents(id),
       repo.getQuorum(id),
+      repo.listVerifications(id),
     ])
   } catch (error) {
     if (isCondominiumNotSelected(error)) {
@@ -47,7 +50,9 @@ export default async function ConducirAsambleaPage({ params }: Props) {
     }
     return <AccessDeniedCard message={errorMessage(error)} />
   }
-  if (!assembly || !agenda || !quorum) return <AccessDeniedCard />
+  if (!assembly || !agenda || !quorum || !verifications) {
+    return <AccessDeniedCard />
+  }
   // F3-04: the quorum matters from the registration on.
   const showQuorum = !["DRAFT", "CONVENED"].includes(assembly.status)
 
@@ -74,6 +79,11 @@ export default async function ConducirAsambleaPage({ params }: Props) {
         </div>
       </div>
       {showQuorum && <LiveQuorum initial={quorum} />}
+      <VerificationPanel
+        assemblyId={assembly.id}
+        status={assembly.status}
+        verifications={verifications}
+      />
       <AssemblyConductPanel
         assembly={assembly}
         agenda={agenda}

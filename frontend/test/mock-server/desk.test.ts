@@ -167,15 +167,16 @@ describe("Mesa de registro en el modo demo", () => {
     expect(back.status).toBe(200)
     expect(await quorum()).toMatchObject({ attendees: 2, left: 0 })
 
-    const ownView = await call(natalia, "GET", `/assemblies/${id}/mine`)
-    expect(ownView.body.canLeave).toBe(true)
-    const bye = await call(natalia, "POST", `/assemblies/${id}/mine/leave`)
+    // «Me retiro» from the pass on the phone (D-032).
+    const pass = { token, deviceKey: "telefono-de-natalia-01" }
+    const ownView = await call(null, "POST", "/attendance/pass", pass)
+    expect(ownView.body).toMatchObject({ canLeave: true, device: "THIS" })
+    const bye = await call(null, "POST", "/attendance/leave", pass)
     expect(bye.status).toBe(200)
-    const twice = await call(natalia, "POST", `/assemblies/${id}/mine/leave`)
+    const twice = await call(null, "POST", "/attendance/leave", pass)
     expect(twice.body.code).toBe("Desk.NotPresent")
-    const after = await call(natalia, "GET", `/assemblies/${id}/mine`)
-    expect(after.body.presence.leftAt).not.toBeNull()
-    expect(after.body.canLeave).toBe(false)
+    const after = await call(null, "POST", "/attendance/pass", pass)
+    expect(after.body).toMatchObject({ canLeave: false, state: "LEFT" })
     expect(db().attendanceMoves.filter((m) => m.assemblyId === id))
       .toHaveLength(3)
   })

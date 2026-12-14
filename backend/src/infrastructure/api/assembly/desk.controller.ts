@@ -1,3 +1,4 @@
+import { ReleaseDeviceCommand } from '@/application/assembly/release-device.command'
 import { MoveAttendeeCommand } from '@/application/assembly/move-attendee.command'
 import { ListAttendeesQuery } from '@/application/assembly/list-attendees.query'
 import { PreviewCheckInQuery } from '@/application/assembly/preview-check-in.query'
@@ -71,6 +72,18 @@ export class DeskController {
   ): Promise<IdResult> {
     return this.mediator.send(
       new MoveAttendeeCommand({ assemblyId, attendeeId, kind: 'RETURNED' }),
+    )
+  }
+
+  /** F3-13 (D-032): frees the pass for a new phone. */
+  @Post('attendees/:attendeeId/release-device')
+  @HttpCode(200)
+  releaseDevice(
+    @Param('assemblyId') assemblyId: string,
+    @Param('attendeeId') attendeeId: string,
+  ): Promise<IdResult> {
+    return this.mediator.send(
+      new ReleaseDeviceCommand({ assemblyId, attendeeId }),
     )
   }
 

@@ -23,6 +23,9 @@ export function QuorumPanel({ quorum }: { quorum: QuorumModel }) {
   if (quorum.left > 0) {
     details.push(count(quorum.left, "se retiró", "se retiraron"))
   }
+  if (quorum.absent > 0) {
+    details.push(count(quorum.absent, "ausente", "ausentes"))
+  }
   return (
     <section
       aria-labelledby="quorum-heading"

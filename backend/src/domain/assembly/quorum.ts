@@ -16,6 +16,8 @@ export interface Quorum {
   units: number
   /** People registered who left the room (F3-05). */
   left: number
+  /** Registered but absent since a presence check (F3-07). */
+  absent: number
 }
 
 const round4 = (value: number) => Math.round(value * 10_000) / 10_000
@@ -38,6 +40,7 @@ export function quorumOf(
     attendees: totals.attendees,
     units: totals.units,
     left: totals.left,
+    absent: totals.absent,
   }
 }
 

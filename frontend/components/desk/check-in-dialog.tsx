@@ -18,18 +18,22 @@ import {
   Loader2,
   LogIn,
   LogOut,
+  SmartphoneNfc,
   UserCheck,
 } from "lucide-react"
 
 const percent = (value: number) =>
   `${value.toLocaleString("es-CO", { maximumFractionDigits: 4 })} %`
 
+export type DeskMove = "leave" | "return" | "release"
+
 interface Props {
   preview: DeskPreviewModel | null
   saving: boolean
   onConfirm: () => void
-  // F3-05: records the exit or the return of a registered person.
-  onMove: (kind: "leave" | "return") => void
+  // F3-05: records the exit or the return of a registered person; F3-13
+  // frees the phone bound to the pass.
+  onMove: (kind: DeskMove) => void
   onClose: () => void
 }
 
@@ -37,6 +41,13 @@ function describe(preview: DeskPreviewModel) {
   const registered = preview.registered
   if (registered?.leftAt) {
     return `Salió a las ${formatAssemblyTime(registered.leftAt)}`
+  }
+  if (registered?.absentSince) {
+    return (
+      "Ausente desde las " +
+      `${formatAssemblyTime(registered.absentSince)}: no confirmó en la ` +
+      "verificación de presencia."
+    )
   }
   if (registered) {
     return (
@@ -57,12 +68,11 @@ export function CheckInDialog({
   onMove,
   onClose,
 }: Props) {
-  const spinner = (
-    <Loader2 className="animate-spin" data-icon="inline-start" />
-  )
+  const spinner = <Loader2 className="animate-spin" data-icon="inline-start" />
+  const canRelease = preview?.registered?.hasDevice === true
   const canAct =
     preview !== null &&
-    (preview.canRegister || preview.canLeave || preview.canReturn)
+    (preview.canRegister || preview.canLeave || preview.canReturn || canRelease)
   return (
     <Dialog open={preview !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
@@ -136,6 +146,21 @@ export function CheckInDialog({
                 <Button type="button" onClick={onConfirm} disabled={saving}>
                   {saving ? spinner : <UserCheck data-icon="inline-start" />}
                   Registrar
+                </Button>
+              )}
+              {canRelease && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onMove("release")}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    spinner
+                  ) : (
+                    <SmartphoneNfc data-icon="inline-start" />
+                  )}
+                  Liberar celular
                 </Button>
               )}
               {preview.canLeave && (

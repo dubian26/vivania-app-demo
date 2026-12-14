@@ -15,6 +15,7 @@ const BASE: QuorumModel = {
   attendees: 12,
   units: 19,
   left: 1,
+  absent: 0,
   version: "v1",
 }
 

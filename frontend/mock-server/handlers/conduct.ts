@@ -13,6 +13,7 @@ import type { MockContext } from "../http"
 import type { MockAgendaItem, MockAssembly } from "../seed"
 import { db } from "../store"
 import { quorumOf, quorumSummary } from "./desk"
+import { closeOpenVerification } from "./presence"
 
 // Mirrors backend transition-assembly, start/finish-agenda-item and
 // get-assembly-events (F3-08, D-029).
@@ -132,6 +133,8 @@ export async function transition(ctx: MockContext): Promise<IdResult> {
     }
   }
 
+  // F3-06 (D-032): suspending or finishing ends the presence check.
+  if (to === "SUSPENDED" || to === "FINISHED") closeOpenVerification(assembly)
   const at = new Date().toISOString()
   if (to === "FINISHED") {
     const current = itemsOf(assembly.id).find(

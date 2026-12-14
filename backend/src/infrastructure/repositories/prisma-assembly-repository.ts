@@ -48,6 +48,13 @@ export class PrismaAssemblyRepository implements AssemblyRepository {
     return record ? toDomain(record) : null
   }
 
+  async findForPass(id: string): Promise<Assembly | null> {
+    const record = await this.dbContext.client().assemblies.findUnique({
+      where: { id },
+    })
+    return record ? toDomain(record) : null
+  }
+
   async search(params: AssemblySearchModel): Promise<Assembly[]> {
     const records = await this.dbContext.client().assemblies.findMany({
       skip: params.skip,

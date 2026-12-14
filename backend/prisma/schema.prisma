@@ -308,6 +308,7 @@ model Assemblies {
   proxies     AssemblyProxies[]
   events      AssemblyEvents[]
   attendees   AssemblyAttendees[]
+  verifications AssemblyVerifications[]
 
   @@index([condominiumId, scheduledAt])
 }
@@ -368,12 +369,56 @@ model AssemblyAttendees {
   registeredAt   DateTime      @map("registered_at") @db.Timestamptz(3)
   // F3-05: set while the person is out; their units leave the quorum.
   leftAt         DateTime?     @map("left_at") @db.Timestamptz(3)
+  // F3-07: set when a verification closes without their confirmation.
+  absentSince    DateTime?     @map("absent_since") @db.Timestamptz(3)
+  // F3-13: sha256 of the key of the one device bound to the pass.
+  deviceHash     String?       @map("device_hash") @db.VarChar(64)
+  deviceBoundAt  DateTime?     @map("device_bound_at") @db.Timestamptz(3)
 
   assembly Assemblies              @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
   units    AssemblyAttendeeUnits[]
   moves    AssemblyAttendanceMoves[]
+  confirmations AssemblyVerificationConfirmations[]
 
   @@unique([assemblyId, subject])
+}
+
+// F3-06/F3-14 (D-032): presence check with a rotating QR. The result is
+// stored when it closes: evidence of the continuity of the quorum.
+model AssemblyVerifications {
+  id                 String    @id @default(uuid())
+  assemblyId         String    @map("assembly_id")
+  number             Int
+  // Key of the rotating code; never leaves the server.
+  secret             String    @db.VarChar(64)
+  openedBy           String    @map("opened_by")
+  openedByName       String    @map("opened_by_name") @db.VarChar(101)
+  openedAt           DateTime  @map("opened_at") @db.Timestamptz(3)
+  closesAt           DateTime  @map("closes_at") @db.Timestamptz(3)
+  closedAt           DateTime? @map("closed_at") @db.Timestamptz(3)
+  presentCoefficient Decimal?  @map("present_coefficient") @db.Decimal(9, 6)
+  presentPercent     Decimal?  @map("present_percent") @db.Decimal(7, 4)
+  requiredPercent    Decimal?  @map("required_percent") @db.Decimal(5, 2)
+  reached            Boolean?
+  confirmed          Int?
+  absent             Int?
+
+  assembly      Assemblies                          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  confirmations AssemblyVerificationConfirmations[]
+
+  @@unique([assemblyId, number])
+}
+
+model AssemblyVerificationConfirmations {
+  id             String   @id @default(uuid())
+  verificationId String   @map("verification_id")
+  attendeeId     String   @map("attendee_id")
+  at             DateTime @db.Timestamptz(3)
+
+  verification AssemblyVerifications @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  attendee     AssemblyAttendees     @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+
+  @@unique([verificationId, attendeeId])
 }
 
 enum AttendanceMoveKind {

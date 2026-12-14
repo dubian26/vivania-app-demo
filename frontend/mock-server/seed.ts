@@ -6,6 +6,7 @@ import type {
 import type { RoleModel } from "@/models/role-model"
 import type { AgendaItemStatus, AgendaVote } from "@/models/agenda-model"
 import type { AttendeeModel } from "@/models/desk-model"
+import type { VerificationModel } from "@/models/presence-model"
 import type {
   AssemblyEventModel,
   AssemblyModel,
@@ -22,7 +23,7 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 13
+export const MOCK_SEED_VERSION = 14
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
@@ -744,9 +745,23 @@ export interface MockAgendaItem {
 }
 
 // F3-01 (D-030): person registered at the desk.
-export type MockAttendee = AttendeeModel & {
+export type MockAttendee = Omit<AttendeeModel, "state" | "hasDevice"> & {
   assemblyId: string
   registeredBy: string
+  // F3-13: sha256 of the key of the device bound to the pass.
+  deviceHash: string | null
+}
+
+// F3-06/F3-14 (D-032): presence check with a rotating QR.
+export type MockVerification = Omit<VerificationModel, "confirmed"> & {
+  assemblyId: string
+  secret: string
+}
+
+export interface MockConfirmation {
+  verificationId: string
+  attendeeId: string
+  at: string
 }
 
 // F3-05 (D-031): each exit and return, with who recorded it.

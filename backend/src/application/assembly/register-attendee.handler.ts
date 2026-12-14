@@ -64,6 +64,8 @@ export class RegisterAttendeeHandler
       registeredName: `${operator.firstName} ${operator.lastName}`.trim(),
       registeredAt: new Date(),
       leftAt: null,
+      absentSince: null,
+      deviceHash: null,
       units,
     })
     this.live.notify(assembly.id)

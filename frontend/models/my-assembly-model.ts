@@ -44,10 +44,6 @@ export interface MyAssemblyModel extends MyAssemblyItemModel {
   proxiesOpen: boolean
   qr: { token: string; expiresAt: string } | null
   noQrReason: NoQrReason | null
-  // F3-05: registration at the desk; leftAt while out of the room.
-  presence: { registeredAt: string; leftAt: string | null } | null
-  // F3-05: «Me retiro» is offered while the desk is open.
-  canLeave: boolean
 }
 
 export const NO_QR_TEXT: Record<NoQrReason, string> = {

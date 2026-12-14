@@ -545,3 +545,40 @@ Requisitos: F3-01, F3-02, F3-03.
   cada uno, para poder alcanzar el quórum.
 
 Requisitos: F3-04, F3-05, F3-12.
+
+
+## D-032
+
+**Verificación de presencia y un dispositivo por asistente** · 2026-12-14 · Vigente
+
+- Dispositivo (F3-13): el primer celular que abre el pase después del
+  registro en mesa queda atado a la persona (el pase de «Mis asambleas»
+  o el enlace `/asistencia/<token>` del apoderado sin cuenta). El
+  navegador guarda una llave aleatoria y el servidor solo su hash. Otro
+  celular ve «Tu pase está activo en otro celular» y no puede confirmar
+  ni retirarse. La mesa puede «Liberar celular»; el siguiente que abra
+  el pase queda activo.
+- Verificación (F3-06, D-005): quien conduce pulsa «Verificar presencia»
+  con la asamblea en curso; se proyecta un QR que cambia cada 20 s
+  (HMAC de un secreto por verificación) durante 2 minutos. Se acepta el
+  código vigente o el anterior. Una sola verificación abierta a la vez;
+  se cierra al vencer, al pulsar «Cerrar verificación» o al suspender o
+  finalizar. En esta tanda se lanza a mano; la tanda 5 la lanzará al
+  abrir cada votación.
+- El QR de sala es un enlace `/verificar/<asamblea>?c=<código>`: se puede
+  leer con «Confirmar presencia» en el pase o con la cámara del celular,
+  que confirma con el pase guardado en ese celular.
+- Estados (F3-07): Presente, Ausente, Se retiró. Al cerrar, quien estaba
+  presente, se registró antes de abrirla y no confirmó queda Ausente y
+  deja de contar para el quórum. Quien se registra en mesa durante la
+  verificación cuenta como confirmado. Un ausente vuelve a contar al
+  confirmar en la siguiente verificación o al pasar por la mesa
+  («Registrar regreso»).
+- Historial (F3-14): cada verificación guarda hora, quién la abrió,
+  confirmados, ausentes y el quórum resultante (`AssemblyVerifications`
+  y `AssemblyVerificationConfirmations`), para el acta.
+- «Me retiro» se hace solo desde el celular atado al pase
+  (`POST /attendance/leave`); reemplaza el endpoint con sesión de
+  D-031.
+
+Requisitos: F3-06, F3-07, F3-13, F3-14.
