@@ -58,9 +58,9 @@ export function resultText(voting: VotingModel) {
   )
 }
 
-type Outcome = "APPROVED" | "REJECTED" | "NO_DECISION" | "NO_QUORUM"
+export type Outcome = "APPROVED" | "REJECTED" | "NO_DECISION" | "NO_QUORUM"
 
-const OUTCOME: Record<Outcome, { label: string; className: string }> = {
+export const OUTCOME: Record<Outcome, { label: string; className: string }> = {
   APPROVED: {
     label: "Aprobado",
     className: "border-primary/40 bg-primary/10 text-primary",
@@ -82,7 +82,7 @@ const OUTCOME: Record<Outcome, { label: string; className: string }> = {
   },
 }
 
-const outcomeOf = (voting: VotingModel): Outcome | null => {
+export const outcomeOf = (voting: VotingModel): Outcome | null => {
   const r = voting.result
   if (!r) return null
   if (r.noQuorum) return "NO_QUORUM"

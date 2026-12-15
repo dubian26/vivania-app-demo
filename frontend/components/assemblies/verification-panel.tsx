@@ -46,14 +46,17 @@ function resultText(v: VerificationModel) {
 }
 
 // F3-06 (D-032): the rotating room QR while a verification is open.
-function RoomQr({
+// `large` is the projected one (F3-11).
+export function RoomQr({
   assemblyId,
   current,
   onEnd,
+  large = false,
 }: {
   assemblyId: string
   current: VerificationModel
   onEnd: () => void
+  large?: boolean
 }) {
   const [code, setCode] = useState<VerificationCodeModel | null>(null)
   const [image, setImage] = useState<string | null>(null)
@@ -102,8 +105,9 @@ function RoomQr({
     <div className="flex flex-col items-center gap-3 text-center">
       <div
         className={cn(
-          "flex aspect-square w-full max-w-80 items-center justify-center",
-          "rounded-xl bg-white p-3 shadow-sm ring-1 ring-border"
+          "flex aspect-square w-full items-center justify-center",
+          "rounded-xl bg-white p-3 shadow-sm ring-1 ring-border",
+          large ? "max-w-[min(52vh,32rem)]" : "max-w-80"
         )}
       >
         {image ? (
@@ -117,10 +121,22 @@ function RoomQr({
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         )}
       </div>
-      <p className="text-2xl font-semibold tabular-nums" aria-live="off">
+      <p
+        className={cn(
+          "font-semibold tabular-nums",
+          large ? "text-5xl" : "text-2xl"
+        )}
+        aria-live="off"
+      >
         {remaining(current.closesAt, now)}
       </p>
-      <p className="text-sm text-muted-foreground" aria-live="polite">
+      <p
+        className={cn(
+          "text-muted-foreground",
+          large ? "max-w-xl text-xl" : "text-sm"
+        )}
+        aria-live="polite"
+      >
         {count(confirmed, "persona confirmó", "personas confirmaron")}. El
         código cambia cada 20 segundos: escanéalo desde «Mis asambleas» o tu
         pase.

@@ -2,7 +2,7 @@
 
 **Objetivo:** realizar una asamblea real de principio a fin en la sala.
 
-- Estado: 🔄 En curso
+- Estado: ✅ Completa
 - Decisiones: [D-004](decisiones.md#d-004), [D-005](decisiones.md#d-005),
   [D-006](decisiones.md#d-006), [D-007](decisiones.md#d-007),
   [D-029](decisiones.md#d-029), [D-030](decisiones.md#d-030),
@@ -26,7 +26,7 @@
 | F3-08 | Panel del moderador: abrir la asamblea, avanzar puntos, lanzar verificaciones, abrir y cerrar votaciones, suspender y reanudar | ✅ Hecho | Tanda 1: estados de la asamblea, avance de puntos y bitácora (D-029). Tanda 4: verificaciones de presencia (D-032). Tanda 5: abrir y cerrar votaciones (D-033). PR #29, PR #32, PR #33 |
 | F3-09 | Votación ponderada por coeficiente (incluidos los poderes) o por unidad según el reglamento; resultado contra la mayoría requerida | ✅ Hecho | D-001, D-033. Varias preguntas por punto (la preparada y las que escribe el moderador); voto desde el pase en el celular, uno por persona por todas sus unidades; simple sobre lo presente, calificada sobre el padrón; peso por coeficiente o unidad según el reglamento; PR #33 |
 | F3-10 | Votaciones bloqueadas mientras no haya quórum | ✅ Hecho | D-033. `Voting.NoQuorum` al abrir; «Abrir votación» deshabilitado con aviso; PR #33 |
-| F3-11 | Pantalla para proyectar: quórum, punto actual, QR dinámico, avance de la votación y resultados | ⬜ Pendiente | |
+| F3-11 | Pantalla para proyectar: quórum, punto actual, QR dinámico, avance de la votación y resultados | ✅ Hecho | `/asambleas/[id]/proyectar`, abierta con «Proyectar» desde Conducir; solo totales (D-033); probada con 10 celulares simulados; PR #35 |
 | F3-12 | Tiempo real: SSE en el backend; consultas periódicas en el modo demo | ✅ Hecho | D-031. SSE `/assemblies/:id/live` (avisa cambios); consultas cada 3 s en el demo o si el flujo falla; PR #31 |
 | F3-13 | Un solo dispositivo activo por unidad durante la asamblea | ✅ Hecho | D-032. Pase atado al primer celular tras el registro en mesa; la mesa lo libera; PR #32 |
 | F3-14 | Historial de cada verificación: hora, quórum confirmado y presentes | ✅ Hecho | D-032. Historial en «Conducir» con confirmados, ausentes y quórum de cada una; PR #32 |
@@ -53,6 +53,7 @@ Cada tanda es un PR, en orden por dependencias (acordado el 2026-12-13):
 5. F3-09 + F3-10: votación ponderada y bloqueo sin quórum; al abrir una
    votación se lanza la verificación (D-005). ✅ PR #33
 6. F3-11: pantalla para proyectar y prueba completa con varios celulares.
+   ✅ PR #35
 
 ## Preguntas resueltas
 
@@ -215,3 +216,19 @@ decisión cuando se construya su tanda:
   confirmación); `VotingPanel` en «Conducir» (abrir la preparada,
   «Nueva pregunta» con `VotingQuestionDialog`, participación, cerrar y
   resultados con su base; las nuevas se marcan «pregunta nueva»).
+
+### Proyección (F3-11, tanda 6)
+
+- Página `/asambleas/[id]/proyectar` (permiso `/asambleas/conducir`, el
+  mismo que lee el código del QR). «Proyectar» en Conducir la abre en
+  otra ventana para el proyector; botón de pantalla completa.
+- Usa los mismos datos que Conducir (asamblea, orden del día, quórum,
+  verificaciones y votaciones) y se mantiene al día con
+  `useAssemblyLive` (SSE, o consultas cada 3 s en el demo). Sin cambios
+  de backend.
+- Izquierda: quórum grande con la marca del umbral y el orden del día
+  con el punto en curso. Centro: el QR de sala mientras hay
+  verificación (`RoomQr` grande), la votación abierta con sus respuestas
+  y cuántos votaron, o al cerrarla los totales por respuesta con la
+  línea de la mayoría y el resultado (Aprobado, No aprobado, Sin
+  decisión, Sin quórum). Nunca quién votó qué (D-033).
