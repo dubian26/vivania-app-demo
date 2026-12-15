@@ -26,8 +26,24 @@ const defaultBaseUrl = () => typeof window === "undefined" ? BACKEND_URL : FRONT
 // Invoked when the refresh token is no longer valid (definitive logout).
 let onSessionExpired: SessionExpiredHandler = () => { }
 
+/**
+ * Outcome of renewing the session:
+ * - renewed: new access token, replay the request.
+ * - expired: the backend rejected the refresh token (401). Only this one
+ *   ends the session.
+ * - unavailable: the refresh could not be done right now (no network, the
+ *   phone just woke up, 5xx). The refresh token may still be valid, so the
+ *   session is kept and the call fails like any connection error.
+ */
+type RefreshOutcome = "renewed" | "expired" | "unavailable"
+
+// A failed refresh is tried again a couple of times before giving up:
+// a phone coming back from sleep often loses its first requests.
+const REFRESH_ATTEMPTS = 3
+const REFRESH_RETRY_MS = 1000
+
 // Client-only shared promise so concurrent 401s trigger a single refresh.
-let clientRefreshPromise: Promise<boolean> | null = null
+let clientRefreshPromise: Promise<RefreshOutcome> | null = null
 
 /**
  * Centralized HTTP client (native fetch).
@@ -44,7 +60,7 @@ let clientRefreshPromise: Promise<boolean> | null = null
 export class HttpClient {
   cookie?: string
   protected readonly baseUrl: string
-  private serverRefreshPromise: Promise<boolean> | null = null
+  private serverRefreshPromise: Promise<RefreshOutcome> | null = null
 
   static setSessionExpiredHandler(handler: SessionExpiredHandler) {
     onSessionExpired = handler
@@ -112,10 +128,14 @@ export class HttpClient {
       return response
     }
 
-    const refreshed = await this.refreshSession()
-    if (!refreshed) {
+    const outcome = await this.refreshSession()
+    if (outcome === "expired") {
       onSessionExpired()
       return response
+    }
+    if (outcome === "unavailable") {
+      // Keep the session: the next call (or poll) renews it.
+      throw CustomError.fromConnection()
     }
 
     return this.request(path, fetchOptions)
@@ -161,7 +181,7 @@ export class HttpClient {
    * Concurrent calls share a single in-flight request (per instance on the
    * server, globally on the client).
    */
-  private refreshSession(): Promise<boolean> {
+  private refreshSession(): Promise<RefreshOutcome> {
     if (typeof window === "undefined") {
       this.serverRefreshPromise ??= this.performRefresh().finally(() => {
         this.serverRefreshPromise = null
@@ -175,15 +195,26 @@ export class HttpClient {
     return clientRefreshPromise
   }
 
-  private async performRefresh(): Promise<boolean> {
+  private async performRefresh(): Promise<RefreshOutcome> {
+    for (let attempt = 1; ; attempt++) {
+      const outcome = await this.tryRefresh()
+      if (outcome !== "unavailable" || attempt >= REFRESH_ATTEMPTS) {
+        return outcome
+      }
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_MS))
+    }
+  }
+
+  private async tryRefresh(): Promise<RefreshOutcome> {
     try {
       const response = await this.request(REFRESH_TOKEN_PATH, {
         method: "GET",
         cache: "no-store",
       })
-      return response.ok
+      if (response.ok) return "renewed"
+      return response.status === 401 ? "expired" : "unavailable"
     } catch {
-      return false
+      return "unavailable"
     }
   }
 

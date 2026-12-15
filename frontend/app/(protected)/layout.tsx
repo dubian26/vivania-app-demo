@@ -9,6 +9,7 @@ import { AppSidebar } from "@/components/layout/app-sidebar"
 import { RouteTransitionProvider } from "@/contexts/route-transition"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { Separator } from "@/components/ui/separator"
+import { CustomError } from "@/lib/custom-error"
 import { buildPermissionTree } from "@/lib/permission-tree"
 import { cn } from "@/lib/utils"
 import { UserInfoModel } from "@/models/user-info-model"
@@ -29,10 +30,12 @@ export default async function ProtectedLayout({ children }: Props) {
 
   try {
     userInfo = await userRepository.refreshToken()
-    if (!userInfo) throw new Error("User not found")
-  } catch {
-    redirect("/login")
+  } catch (error) {
+    // Only a rejected refresh token (401) ends the session. A storage or
+    // network failure is shown as an error, so a retry keeps the session.
+    if (!isSessionExpired(error)) throw error
   }
+  if (!userInfo) redirect("/login")
 
   // Reuse the cookie refreshed above so protected calls do not refresh again.
   // Effective permissions = platform role + role in the active condominium.
@@ -88,3 +91,6 @@ export default async function ProtectedLayout({ children }: Props) {
     </RouteTransitionProvider>
   )
 }
+
+const isSessionExpired = (error: unknown) =>
+  error instanceof CustomError && error.errorModel.type === "token_expired"
