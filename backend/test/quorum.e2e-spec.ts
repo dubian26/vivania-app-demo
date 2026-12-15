@@ -1,6 +1,4 @@
 import { NestFastifyApplication } from '@nestjs/platform-fastify'
-import { request as httpRequest } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { Pool } from 'pg'
 import request from 'supertest'
 
@@ -36,44 +34,9 @@ interface PreviewBody {
   alerts: string[]
 }
 
-/** Reads the live stream (F3-12) up to its first event and closes it. */
-function firstLiveEvent(port: number, path: string, token: string) {
-  return new Promise<{ status: number; type: string; body: string }>(
-    (resolve, reject) => {
-      const req = httpRequest(
-        {
-          port,
-          path,
-          headers: { Authorization: `Bearer ${token}` },
-        },
-        (res) => {
-          res.setEncoding('utf8')
-          let body = ''
-          res.on('data', (chunk: string) => {
-            body += chunk
-            if (!body.includes('data:')) return
-            resolve({
-              status: res.statusCode ?? 0,
-              type: String(res.headers['content-type']),
-              body,
-            })
-            req.destroy()
-          })
-        },
-      )
-      req.on('error', (error) => {
-        if ((error as NodeJS.ErrnoException).code !== 'ECONNRESET') {
-          reject(error)
-        }
-      })
-      req.end()
-    },
-  )
-}
-
 /**
  * F3-04/F3-05/F3-12 (D-031): quorum in the room, exits and returns, and
- * the live stream.
+ * the live socket (test/live.e2e-spec.ts).
  */
 describe('Quórum en vivo y salida (e2e)', () => {
   let app: NestFastifyApplication
@@ -237,12 +200,5 @@ describe('Quórum en vivo y salida (e2e)', () => {
       .expect(200)
     expect(after.body).toMatchObject({ canLeave: false, state: 'LEFT' })
     expect(await quorum()).toMatchObject({ presentPercent: 50, left: 1 })
-
-    // F3-12: the live stream opens with a «ready» event.
-    const port = (server().address() as AddressInfo).port
-    const live = await firstLiveEvent(port, `/assemblies/${id}/live`, operator)
-    expect(live.status).toBe(200)
-    expect(live.type).toContain('text/event-stream')
-    expect(live.body).toContain('event: ready')
   })
 })

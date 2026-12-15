@@ -520,7 +520,8 @@ Requisitos: F3-01, F3-02, F3-03.
 
 ## D-031
 
-**Quórum en vivo, salida de la sala y tiempo real** · 2026-12-13 · Vigente
+**Quórum en vivo, salida de la sala y tiempo real** · 2026-12-13 ·
+Vigente (el tiempo real por SSE y consultas fue reemplazado por D-036)
 
 - El quórum es el coeficiente de las unidades registradas en mesa que
   siguen en la sala, sobre el total del padrón congelado. Hay quórum
@@ -667,3 +668,39 @@ Requisitos: F3-09.
   nueva.
 
 Requisitos: F3-09, F3-10.
+
+## D-036
+
+**Tiempo real por WebSocket** · 2026-12-15 · Vigente
+
+- Pedido por Dubian (T-09): durante una votación cientos de celulares
+  consultaban el pase cada 4 s y las pantallas el quórum cada 3 s. Ahora
+  cada pantalla y cada pase abre un WebSocket en `/api/live` y solo
+  vuelve a leer cuando el servidor avisa que algo cambió. Reemplaza el
+  SSE `/assemblies/:id/live` de D-031.
+- Suscripción: una pantalla (Conducir, mesa, proyectar) se suscribe a la
+  asamblea con su sesión (cookie httpOnly; mismo acceso que el quórum);
+  un pase se suscribe con su QR firmado, sin sesión, como el apoderado
+  sin cuenta. Si el servidor rechaza, el cliente no insiste.
+- Los avisos llevan el tema (`assembly`, `attendance`, `presence`,
+  `voting`, `ballot`) y nada privado. Las pantallas oyen todo; un pase
+  solo el estado de la asamblea, las verificaciones, las votaciones y
+  lo que toca a su propia asistencia o voto. Así un registro en mesa no
+  hace que todos los celulares consulten.
+- Respaldo: si el socket no abre, se cae o la plataforma no lo ofrece,
+  se vuelve a consultar como antes (3 s pantallas, 4 s pase). Con el
+  socket abierto queda una consulta de seguridad cada 30 s, y al volver a
+  la página (celular que sale de reposo) se lee enseguida. Los pases
+  esperan hasta 1,5 s al azar para no consultar todos a la vez.
+- Backend: `LiveGateway` (librería `ws`) sobre el mismo servidor; Next
+  reenvía `/api/live` como el resto de `/api`. El aviso sigue en memoria:
+  con varias instancias del backend hará falta Redis pub/sub.
+- Demo en Vercel: Vercel Functions ya mantienen WebSockets (Fluid
+  Compute, `upgradeWebSocket` de `@vercel/functions`), así que no se
+  usa un servicio externo. Los cambios viajan en una lista de Upstash
+  guardada junto con cada foto de los datos; cada instancia con sockets
+  abiertos la mira una vez por segundo (un `LLEN`). El socket se renueva
+  solo cada ~5 min (límite de la función). En `next dev` no hay
+  WebSocket y se consulta como antes.
+
+Requisitos: F3-12, T-09.

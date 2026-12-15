@@ -17,7 +17,8 @@ export interface AgendaItemResult {
     majority: MajorityType
     options?: string[]
   } | null
-  options: VoteOption[]
+  /** Answers a ballot may carry: VoteOption, or OPTION (D-034). */
+  options: (VoteOption | 'OPTION')[]
   /** F3-08: progress on the day of the assembly. */
   status: AgendaItemStatus
   startedAt: Date | null

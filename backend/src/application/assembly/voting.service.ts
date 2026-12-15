@@ -83,7 +83,7 @@ export class VotingService {
         item ?? undefined,
       ),
     ])
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'voting')
     return true
   }
 }

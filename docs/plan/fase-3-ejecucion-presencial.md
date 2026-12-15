@@ -27,7 +27,7 @@
 | F3-09 | Votación ponderada por coeficiente (incluidos los poderes) o por unidad según el reglamento; resultado contra la mayoría requerida | ✅ Hecho | D-001, D-033. Varias preguntas por punto (la preparada y las que escribe el moderador); voto desde el pase en el celular, uno por persona por todas sus unidades; simple sobre lo presente, calificada sobre el padrón; peso por coeficiente o unidad según el reglamento; PR #33 |
 | F3-10 | Votaciones bloqueadas mientras no haya quórum | ✅ Hecho | D-033. `Voting.NoQuorum` al abrir; «Abrir votación» deshabilitado con aviso; PR #33 |
 | F3-11 | Pantalla para proyectar: quórum, punto actual, QR dinámico, avance de la votación y resultados | ✅ Hecho | `/asambleas/[id]/proyectar`, abierta con «Proyectar» desde Conducir; solo totales (D-033); probada con 10 celulares simulados; PR #35 |
-| F3-12 | Tiempo real: SSE en el backend; consultas periódicas en el modo demo | ✅ Hecho | D-031. SSE `/assemblies/:id/live` (avisa cambios); consultas cada 3 s en el demo o si el flujo falla; PR #31 |
+| F3-12 | Tiempo real: SSE en el backend; consultas periódicas en el modo demo | ✅ Hecho | D-031, PR #31. Reemplazado por WebSocket `/api/live` en backend y demo (D-036, T-09) |
 | F3-13 | Un solo dispositivo activo por unidad durante la asamblea | ✅ Hecho | D-032. Pase atado al primer celular tras el registro en mesa; la mesa lo libera; PR #32 |
 | F3-14 | Historial de cada verificación: hora, quórum confirmado y presentes | ✅ Hecho | D-032. Historial en «Conducir» con confirmados, ausentes y quórum de cada una; PR #32 |
 
@@ -161,6 +161,7 @@ decisión cuando se construya su tanda:
   `ping` cada 25 s. El hook `useAssemblyLive` escucha el flujo y, ante un
   cambio, vuelve a leer el quórum y refresca la página; en el modo demo,
   o si el flujo no responde en 5 s, consulta cada 3 s.
+  Reemplazado el 2026-12-15 por el WebSocket `/api/live` (D-036).
 - Panel «Quórum» en «Conducir asamblea» y en la mesa de registro.
 
 ### Verificación de presencia (F3-13, F3-06, F3-07, F3-14, tanda 4)

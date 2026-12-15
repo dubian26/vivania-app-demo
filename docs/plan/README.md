@@ -72,7 +72,6 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 
 1. Fase 4: cierre, acta y evidencia
    ([fase-4-cierre-acta.md](fase-4-cierre-acta.md)); acordar sus tandas.
-2. Pendiente: WebSockets en lugar de consultas periódicas (T-09).
 
 ## Bitácora
 
@@ -111,3 +110,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-14 | F3-09: preguntas de opción múltiple con una respuesta (gana la opción que alcanza la mayoría) y votación cerrada sin quórum queda sin efecto (D-034, D-035) | PR #34 |
 | 2026-12-14 | F3-11: pantalla para proyectar en la sala (quórum, orden del día, QR de verificación, votación abierta y resultados por respuesta); con esto la Fase 3 queda completa | PR #35 |
 | 2026-12-15 | Corrección: la sesión ya no se cierra cuando renovar el token falla por la red o el servidor (celular que vuelve de reposo); solo un token de refresco rechazado (401) lleva al login | PR #36 |
+| 2026-12-15 | T-09: tiempo real por WebSocket en pases, Conducir, mesa y proyectar, en el backend y en el demo de Vercel; avisos por tema y consultas solo como respaldo (D-036) | PR pendiente |

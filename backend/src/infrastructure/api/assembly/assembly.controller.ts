@@ -3,10 +3,6 @@ import {
   type CreateAssemblyDTO,
 } from '@/application/assembly/create-assembly.command'
 import { ConveneAssemblyCommand } from '@/application/assembly/convene-assembly.command'
-import {
-  AssemblyLiveService,
-  type LiveMessage,
-} from '@/application/assembly/assembly-live.service'
 import { GetQuorumQuery } from '@/application/assembly/get-quorum.query'
 import { GetAssemblyEventsQuery } from '@/application/assembly/get-assembly-events.query'
 import {
@@ -36,16 +32,13 @@ import {
   Post,
   Put,
   Query,
-  Sse,
 } from '@nestjs/common'
-import type { Observable } from 'rxjs'
 
 /** Assemblies of the active condominium (F2-01, F2-02). */
 @Controller('assemblies')
 export class AssemblyController {
   constructor(
     private readonly mediator: Mediator,
-    private readonly live: AssemblyLiveService,
   ) { }
 
   @Get('search')
@@ -92,17 +85,6 @@ export class AssemblyController {
   @Get(':id/quorum')
   quorum(@Param('id') id: string) {
     return this.mediator.send(new GetQuorumQuery(id))
-  }
-
-  /**
-   * F3-12 (D-031): server-sent events. Each «change» tells the screen to
-   * read the quorum and refresh; nothing private travels in the stream.
-   */
-  @Sse(':id/live')
-  async liveStream(@Param('id') id: string): Promise<Observable<LiveMessage>> {
-    // Same access as the quorum: tenant and /asambleas/acceso.
-    await this.mediator.send(new GetQuorumQuery(id))
-    return this.live.stream(id)
   }
 
   /** F3-08: log of the day of the assembly. */

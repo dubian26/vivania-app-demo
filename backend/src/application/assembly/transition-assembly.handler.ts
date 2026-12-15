@@ -115,7 +115,7 @@ export class TransitionAssemblyHandler
       if (current) await this.agendaRepository.update(current)
       await this.eventRepository.insertMany(events)
     })
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'assembly')
 
     const message =
       input.status === 'FINISHED'

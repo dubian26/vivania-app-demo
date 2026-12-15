@@ -133,7 +133,7 @@ export class OpenVotingHandler
     await this.eventRepository.insertMany([
       newAssemblyEvent(assembly.id, 'VOTING_OPENED', user, now, item),
     ])
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'voting')
     return {
       id: voting.id,
       message:

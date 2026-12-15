@@ -39,7 +39,9 @@ export class ReleaseDeviceHandler
     )
     if (!attendee) throw DeskError.AttendeeNotFound()
     await this.attendeeRepository.releaseDevice(attendee.id)
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'attendance', [
+      attendee.subject,
+    ])
     return {
       id: attendee.id,
       message:

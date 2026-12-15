@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useAppContext } from "@/contexts/app-context"
 import { useAsync } from "@/hooks/use-async"
+import { useLiveChanges } from "@/hooks/use-live-changes"
 import { formatAssemblyTime } from "@/lib/assembly-schedule"
 import { deviceKey, savePass } from "@/lib/device-key"
 import { cn } from "@/lib/utils"
@@ -32,12 +33,17 @@ import {
   Smartphone,
   TriangleAlert,
 } from "lucide-react"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { RoomQrDialog } from "./room-qr-dialog"
 import { VoteCard } from "./vote-card"
 
-/** How often the pass asks for news (a verification may open). */
+/** Polling when the live socket does not reach the phone. */
 export const PASS_POLL_MS = 4000
+/** With the socket open: a check in case a message was lost. */
+export const PASS_SAFETY_MS = 30_000
+/** Spreads the reads of many phones after one change (a voting opens). */
+const PASS_JITTER_MS = 1500
+const MAX_CHECK_WAIT_MS = 10 * 60_000
 
 const LEAVE_MESSAGE =
   "Tu coeficiente deja de contar para el quórum y no podrás votar. Si " +
@@ -107,14 +113,27 @@ export function PassPanel({ token }: Props) {
 
   useEffect(() => {
     const first = setTimeout(() => void load(), 0)
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void load()
-    }, PASS_POLL_MS)
-    return () => {
-      clearTimeout(first)
-      clearInterval(timer)
-    }
+    return () => clearTimeout(first)
   }, [load])
+
+  // T-09 (D-036): the live socket says when to read the pass again.
+  const target = useMemo(() => ({ pass: token }), [token])
+  useLiveChanges(target, () => void load(), {
+    pollMs: PASS_POLL_MS,
+    safetyMs: PASS_SAFETY_MS,
+    jitterMs: PASS_JITTER_MS,
+  })
+
+  // A presence check ends by time: read the pass when it does.
+  const closesAt = pass?.verification?.closesAt
+  useEffect(() => {
+    if (!closesAt) return
+    const wait = Date.parse(closesAt) - Date.now() + 1000
+    // A check lasts 2 minutes; anything longer is not worth a timer.
+    if (!(wait < MAX_CHECK_WAIT_MS)) return
+    const timer = setTimeout(() => void load(), Math.max(wait, 0))
+    return () => clearTimeout(timer)
+  }, [closesAt, load])
 
   const assemblyId = pass?.assemblyId
   useEffect(() => {
