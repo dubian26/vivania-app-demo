@@ -4,6 +4,7 @@ import { AuthButton } from "@/components/common/auth-button"
 import { VotingQuestionDialog } from "@/components/assemblies/voting-question-dialog"
 import { Badge } from "@/components/ui/badge"
 import { useAppContext } from "@/contexts/app-context"
+import { useConductView } from "@/contexts/conduct-view"
 import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import { cn } from "@/lib/utils"
@@ -12,7 +13,7 @@ import type { AssemblyStatus, AssemblyType } from "@/models/assembly-model"
 import type { VotingBasis } from "@/models/condominium-model"
 import type { VotingModel } from "@/models/presence-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { Loader2, Plus, Vote } from "lucide-react"
+import { CircleCheck, Loader2, Plus, TriangleAlert, Vote } from "lucide-react"
 import { useState } from "react"
 
 const PERMISSION = "/asambleas/conducir"
@@ -20,6 +21,11 @@ const PERMISSION = "/asambleas/conducir"
 const NO_QUORUM =
   "Sin quórum no se abren votaciones (art. 45). Espera a que lleguen más " +
   "asistentes o registra los regresos en la mesa."
+
+const NO_QUORUM_SHORT = "Sin quórum"
+
+// Shown on «Terminar punto» while a voting is open (D-033).
+const CLOSE_FIRST = "Cierra la votación primero"
 
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
@@ -56,6 +62,24 @@ export function resultText(voting: VotingModel) {
     `${base}. ${count(r.voters, "persona votó", "personas votaron")}.` +
     outcome
   )
+}
+
+// D-037: the totals alone, for the simple view.
+export function resultFigures(voting: VotingModel) {
+  const r = voting.result
+  if (!r) return []
+  const w = (value: number) => weightText(value, voting.basis)
+  const answers =
+    voting.options.length > 0
+      ? voting.options.map((option, i) => ({
+          label: option,
+          value: w(r.options[i] ?? 0),
+        }))
+      : [
+          { label: "Sí", value: w(r.yes) },
+          { label: "No", value: w(r.no) },
+        ]
+  return [...answers, { label: "Abstención", value: w(r.abstain) }]
 }
 
 export type Outcome = "APPROVED" | "REJECTED" | "NO_DECISION" | "NO_QUORUM"
@@ -124,6 +148,7 @@ export function VotingPanel({
   const { refresh } = useRouteTransition()
   const { showMessage } = useAppContext()
   const { run, loading } = useAsync()
+  const { simple } = useConductView()
   const [asking, setAsking] = useState(false)
 
   const current = agenda.items.find((item) => item.status === "IN_PROGRESS")
@@ -145,6 +170,19 @@ export function VotingPanel({
   }
   const repo = () => createAssemblyRepo()
   const spinner = <Loader2 className="animate-spin" data-icon="inline-start" />
+  // The item ends here too once its votings are closed (D-033).
+  const finishButton = (itemId: string, blocked: boolean) => (
+    <AuthButton
+      permissionPath={PERMISSION}
+      variant={!blocked && !planned ? "default" : "outline"}
+      disabled={loading || blocked}
+      description={blocked ? CLOSE_FIRST : undefined}
+      onClick={() => act(repo().finishAgendaItem(assemblyId, itemId))}
+    >
+      <CircleCheck data-icon="inline-start" />
+      Terminar punto
+    </AuthButton>
+  )
 
   return (
     <section
@@ -177,16 +215,26 @@ export function VotingPanel({
                   {`Opciones: ${planned.options.join(" · ")}`}
                 </p>
               )}
-              <p className="text-xs text-muted-foreground">
-                {`Pregunta preparada · ${majorityLabel(
-                  planned.majority,
-                  agenda.qualifiedMajorityPercent
-                )}. Al abrirla se lanza una verificación de presencia: ` +
-                  "vota quien confirme."}
-              </p>
+              {simple && (
+                <Badge variant="outline" className="text-muted-foreground">
+                  {majorityLabel(
+                    planned.majority,
+                    agenda.qualifiedMajorityPercent
+                  )}
+                </Badge>
+              )}
+              {!simple && (
+                <p className="text-xs text-muted-foreground">
+                  {`Pregunta preparada · ${majorityLabel(
+                    planned.majority,
+                    agenda.qualifiedMajorityPercent
+                  )}. Al abrirla se lanza una verificación de presencia: ` +
+                    "vota quien confirme."}
+                </p>
+              )}
             </div>
           )}
-          {!planned && (
+          {!planned && !simple && (
             <p className="text-xs text-muted-foreground">
               {plannedHeld
                 ? "La pregunta preparada ya se votó. Si hay otra decisión, " +
@@ -196,7 +244,17 @@ export function VotingPanel({
             </p>
           )}
           {!quorumReached && (
-            <p className="text-amber-800 dark:text-amber-300">{NO_QUORUM}</p>
+            <p
+              className={cn(
+                "flex items-center gap-1.5 text-amber-800",
+                "dark:text-amber-300"
+              )}
+            >
+              {simple && (
+                <TriangleAlert aria-hidden="true" className="size-4" />
+              )}
+              {simple ? NO_QUORUM_SHORT : NO_QUORUM}
+            </p>
           )}
           <div className="flex flex-wrap gap-2">
             {planned && (
@@ -211,13 +269,14 @@ export function VotingPanel({
             )}
             <AuthButton
               permissionPath={PERMISSION}
-              variant={planned ? "outline" : "default"}
+              variant="outline"
               disabled={loading || !quorumReached}
               onClick={() => setAsking(true)}
             >
               <Plus data-icon="inline-start" />
               Nueva pregunta
             </AuthButton>
+            {finishButton(current.id, false)}
           </div>
           <VotingQuestionDialog
             open={asking}
@@ -242,20 +301,38 @@ export function VotingPanel({
           <p className="font-medium">
             {`Votación abierta · Punto ${open.itemPosition}: ${open.question}`}
           </p>
-          <p className="text-muted-foreground" aria-live="polite">
-            {`${count(open.voters, "persona votó", "personas votaron")}. ` +
-              "Los totales se muestran al cerrar."}
-          </p>
-          <AuthButton
-            permissionPath={PERMISSION}
-            variant="outline"
-            className="self-start"
-            disabled={loading}
-            onClick={() => act(repo().closeVoting(assemblyId, open.itemId))}
-          >
-            {loading && spinner}
-            Cerrar votación
-          </AuthButton>
+          {simple ? (
+            <p
+              aria-live="polite"
+              className="flex items-center gap-2 text-muted-foreground"
+            >
+              <Vote aria-hidden="true" className="size-5 text-primary" />
+              <span
+                className={cn(
+                  "text-2xl font-semibold text-foreground tabular-nums"
+                )}
+              >
+                {open.voters}
+              </span>
+              {open.voters === 1 ? "votó" : "votaron"}
+            </p>
+          ) : (
+            <p className="text-muted-foreground" aria-live="polite">
+              {`${count(open.voters, "persona votó", "personas votaron")}. ` +
+                "Los totales se muestran al cerrar."}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <AuthButton
+              permissionPath={PERMISSION}
+              disabled={loading}
+              onClick={() => act(repo().closeVoting(assemblyId, open.itemId))}
+            >
+              {loading && spinner}
+              Cerrar votación
+            </AuthButton>
+            {current?.id === open.itemId && finishButton(open.itemId, true)}
+          </div>
         </div>
       )}
 
@@ -280,13 +357,36 @@ export function VotingPanel({
                   ? voting.question
                   : `${voting.question} (pregunta nueva)`}
               </span>
-              <span className="text-xs text-muted-foreground">
-                {resultText(voting)}
-              </span>
+              {simple ? (
+                <ResultFigures voting={voting} />
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  {resultText(voting)}
+                </span>
+              )}
             </li>
           ))}
         </ol>
       )}
     </section>
+  )
+}
+
+function ResultFigures({ voting }: { voting: VotingModel }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5 text-xs">
+      {resultFigures(voting).map((figure) => (
+        <li
+          key={figure.label}
+          className={cn(
+            "rounded-full bg-muted px-2 py-0.5 text-muted-foreground",
+            "tabular-nums"
+          )}
+        >
+          {`${figure.label} `}
+          <span className="text-foreground">{figure.value}</span>
+        </li>
+      ))}
+    </ul>
   )
 }

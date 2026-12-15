@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { VotingPanel } from "@/components/assemblies/voting-panel"
+import { ConductViewProvider } from "@/contexts/conduct-view"
 import type { AgendaModel } from "@/models/agenda-model"
 import type { VotingModel } from "@/models/presence-model"
 import { renderWithApp } from "./app-render"
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   authorizedTo: vi.fn(),
   refresh: vi.fn(),
   openVoting: vi.fn(),
+  finishAgendaItem: vi.fn(),
 }))
 
 vi.mock("@/hooks/use-auth", () => ({
@@ -21,7 +23,10 @@ vi.mock("@/contexts/route-transition", () => ({
 }))
 
 vi.mock("@/repositories/assembly-repository", () => ({
-  createAssemblyRepo: () => ({ openVoting: mocks.openVoting }),
+  createAssemblyRepo: () => ({
+    openVoting: mocks.openVoting,
+    finishAgendaItem: mocks.finishAgendaItem,
+  }),
 }))
 
 const AGENDA: AgendaModel = {
@@ -74,18 +79,23 @@ const HELD: VotingModel = {
 
 const renderPanel = (
   votings: VotingModel[],
-  type: "ORDINARY" | "EXTRAORDINARY" = "ORDINARY"
+  type: "ORDINARY" | "EXTRAORDINARY" = "ORDINARY",
+  view: "simple" | "detailed" = "detailed"
 ) =>
   renderWithApp(
-    <VotingPanel
-      assemblyId="a1"
-      assemblyType={type}
-      status="IN_PROGRESS"
-      agenda={AGENDA}
-      votings={votings}
-      quorumReached
-    />
+    <ConductViewProvider initial={view}>
+      <VotingPanel
+        assemblyId="a1"
+        assemblyType={type}
+        status="IN_PROGRESS"
+        agenda={AGENDA}
+        votings={votings}
+        quorumReached
+      />
+    </ConductViewProvider>
   )
+
+const OPEN: VotingModel = { ...HELD, closedAt: null, result: null }
 
 describe("VotingPanel", () => {
   beforeEach(() => {
@@ -171,5 +181,29 @@ describe("VotingPanel", () => {
       },
     ])
     expect(screen.getByText("Sin quórum")).toBeInTheDocument()
+  })
+
+  it("termina el punto desde las votaciones", async () => {
+    const user = userEvent.setup()
+    mocks.finishAgendaItem.mockResolvedValue({ message: "Terminado" })
+    renderPanel([HELD])
+    await user.click(screen.getByRole("button", { name: /terminar punto/i }))
+    await waitFor(() =>
+      expect(mocks.finishAgendaItem).toHaveBeenCalledWith("a1", "i1")
+    )
+  })
+
+  it("con una votación abierta no deja terminar el punto", () => {
+    renderPanel([OPEN])
+    expect(
+      screen.getByRole("button", { name: /terminar punto/i })
+    ).toBeDisabled()
+  })
+
+  it("la vista simple muestra los totales sin la explicación (D-037)", () => {
+    renderPanel([HELD], "ORDINARY", "simple")
+    expect(screen.getByText("40 %")).toBeInTheDocument()
+    expect(screen.queryByText(/se requería/)).toBeNull()
+    expect(screen.queryByText(/la pregunta preparada ya se votó/i)).toBeNull()
   })
 })

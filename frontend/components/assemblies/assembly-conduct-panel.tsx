@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog"
 
 import { AuthButton } from "@/components/common/auth-button"
+import { useConductView } from "@/contexts/conduct-view"
 import { useAppContext } from "@/contexts/app-context"
 import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
@@ -26,10 +27,13 @@ import type { AgendaItemModel, AgendaModel } from "@/models/agenda-model"
 import type { AssemblyModel } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import {
+  Circle,
   CircleCheck,
   CirclePlay,
   CircleStop,
+  Clock,
   DoorOpen,
+  ListOrdered,
   Loader2,
   Pause,
   Play,
@@ -49,8 +53,7 @@ const ICONS: Record<ConductAction["key"], LucideIcon> = {
 
 const STATUS_TEXT: Record<AssemblyModel["status"], string> = {
   DRAFT: "La asamblea aún no se ha convocado.",
-  CONVENED:
-    "Convocada. El día de la asamblea, abre el registro de asistencia.",
+  CONVENED: "Convocada. El día de la asamblea, abre el registro de asistencia.",
   REGISTRATION:
     "Registro abierto. Con quórum, inicia la asamblea; si no se alcanza, " +
     "finalízala sin quórum.",
@@ -58,6 +61,30 @@ const STATUS_TEXT: Record<AssemblyModel["status"], string> = {
   SUSPENDED: "Suspendida. Reanúdala para seguir con los puntos.",
   FINISHED: "La asamblea finalizó.",
 }
+
+// D-037: in the simple view an icon says where each item is.
+const ITEM_ICONS: Record<
+  AgendaItemModel["status"],
+  { icon: LucideIcon; label: string; className: string }
+> = {
+  PENDING: {
+    icon: Circle,
+    label: "Pendiente",
+    className: "text-muted-foreground",
+  },
+  IN_PROGRESS: {
+    icon: CirclePlay,
+    label: "En curso",
+    className: "text-amber-600 dark:text-amber-400",
+  },
+  FINISHED: {
+    icon: CircleCheck,
+    label: "Terminado",
+    className: "text-primary",
+  },
+}
+
+const NO_QUORUM_SHORT = "Se habilita cuando haya quórum"
 
 const NO_QUORUM_NOTICE =
   "Para iniciar, el coeficiente presente debe superar el quórum del " +
@@ -92,6 +119,7 @@ export function AssemblyConductPanel({
   const { refresh, isPending } = useRouteTransition()
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
+  const { simple } = useConductView()
   const [confirming, setConfirming] = useState<ConductAction | null>(null)
 
   const items = agenda.items
@@ -131,14 +159,34 @@ export function AssemblyConductPanel({
           "flex flex-col gap-3 rounded-xl border border-border bg-card p-3"
         )}
       >
-        <div className="flex flex-col gap-0.5">
+        <div
+          className={cn(
+            "flex flex-col gap-0.5",
+            simple && "flex-row flex-wrap items-center gap-x-3"
+          )}
+        >
           <h2 id="conduct-status-heading" className="text-base font-semibold">
             Estado
           </h2>
-          <p className="text-sm text-muted-foreground">
-            {STATUS_TEXT[assembly.status]}
-          </p>
-          {(started || finished) && (
+          {!simple && (
+            <p className="text-sm text-muted-foreground">
+              {STATUS_TEXT[assembly.status]}
+            </p>
+          )}
+          {(started || finished) && simple && (
+            <p
+              title="Hora de inicio y de fin"
+              className={cn(
+                "flex items-center gap-1 text-sm text-muted-foreground",
+                "tabular-nums"
+              )}
+            >
+              <Clock aria-hidden="true" className="size-4" />
+              <span className="sr-only">Hora de inicio y de fin:</span>
+              {[started, finished].filter(Boolean).join(" – ")}
+            </p>
+          )}
+          {(started || finished) && !simple && (
             <p className="text-xs text-muted-foreground">
               {started && `Inicio: ${started}`}
               {started && finished && " · "}
@@ -146,11 +194,13 @@ export function AssemblyConductPanel({
             </p>
           )}
         </div>
-        {!quorumReached && actions.some((a) => a.key === "START") && (
-          <p className="text-xs text-amber-800 dark:text-amber-300">
-            {NO_QUORUM_NOTICE}
-          </p>
-        )}
+        {!simple &&
+          !quorumReached &&
+          actions.some((a) => a.key === "START") && (
+            <p className="text-xs text-amber-800 dark:text-amber-300">
+              {NO_QUORUM_NOTICE}
+            </p>
+          )}
         {actions.length > 0 && (
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {actions.map((action) => {
@@ -167,8 +217,11 @@ export function AssemblyConductPanel({
                   type="button"
                   variant={variant}
                   className="w-full sm:w-auto"
-                  disabled={
-                    busy || (action.key === "START" && !quorumReached)
+                  disabled={busy || (action.key === "START" && !quorumReached)}
+                  description={
+                    simple && action.key === "START" && !quorumReached
+                      ? NO_QUORUM_SHORT
+                      : undefined
                   }
                   onClick={() => setConfirming(action)}
                 >
@@ -187,15 +240,39 @@ export function AssemblyConductPanel({
           "flex flex-col gap-3 rounded-xl border border-border bg-card p-3"
         )}
       >
-        <div className="flex flex-col gap-0.5">
-          <h2 id="conduct-agenda-heading" className="text-base font-semibold">
+        {simple ? (
+          <h2
+            id="conduct-agenda-heading"
+            className={cn(
+              "flex items-center gap-2 text-base font-semibold",
+              "[&_svg]:size-4 [&_svg]:text-primary"
+            )}
+          >
+            <ListOrdered aria-hidden="true" />
             Orden del día
+            <span
+              title={`${step.finished} de ${items.length} puntos terminados`}
+              className="text-sm font-normal text-muted-foreground"
+            >
+              <span aria-hidden="true">
+                {`${step.finished}/${items.length}`}
+              </span>
+              <span className="sr-only">
+                {`${step.finished} de ${items.length} puntos terminados`}
+              </span>
+            </span>
           </h2>
-          <p className="text-xs text-muted-foreground">
-            {`${step.finished} de ${items.length} puntos terminados`}
-          </p>
-        </div>
-        {agenda.editable && assembly.status !== "DRAFT" && (
+        ) : (
+          <div className="flex flex-col gap-0.5">
+            <h2 id="conduct-agenda-heading" className="text-base font-semibold">
+              Orden del día
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {`${step.finished} de ${items.length} puntos terminados`}
+            </p>
+          </div>
+        )}
+        {!simple && agenda.editable && assembly.status !== "DRAFT" && (
           <p
             className={cn(
               "rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground"
@@ -215,6 +292,10 @@ export function AssemblyConductPanel({
               const next = !step.current && item.id === step.next?.id
               const itemStart = timeOf(item.startedAt)
               const itemEnd = timeOf(item.finishedAt)
+              const since = simple ? itemStart : `Desde las ${itemStart}`
+              const itemTime = itemEnd ? `${itemStart} – ${itemEnd}` : since
+              const mark = ITEM_ICONS[item.status]
+              const MarkIcon = mark.icon
               return (
                 <li
                   key={item.id}
@@ -245,12 +326,28 @@ export function AssemblyConductPanel({
                         {item.title}
                       </h3>
                       <div className="flex flex-wrap items-center gap-2">
-                        <AgendaItemStatusBadge status={item.status} />
+                        {simple ? (
+                          <span
+                            title={mark.label}
+                            className={cn(
+                              "flex items-center gap-1 text-xs",
+                              mark.className
+                            )}
+                          >
+                            <MarkIcon aria-hidden="true" className="size-4" />
+                            <span className="sr-only">{mark.label}</span>
+                          </span>
+                        ) : (
+                          <AgendaItemStatusBadge status={item.status} />
+                        )}
                         {itemStart && (
-                          <span className="text-xs text-muted-foreground">
-                            {itemEnd
-                              ? `${itemStart} – ${itemEnd}`
-                              : `Desde las ${itemStart}`}
+                          <span
+                            className={cn(
+                              "text-xs text-muted-foreground",
+                              "tabular-nums"
+                            )}
+                          >
+                            {itemTime}
                           </span>
                         )}
                       </div>
