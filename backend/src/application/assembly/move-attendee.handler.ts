@@ -58,7 +58,9 @@ export class MoveAttendeeHandler
       selfService: false,
       at: new Date(),
     })
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'attendance', [
+      attendee.subject,
+    ])
 
     return {
       id: attendee.id,

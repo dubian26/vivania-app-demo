@@ -68,7 +68,9 @@ export class RegisterAttendeeHandler
       deviceHash: null,
       units,
     })
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'attendance', [
+      preview.subject,
+    ])
 
     const count = units.length === 1 ? '1 unidad' : `${units.length} unidades`
     return {

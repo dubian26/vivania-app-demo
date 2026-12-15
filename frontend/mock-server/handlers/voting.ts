@@ -25,6 +25,7 @@ import { db, findCondominiumById } from "../store"
 import { isPresent, quorumOf, quorumSummary } from "./desk"
 import { close, confirmedIds, currentOf, openCheck } from "./presence"
 import { parseAnswers } from "../vote-answers"
+import { liveChange } from "../live-queue"
 
 // Mirrors backend voting.* handlers, pass voting and
 // domain/assembly/voting.ts (F3-09, F3-10, D-033).
@@ -164,6 +165,7 @@ function closeVoting(
   const check = currentOf(assembly)
   if (check && check.id === voting.verificationId) close(assembly, check, at)
   voting.result = tally(assembly, voting)
+  liveChange(assembly.id, "voting")
   log(assembly, "VOTING_CLOSED", user, at, itemOf(assembly.id, voting.itemId))
 }
 
@@ -336,6 +338,7 @@ export async function open(ctx: MockContext): Promise<IdResult> {
     result: null,
   }
   db().votings.push(voting)
+  liveChange(assembly.id, "voting")
   log(assembly, "VOTING_OPENED", user, at, item)
   return {
     id: voting.id,

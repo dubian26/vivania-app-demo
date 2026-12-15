@@ -16,8 +16,11 @@ import * as uploads from "./handlers/uploads"
 import * as users from "./handlers/users"
 import { Errors, MockError } from "./errors"
 import { parseCookies, type MockContext } from "./http"
+import { publishLocal } from "./live"
+import { hasLiveChanges, takeLiveChanges } from "./live-queue"
 import {
   discardLocalChanges,
+  isPersistent,
   runExclusive,
   saveToRedis,
   syncFromRedis,
@@ -238,15 +241,20 @@ async function handleSynced(
 
     const succeeded = response.status < 400
     if (!succeeded) {
+      takeLiveChanges()
       discardLocalChanges()
       return response
     }
 
+    // A read may change the store too (a presence check that expired).
     const isWrite = WRITE_METHODS.includes(method)
-    if (isWrite) await saveToRedis()
+    if (isWrite || hasLiveChanges()) await saveToRedis()
+    // Without Redis the changes go to the sockets of this instance.
+    if (!isPersistent) publishLocal(takeLiveChanges())
     return response
   } catch (error) {
     console.error("[mock-api] persistence", error)
+    takeLiveChanges()
     discardLocalChanges()
     return new MockError(
       "No se pudo acceder al almacenamiento del modo demo.",

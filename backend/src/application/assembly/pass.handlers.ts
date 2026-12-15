@@ -107,7 +107,9 @@ export class PassService {
         assembly.id,
         attendee.id,
       )
-      this.live.notify(assembly.id)
+      this.live.notify(assembly.id, 'attendance', [
+        subjectKey(pass.subject),
+      ])
     }
     return { input, assembly, attendee, device }
   }
@@ -258,7 +260,9 @@ export class ConfirmPresenceHandler
     if (attendee.absentSince) {
       await this.attendeeRepository.setAbsent([attendee.id], null)
     }
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'attendance', [
+      attendee.subject,
+    ])
     return { id: open.id, message: 'Presencia confirmada. ¡Gracias!' }
   }
 }
@@ -291,7 +295,9 @@ export class LeaveByPassHandler
       selfService: true,
       at: new Date(),
     })
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'attendance', [
+      attendee.subject,
+    ])
     return {
       id: attendee.id,
       message:
@@ -353,7 +359,9 @@ export class CastVoteHandler
       units: open.attendee.units.length,
       at: now,
     })
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'ballot', [
+      open.attendee.subject,
+    ])
     return {
       id: open.voting.id,
       message:

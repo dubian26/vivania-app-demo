@@ -75,7 +75,7 @@ export class VerificationService {
       result: null,
     }
     await this.verificationRepository.insert(verification)
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'presence')
     return verification
   }
 
@@ -105,6 +105,6 @@ export class VerificationService {
       confirmed: confirmed.size,
       absent: absent.length,
     })
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'presence')
   }
 }

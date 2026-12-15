@@ -22,6 +22,7 @@ import {
   quorumOf,
   saveMove,
 } from "./desk"
+import { liveChange } from "../live-queue"
 
 // Mirrors backend verification.* and pass.* handlers and
 // domain/assembly/verification.ts (F3-06, F3-07, F3-13, F3-14, D-032).
@@ -86,6 +87,7 @@ export function close(assembly: MockAssembly, v: MockVerification, at: string) {
     (a) => isPresent(a) && a.registeredAt < v.openedAt && !confirmed.has(a.id)
   )
   for (const attendee of absent) attendee.absentSince = at
+  liveChange(assembly.id, "presence")
   const quorum = quorumOf(assembly)
   v.result = {
     presentCoefficient: quorum.presentCoefficient,
@@ -177,6 +179,7 @@ export function openCheck(
     result: null,
   }
   db().verifications.push(verification)
+  liveChange(assembly.id, "presence")
   return verification
 }
 
@@ -258,6 +261,7 @@ async function loadPass(ctx: MockContext): Promise<LoadedPass> {
   } else if (attendee && DESK_STATUSES.includes(assembly.status)) {
     attendee.deviceHash = hash
     device = "THIS"
+    liveChange(assembly.id, "attendance", [attendee.subject])
   }
   const code = typeof body.code === "string" ? body.code.trim() : ""
   ctx.status = 200
@@ -315,6 +319,7 @@ export async function confirm(ctx: MockContext): Promise<IdResult> {
     at: new Date(now).toISOString(),
   })
   attendee.absentSince = null
+  liveChange(assembly.id, "attendance", [attendee.subject])
   return { id: current.id, message: "Presencia confirmada. ¡Gracias!" }
 }
 
@@ -344,6 +349,7 @@ export async function vote(ctx: MockContext): Promise<IdResult> {
     units: attendee.units.length,
     at: new Date().toISOString(),
   })
+  liveChange(assembly.id, "ballot", [attendee.subject])
   return {
     id: open.voting.id,
     message:

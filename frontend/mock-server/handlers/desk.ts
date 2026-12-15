@@ -15,6 +15,7 @@ import type { MockAssembly, MockAttendee, MockProxy } from "../seed"
 import { db } from "../store"
 import { verifyAssemblyPass } from "../token"
 import { countBallots } from "./voting"
+import { liveChange } from "../live-queue"
 
 // Mirrors backend desk.service, preview-check-in, register-attendee,
 // list-attendees and search-desk, and domain/assembly/desk.ts (F3-01,
@@ -302,6 +303,7 @@ export async function register(ctx: MockContext): Promise<IdResult> {
     coefficient: sum(units),
   }
   db().attendees.push(attendee)
+  liveChange(assembly.id, "attendance", [attendee.subject])
 
   const count = units.length === 1 ? "1 unidad" : `${units.length} unidades`
   const percent = attendee.coefficient.toLocaleString("es-CO", {
@@ -449,6 +451,7 @@ export function saveMove(
     selfService: by.selfService,
     at,
   })
+  liveChange(attendee.assemblyId, "attendance", [attendee.subject])
 }
 
 async function move(
@@ -488,6 +491,7 @@ export async function releaseDevice(ctx: MockContext): Promise<IdResult> {
   )
   if (!attendee) throw Errors.deskAttendeeNotFound()
   attendee.deviceHash = null
+  liveChange(assembly.id, "attendance", [attendee.subject])
   ctx.status = 200
   return {
     id: attendee.id,

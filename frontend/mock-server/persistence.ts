@@ -1,3 +1,4 @@
+import { takeLiveChanges } from "./live-queue"
 import { MOCK_SEED_VERSION } from "./seed"
 import { exportDb, importDb, resetDb, type MockDbSnapshot } from "./store"
 
@@ -18,6 +19,9 @@ const REST_TOKEN =
 export const KEY_PREFIX = `vivania:mock:seed-${MOCK_SEED_VERSION}`
 const SNAPSHOT_KEY = `${KEY_PREFIX}:snapshot`
 const VERSION_KEY = `${KEY_PREFIX}:version`
+/** T-09 (D-036): append-only list of changes read by the live sockets. */
+export const LIVE_KEY = `${KEY_PREFIX}:live`
+const LIVE_TTL_SECONDS = 24 * 60 * 60
 
 export const isPersistent = Boolean(REST_URL && REST_TOKEN)
 
@@ -54,7 +58,7 @@ export async function redis(command: RedisCommand): Promise<unknown> {
 }
 
 /** Runs several commands atomically (MULTI/EXEC). */
-async function redisTransaction(commands: RedisCommand[]) {
+export async function redisTransaction(commands: RedisCommand[]) {
   const replies = (await redisFetch("/multi-exec", commands)) as RedisReply[]
   const failed = replies.find((reply) => reply.error)
   if (failed) throw new Error(failed.error)
@@ -86,10 +90,19 @@ export async function saveToRedis() {
 
   const snapshot = exportDb()
   const json = JSON.stringify(snapshot)
-  const [, newVersion] = await redisTransaction([
+  const commands: RedisCommand[] = [
     ["SET", SNAPSHOT_KEY, json],
     ["INCR", VERSION_KEY],
-  ])
+  ]
+  // The changes travel with the snapshot: a socket that hears one can
+  // already read the new state.
+  const changes = takeLiveChanges()
+  if (changes.length > 0) {
+    const entries = changes.map((change) => JSON.stringify(change))
+    commands.push(["RPUSH", LIVE_KEY, ...entries])
+    commands.push(["EXPIRE", LIVE_KEY, LIVE_TTL_SECONDS])
+  }
+  const [, newVersion] = await redisTransaction(commands)
   globalForSync.__vivaniaMockVersion = Number(newVersion)
 }
 

@@ -15,6 +15,7 @@ import { db } from "../store"
 import { quorumOf, quorumSummary } from "./desk"
 import { closeOpenVerification } from "./presence"
 import { closeOpenVoting, hasOpenVoting } from "./voting"
+import { liveChange } from "../live-queue"
 
 // Mirrors backend transition-assembly, start/finish-agenda-item and
 // get-assembly-events (F3-08, D-029).
@@ -109,6 +110,7 @@ function finishItem(
     assembly.updatedAt = at
   }
   log(assembly, "ITEM_FINISHED", user, at, item)
+  liveChange(assembly.id, "assembly")
   return locks
 }
 
@@ -155,6 +157,7 @@ export async function transition(ctx: MockContext): Promise<IdResult> {
   log(assembly, type, user, at)
   assembly.status = to
   assembly.updatedAt = at
+  liveChange(assembly.id, "assembly")
   ctx.status = 200
 
   const noQuorum = to === "FINISHED" && from === "REGISTRATION"
@@ -209,6 +212,7 @@ export async function startItem(ctx: MockContext): Promise<IdResult> {
   item.startedAt = at
   item.updatedAt = at
   log(assembly, "ITEM_STARTED", user, at, item)
+  liveChange(assembly.id, "assembly")
   ctx.status = 200
   return { id: item.id, message: `Punto ${item.position} en curso.` }
 }

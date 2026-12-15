@@ -1,15 +1,15 @@
 "use client"
 
 import { useRouteTransition } from "@/contexts/route-transition"
-import { IS_MOCK_MODE } from "@/lib/constants"
+import { useLiveChanges } from "@/hooks/use-live-changes"
 import type { QuorumModel } from "@/models/desk-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
-/** Demo mode, or when the stream does not reach the browser. */
+/** Polling when the live socket does not reach the browser. */
 export const POLL_MS = 3000
-/** Time the stream has to say «ready» before falling back to polling. */
-const READY_TIMEOUT_MS = 5000
+/** With the socket open: a check in case a message was lost. */
+export const SAFETY_MS = 30_000
 
 interface Live {
   quorum: QuorumModel
@@ -19,10 +19,10 @@ interface Live {
 }
 
 /**
- * F3-12 (D-031): keeps the quorum and the page up to date. With the API
- * it listens to the server-sent events of /assemblies/:id/live; in the
- * demo, or if the stream fails, it asks every 3 s. When the version
- * moves it shows the new quorum and refreshes the page data.
+ * F3-12 (D-031), T-09 (D-036): keeps the quorum and the page up to date.
+ * It listens to the live socket (`useLiveChanges`); without it, it asks
+ * every 3 s. When the version moves it shows the new quorum and
+ * refreshes the page data.
  */
 export function useAssemblyLive(initial: QuorumModel) {
   const { refresh } = useRouteTransition()
@@ -49,45 +49,11 @@ export function useAssemblyLive(initial: QuorumModel) {
     refresh()
   }, [assemblyId, refresh])
 
-  useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | null = null
-    let source: EventSource | null = null
-    let waiting: ReturnType<typeof setTimeout> | null = null
-
-    const poll = () => {
-      source?.close()
-      source = null
-      if (timer) return
-      timer = setInterval(() => {
-        if (document.visibilityState === "visible") void check()
-      }, POLL_MS)
-    }
-
-    if (IS_MOCK_MODE || typeof EventSource === "undefined") {
-      poll()
-    } else {
-      source = new EventSource(`/api/assemblies/${assemblyId}/live`, {
-        withCredentials: true,
-      })
-      waiting = setTimeout(poll, READY_TIMEOUT_MS)
-      source.addEventListener("ready", () => {
-        if (waiting) clearTimeout(waiting)
-        // Something may have changed while the page was loading.
-        void check()
-      })
-      source.addEventListener("change", () => void check())
-      source.onerror = () => {
-        if (waiting) clearTimeout(waiting)
-        poll()
-      }
-    }
-
-    return () => {
-      if (timer) clearInterval(timer)
-      if (waiting) clearTimeout(waiting)
-      source?.close()
-    }
-  }, [assemblyId, check])
+  const target = useMemo(() => ({ assemblyId }), [assemblyId])
+  useLiveChanges(target, () => void check(), {
+    pollMs: POLL_MS,
+    safetyMs: SAFETY_MS,
+  })
 
   return live && live.base === initial.version ? live.quorum : initial
 }

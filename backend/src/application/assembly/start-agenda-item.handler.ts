@@ -61,7 +61,7 @@ export class StartAgendaItemHandler
       await this.agendaRepository.update(item)
       await this.eventRepository.insertMany([event])
     })
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'assembly')
 
     return { id: item.id, message: `Punto ${item.position} en curso.` }
   }

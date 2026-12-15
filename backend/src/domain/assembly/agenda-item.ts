@@ -130,7 +130,7 @@ export class AgendaItem {
     // Answers a ballot may carry: Sí/No/Abstención, or one of the
     // answers of a multiple-choice question (D-034) or Abstención.
     const vote = this.props.vote
-    const options: string[] = !vote
+    const options: (VoteOption | 'OPTION')[] = !vote
       ? []
       : vote.options?.length
         ? ['OPTION', 'ABSTAIN']

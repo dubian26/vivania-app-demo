@@ -211,7 +211,7 @@ describe('TransitionAssemblyHandler', () => {
     const s = setup('REGISTRATION', [])
     await transition(s, 'IN_PROGRESS')
     expect(s.assembly.status).toBe('IN_PROGRESS')
-    expect(s.live.notify).toHaveBeenCalledWith(s.assembly.id)
+    expect(s.live.notify).toHaveBeenCalledWith(s.assembly.id, 'assembly')
   })
 
   it('finishes without quorum from the registration', async () => {

@@ -34,6 +34,7 @@ import { StartAgendaItemHandler } from '@/application/assembly/start-agenda-item
 import { TransitionAssemblyHandler } from '@/application/assembly/transition-assembly.handler'
 import { DeskService } from '@/application/assembly/desk.service'
 import { AssemblyLiveService } from '@/application/assembly/assembly-live.service'
+import { LiveGateway } from '../live/live.gateway'
 import { GetQuorumHandler } from '@/application/assembly/get-quorum.handler'
 import { MoveAttendeeHandler } from '@/application/assembly/move-attendee.handler'
 import { QuorumService } from '@/application/assembly/quorum.service'
@@ -91,6 +92,7 @@ import { MyAssemblyController } from './my-assembly.controller'
     AssemblyProxyController,
   ],
   providers: [
+    LiveGateway,
     SearchAssembliesHandler,
     GetAssemblyHandler,
     CreateAssemblyHandler,

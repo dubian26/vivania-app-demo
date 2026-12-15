@@ -72,7 +72,7 @@ export class FinishAgendaItemHandler
       if (locks) await this.assemblyRepository.update(assembly)
       await this.eventRepository.insertMany([event])
     })
-    this.live.notify(assembly.id)
+    this.live.notify(assembly.id, 'assembly')
 
     const message = locks
       ? `Punto ${item.position} terminado. El orden del día queda fijo.`
