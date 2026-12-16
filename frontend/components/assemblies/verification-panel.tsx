@@ -17,6 +17,7 @@ import {
 } from "@/models/presence-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import {
+  CircleStop,
   Loader2,
   ScanQrCode,
   UserCheck,
@@ -237,12 +238,15 @@ export function VerificationPanel({
           <AuthButton
             permissionPath={PERMISSION}
             variant="outline"
-            size="sm"
+            size="lg"
+            className="[&_svg]:size-5!"
             disabled={loading}
             onClick={handleClose}
           >
-            {loading && (
+            {loading ? (
               <Loader2 className="animate-spin" data-icon="inline-start" />
+            ) : (
+              <CircleStop data-icon="inline-start" />
             )}
             Cerrar verificación
           </AuthButton>
@@ -250,12 +254,15 @@ export function VerificationPanel({
           status === "IN_PROGRESS" && (
             <AuthButton
               permissionPath={PERMISSION}
-              size="sm"
+              size="lg"
+              className="[&_svg]:size-5!"
               disabled={loading}
               onClick={handleOpen}
             >
-              {loading && (
+              {loading ? (
                 <Loader2 className="animate-spin" data-icon="inline-start" />
+              ) : (
+                <ScanQrCode data-icon="inline-start" />
               )}
               Verificar presencia
             </AuthButton>

@@ -55,7 +55,7 @@ export default async function AsambleaPage({ params }: Props) {
     : [undefined, undefined, undefined]
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-3">
+    <div className="flex w-full flex-col gap-3">
       <AssemblyDetailHeader assembly={assembly} />
       <AssemblyRoadmap
         assembly={assembly}

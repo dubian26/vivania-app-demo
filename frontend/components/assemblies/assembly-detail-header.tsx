@@ -28,7 +28,12 @@ export function AssemblyDetailHeader({ assembly }: Props) {
         <ArrowLeft aria-hidden="true" className="size-4" />
         Asambleas
       </Link>
-      <div className="flex items-start justify-between gap-3">
+      <div
+        className={cn(
+          "flex flex-col gap-3",
+          "sm:flex-row sm:items-start sm:justify-between"
+        )}
+      >
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <Title className="mb-0">{label}</Title>
@@ -39,7 +44,7 @@ export function AssemblyDetailHeader({ assembly }: Props) {
           </div>
           <AssemblySchedule assembly={assembly} />
         </div>
-        <AssemblyRowActions assembly={assembly} label={label} />
+        <AssemblyRowActions assembly={assembly} label={label} large />
       </div>
     </div>
   )

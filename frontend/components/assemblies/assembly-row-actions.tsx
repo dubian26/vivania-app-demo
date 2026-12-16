@@ -12,12 +12,21 @@ import {
 } from "@/components/ui/alert-dialog"
 
 import { AuthButton } from "@/components/common/auth-button"
+import type { PermissionPath } from "@/lib/auth"
+import { cn } from "@/lib/utils"
 import { useAppContext } from "@/contexts/app-context"
 import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import type { AssemblyModel } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { Gavel, Loader2, Pencil, ScanLine, Send } from "lucide-react"
+import {
+  Gavel,
+  Loader2,
+  Pencil,
+  ScanLine,
+  Send,
+  type LucideIcon,
+} from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { AssemblyFormDialog } from "./assembly-form-dialog"
@@ -31,9 +40,24 @@ const NOT_DRAFT = "Solo se modifican asambleas en borrador"
 interface Props {
   assembly: AssemblyModel
   label: string
+  // Detail page: large buttons with icon and text; the list keeps icons.
+  large?: boolean
 }
 
-export function AssemblyRowActions({ assembly, label }: Props) {
+interface RowAction {
+  key: string
+  icon: LucideIcon
+  text: string
+  permissionPath: PermissionPath
+  description: string
+  ariaLabel: string
+  disabled: boolean
+  // The step that comes next: drawn as the main button.
+  main: boolean
+  onClick: () => void
+}
+
+export function AssemblyRowActions({ assembly, label, large }: Props) {
   const { refresh } = useRouteTransition()
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
@@ -55,60 +79,113 @@ export function AssemblyRowActions({ assembly, label }: Props) {
     refresh()
   }
 
+  const actions: RowAction[] = [
+    {
+      key: "edit",
+      icon: Pencil,
+      text: "Editar",
+      permissionPath: "/asambleas/editar",
+      description: isDraft ? "Editar" : NOT_DRAFT,
+      ariaLabel: `Editar ${label}`,
+      disabled: !isDraft,
+      main: false,
+      onClick: () => setEditOpen(true),
+    },
+    {
+      key: "convene",
+      icon: Send,
+      text: "Convocar",
+      permissionPath: "/asambleas/convocar",
+      description: isDraft ? "Convocar" : "Ya fue convocada",
+      ariaLabel: `Convocar ${label}`,
+      disabled: !isDraft,
+      main: isDraft,
+      onClick: () => setConfirmOpen(true),
+    },
+    {
+      key: "conduct",
+      icon: Gavel,
+      text: "Conducir",
+      permissionPath: "/asambleas/conducir",
+      description: isDraft ? "Disponible al convocar" : "Conducir",
+      ariaLabel: `Conducir ${label}`,
+      disabled: isDraft,
+      main: !isDraft && assembly.status !== "FINISHED",
+      onClick: () => router.push(`/asambleas/${assembly.id}/conducir`),
+    },
+    {
+      key: "desk",
+      icon: ScanLine,
+      text: "Mesa",
+      permissionPath: "/asambleas/mesa",
+      description: deskOpen
+        ? "Mesa de registro"
+        : "Disponible con el registro abierto",
+      ariaLabel: `Mesa de registro de ${label}`,
+      disabled: !deskOpen,
+      main: false,
+      onClick: () => router.push(`/asambleas/${assembly.id}/mesa`),
+    },
+  ]
+
   return (
     <>
-      <div className="flex items-center justify-end gap-1">
-        <AuthButton
-          permissionPath="/asambleas/editar"
-          description={isDraft ? "Editar" : NOT_DRAFT}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Editar ${label}`}
-          disabled={!isDraft}
-          onClick={() => setEditOpen(true)}
+      {large ? (
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-2",
+            "sm:flex sm:flex-wrap sm:justify-end"
+          )}
         >
-          <Pencil aria-hidden="true" />
-        </AuthButton>
-        <AuthButton
-          permissionPath="/asambleas/convocar"
-          description={isDraft ? "Convocar" : "Ya fue convocada"}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Convocar ${label}`}
-          disabled={!isDraft}
-          onClick={() => setConfirmOpen(true)}
-        >
-          <Send aria-hidden="true" />
-        </AuthButton>
-        <AuthButton
-          permissionPath="/asambleas/conducir"
-          description={isDraft ? "Disponible al convocar" : "Conducir"}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Conducir ${label}`}
-          disabled={isDraft}
-          onClick={() => router.push(`/asambleas/${assembly.id}/conducir`)}
-        >
-          <Gavel aria-hidden="true" />
-        </AuthButton>
-        <AuthButton
-          permissionPath="/asambleas/mesa"
-          description={
-            deskOpen ? "Mesa de registro" : "Disponible con el registro abierto"
-          }
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Mesa de registro de ${label}`}
-          disabled={!deskOpen}
-          onClick={() => router.push(`/asambleas/${assembly.id}/mesa`)}
-        >
-          <ScanLine aria-hidden="true" />
-        </AuthButton>
-      </div>
+          {actions.map((action) => {
+            const Icon = action.icon
+            return (
+              <AuthButton
+                key={action.key}
+                permissionPath={action.permissionPath}
+                description={action.disabled ? action.description : undefined}
+                type="button"
+                variant={action.main ? "default" : "outline"}
+                aria-label={action.ariaLabel}
+                disabled={action.disabled}
+                onClick={action.onClick}
+                className={cn(
+                  "h-auto w-full flex-col gap-1 rounded-2xl px-4 py-2.5",
+                  "sm:w-24 [&_svg]:size-6!"
+                )}
+              >
+                <Icon aria-hidden="true" />
+                {action.text}
+              </AuthButton>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="flex items-center justify-end gap-1">
+          {actions.map((action) => {
+            const Icon = action.icon
+            return (
+              <AuthButton
+                key={action.key}
+                permissionPath={action.permissionPath}
+                description={action.description}
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={action.ariaLabel}
+                disabled={action.disabled}
+                onClick={action.onClick}
+                className={cn(
+                  "[&_svg]:size-5!",
+                  !action.disabled && "text-primary"
+                )}
+              >
+                <Icon aria-hidden="true" />
+              </AuthButton>
+            )
+          })}
+        </div>
+      )}
 
       <AlertDialog
         open={confirmOpen}

@@ -67,7 +67,7 @@ export default async function ConducirAsambleaPage({ params }: Props) {
 
   return (
     <ConductViewProvider initial={view}>
-      <div className="flex w-full max-w-4xl flex-col gap-3">
+      <div className="flex w-full flex-col gap-3">
         <div className="flex flex-col gap-2">
           <Link
             href={`/asambleas/${assembly.id}`}
@@ -92,12 +92,12 @@ export default async function ConducirAsambleaPage({ params }: Props) {
                 target="_blank"
                 rel="noopener"
                 className={cn(
-                  "ml-auto flex items-center gap-1.5 rounded-full border",
-                  "border-border px-3 py-1 text-sm font-medium",
+                  "ml-auto flex h-10 items-center gap-2 rounded-full border",
+                  "border-border px-4 text-sm font-medium",
                   "hover:bg-muted"
                 )}
               >
-                <MonitorPlay aria-hidden="true" className="size-4" />
+                <MonitorPlay aria-hidden="true" className="size-5" />
                 Proyectar
               </a>
             </div>
@@ -107,26 +107,35 @@ export default async function ConducirAsambleaPage({ params }: Props) {
             </DetailedOnly>
           </div>
         </div>
-        {showQuorum && <LiveQuorum initial={quorum} />}
-        <VotingPanel
-          assemblyId={assembly.id}
-          assemblyType={assembly.type}
-          status={assembly.status}
-          agenda={agenda}
-          votings={votings}
-          quorumReached={quorum.reached}
-        />
-        <VerificationPanel
-          assemblyId={assembly.id}
-          status={assembly.status}
-          verifications={verifications}
-        />
-        <AssemblyConductPanel
-          assembly={assembly}
-          agenda={agenda}
-          quorumReached={quorum.reached}
-        />
-        <AssemblyEventLog events={events} />
+        {/* Wide screens use the whole width in two columns. */}
+        <div
+          className={cn("grid grid-cols-1 items-start gap-3", "xl:grid-cols-2")}
+        >
+          <div className="flex min-w-0 flex-col gap-3">
+            {showQuorum && <LiveQuorum initial={quorum} />}
+            <VotingPanel
+              assemblyId={assembly.id}
+              assemblyType={assembly.type}
+              status={assembly.status}
+              agenda={agenda}
+              votings={votings}
+              quorumReached={quorum.reached}
+            />
+            <VerificationPanel
+              assemblyId={assembly.id}
+              status={assembly.status}
+              verifications={verifications}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">
+            <AssemblyConductPanel
+              assembly={assembly}
+              agenda={agenda}
+              quorumReached={quorum.reached}
+            />
+            <AssemblyEventLog events={events} />
+          </div>
+        </div>
       </div>
     </ConductViewProvider>
   )
