@@ -73,27 +73,19 @@ export function resultText(voting: VotingModel) {
   )
 }
 
-// Why a voting was not approved: what «Sí» (or the leading answer)
-// needed against what it got.
+// Why a voting was not approved: what «Sí» (or the winning answer)
+// needed.
 export function rejectionReason(voting: VotingModel) {
   const r = voting.result
   if (!r || r.noQuorum || r.approved) return null
   const w = (value: number) => weightText(value, voting.basis)
   const qualified = voting.majority === "QUALIFIED"
+  // Short on purpose (Dubian): the totals are already beside it.
   const needed = qualified
-    ? `al menos ${w(r.required)} del total de la copropiedad ` +
-      `(mayoría calificada del ${r.requiredPercent} %)`
-    : `más de ${w(r.required)}, la mitad de lo presente (mayoría simple)`
-  if (voting.options.length === 0) {
-    return `«Sí» necesitaba ${needed} y obtuvo ${w(r.yes)}.`
-  }
-  const best = Math.max(0, ...r.options)
-  const leader = r.options.indexOf(best)
-  const name = voting.options[leader] ?? ""
-  return (
-    `La respuesta ganadora necesitaba ${needed}; la más votada, ` +
-    `«${name}», obtuvo ${w(best)}.`
-  )
+    ? `al menos ${w(r.required)}`
+    : `más de ${w(r.required)}`
+  const who = voting.options.length === 0 ? "«Sí»" : "La respuesta ganadora"
+  return `${who} necesitaba ${needed}.`
 }
 
 // Keeps "45 %" on one line.

@@ -215,10 +215,7 @@ describe("rejectionReason", () => {
   }
 
   it("explica la mayoría calificada que faltó", () => {
-    expect(rejectionReason(qualified)).toBe(
-      "«Sí» necesitaba al menos 70 % del total de la copropiedad " +
-        "(mayoría calificada del 70 %) y obtuvo 65,5 %."
-    )
+    expect(rejectionReason(qualified)).toBe("«Sí» necesitaba al menos 70 %.")
   })
 
   it("explica la mayoría simple y calla si se aprobó", () => {
@@ -227,10 +224,7 @@ describe("rejectionReason", () => {
       majority: "SIMPLE",
       result: { ...qualified.result!, yes: 30, required: 37.75 },
     }
-    expect(rejectionReason(simple)).toBe(
-      "«Sí» necesitaba más de 37,75 %, la mitad de lo presente " +
-        "(mayoría simple) y obtuvo 30 %."
-    )
+    expect(rejectionReason(simple)).toBe("«Sí» necesitaba más de 37,75 %.")
     const approved = {
       ...qualified,
       result: { ...qualified.result!, approved: true },
@@ -238,7 +232,7 @@ describe("rejectionReason", () => {
     expect(rejectionReason(approved)).toBeNull()
   })
 
-  it("nombra la opción más votada cuando ninguna gana", () => {
+  it("lo dice de la respuesta ganadora cuando ninguna gana", () => {
     const options: VotingModel = {
       ...qualified,
       majority: "SIMPLE",
@@ -250,8 +244,7 @@ describe("rejectionReason", () => {
       },
     }
     expect(rejectionReason(options)).toBe(
-      "La respuesta ganadora necesitaba más de 30 %, la mitad de lo " +
-        "presente (mayoría simple); la más votada, «A», obtuvo 25 %."
+      "La respuesta ganadora necesitaba más de 30 %."
     )
   })
 })
