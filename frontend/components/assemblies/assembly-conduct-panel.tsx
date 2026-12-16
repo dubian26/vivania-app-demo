@@ -216,7 +216,8 @@ export function AssemblyConductPanel({
                   permissionPath="/asambleas/conducir"
                   type="button"
                   variant={variant}
-                  className="w-full sm:w-auto"
+                  size="lg"
+                  className="w-full sm:w-auto [&_svg]:size-5!"
                   disabled={busy || (action.key === "START" && !quorumReached)}
                   description={
                     simple && action.key === "START" && !quorumReached
@@ -357,8 +358,7 @@ export function AssemblyConductPanel({
                     <AuthButton
                       permissionPath="/asambleas/conducir"
                       type="button"
-                      size="sm"
-                      className="w-full sm:w-auto"
+                      className="w-full sm:w-auto [&_svg]:size-5!"
                       disabled={busy || !inProgress}
                       description={
                         inProgress ? undefined : "Reanuda la asamblea primero"
@@ -373,9 +373,8 @@ export function AssemblyConductPanel({
                     <AuthButton
                       permissionPath="/asambleas/conducir"
                       type="button"
-                      size="sm"
                       variant="outline"
-                      className="w-full sm:w-auto"
+                      className="w-full sm:w-auto [&_svg]:size-5!"
                       disabled={busy}
                       onClick={() => startItem(item)}
                     >

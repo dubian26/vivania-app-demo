@@ -2,6 +2,7 @@
 
 import {
   CircleCheck,
+  CircleStop,
   Info,
   Loader2,
   Plus,
@@ -209,6 +210,8 @@ export function VotingPanel({
     <AuthButton
       permissionPath={PERMISSION}
       variant={!blocked && !planned ? "default" : "outline"}
+      size="lg"
+      className="[&_svg]:size-5!"
       disabled={loading || blocked}
       description={blocked ? CLOSE_FIRST : undefined}
       onClick={() => act(repo().finishAgendaItem(assemblyId, itemId))}
@@ -294,16 +297,20 @@ export function VotingPanel({
             {planned && (
               <AuthButton
                 permissionPath={PERMISSION}
+                size="lg"
+                className="[&_svg]:size-5!"
                 disabled={loading || !quorumReached}
                 onClick={() => act(repo().openVoting(assemblyId, current.id))}
               >
-                {loading && spinner}
+                {loading ? spinner : <Vote data-icon="inline-start" />}
                 Abrir votación
               </AuthButton>
             )}
             <AuthButton
               permissionPath={PERMISSION}
               variant="outline"
+              size="lg"
+              className="[&_svg]:size-5!"
               disabled={loading || !quorumReached}
               onClick={() => setAsking(true)}
             >
@@ -359,10 +366,12 @@ export function VotingPanel({
           <div className="flex flex-wrap gap-2">
             <AuthButton
               permissionPath={PERMISSION}
+              size="lg"
+              className="[&_svg]:size-5!"
               disabled={loading}
               onClick={() => act(repo().closeVoting(assemblyId, open.itemId))}
             >
-              {loading && spinner}
+              {loading ? spinner : <CircleStop data-icon="inline-start" />}
               Cerrar votación
             </AuthButton>
             {current?.id === open.itemId && finishButton(open.itemId, true)}

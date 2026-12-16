@@ -153,7 +153,8 @@ export function QrScanner({ paused, onScan }: Props) {
       <Button
         type="button"
         variant={on ? "outline" : "default"}
-        className="w-full sm:w-auto sm:self-start"
+        size="lg"
+        className="w-full sm:w-auto sm:self-start [&_svg]:size-5!"
         onClick={toggle}
       >
         {on ? (
