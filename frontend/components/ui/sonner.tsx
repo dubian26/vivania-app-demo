@@ -2,6 +2,7 @@
 
 import { CircleCheckIcon, CircleXIcon, InfoIcon, Loader2Icon, TriangleAlertIcon } from "lucide-react"
 import { useTheme } from "next-themes"
+import type { CSSProperties } from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 export const Toaster = ({ ...props }: ToasterProps) => {
@@ -11,6 +12,14 @@ export const Toaster = ({ ...props }: ToasterProps) => {
       <Sonner
          theme={theme as ToasterProps["theme"]}
          className="toaster group"
+         // Toasts follow the theme colors (plomo grays in dark mode).
+         style={
+            {
+               "--normal-bg": "var(--popover)",
+               "--normal-text": "var(--popover-foreground)",
+               "--normal-border": "var(--border)",
+            } as CSSProperties
+         }
          icons={{
             success: <CircleCheckIcon className="size-8! text-emerald-500 dark:text-emerald-400" />,
             info: <InfoIcon className="size-8! text-blue-500 dark:text-blue-400" />,

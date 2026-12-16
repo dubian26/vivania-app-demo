@@ -116,3 +116,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-16 | T-03, T-10: Conducir y el detalle de la asamblea a todo el ancho (Conducir en dos columnas en pantallas anchas), botones grandes con icono para editar, convocar, conducir, mesa, cámara y acciones del día, y letra 1 px más grande en toda la app | PR #40 |
 | 2026-12-16 | F3-09: el motivo de una votación no aprobada se acorta a lo que necesitaba (p. ej. «Sí» necesitaba al menos 70 %), pedido por Dubian | PR #41 |
 | 2026-12-16 | T-11: Administración > Apariencia para elegir el tema de color de toda la plataforma; tema nuevo «Naranja» con fondos en gris claro, en modo claro y oscuro (D-038) | PR #42 |
+| 2026-12-16 | T-11: «Apariencia» pasa al menú de usuario para todas las personas (tema guardado por dispositivo), avisos emergentes con los grises plomo del tema y último ítem del breadcrumb en color primary (D-038 revisada) | PR #43 |

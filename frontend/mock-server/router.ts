@@ -67,7 +67,6 @@ define("PUT", "/permissions/:id", permissions.update)
 define("DELETE", "/permissions/:id", permissions.remove)
 
 define("GET", "/settings/theme", settings.getTheme)
-define("PUT", "/settings/theme", settings.updateTheme)
 
 define("GET", "/roles", roles.list)
 define("GET", "/roles/search", roles.search)

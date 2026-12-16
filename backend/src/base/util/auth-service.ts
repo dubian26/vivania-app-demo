@@ -82,6 +82,4 @@ export type AppPermissionPath =
   | '/reglamento/editar'
   | '/mis-unidades/acceso'
   | '/mis-asambleas/acceso'
-  | '/apariencia/acceso'
-  | '/apariencia/editar'
   | (string & {})

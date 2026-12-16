@@ -19,11 +19,4 @@ export class PrismaPlatformSettingRepository
     return isTheme(record?.theme) ? record.theme : DEFAULT_THEME
   }
 
-  async saveTheme(theme: Theme): Promise<void> {
-    await this.dbContext.client().platformSettings.upsert({
-      where: { id: SETTINGS_ID },
-      create: { id: SETTINGS_ID, theme },
-      update: { theme },
-    })
-  }
 }

@@ -1,14 +1,17 @@
 /**
  * Predefined color themes (D-038). The colors live in app/globals.css
- * (`:root[data-theme="<id>"]`); this list feeds the picker in
- * Administración > Apariencia. Keep it in sync with the backend
- * (domain/setting/theme.ts) and the demo emulator.
+ * (`:root[data-theme="<id>"]`); this list feeds the «Apariencia» dialog of
+ * the user menu. Keep it in sync with the backend (domain/setting/theme.ts).
  */
 export const THEME_IDS = ["vivania", "naranja"] as const
 
 export type ThemeId = (typeof THEME_IDS)[number]
 
 export const DEFAULT_THEME: ThemeId = "vivania"
+
+/** Each person's choice, kept per device so the server paints it. */
+export const THEME_COOKIE = "vivania-theme"
+export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
 export interface ThemeOption {
   id: ThemeId
@@ -31,7 +34,7 @@ export const THEMES: ThemeOption[] = [
   {
     id: "vivania",
     name: "Vivania",
-    description: "Verde con fondos claros. Es el tema de siempre.",
+    description: "Verde con fondos claros. Es el tema predeterminado.",
     light: {
       primary: "oklch(0.527 0.154 150.069)",
       background: "oklch(0.975 0.014 150)",

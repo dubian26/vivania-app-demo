@@ -3,7 +3,7 @@ import { PwaSetup } from "@/components/pwa/pwa-setup"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AppProvider } from "@/contexts/app-provider"
 import { GoogleProvider } from "@/contexts/google-provider"
-import { loadPlatformTheme } from "@/lib/platform-theme"
+import { loadTheme } from "@/lib/platform-theme"
 import { findTheme } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 import type { Metadata, Viewport } from "next"
@@ -28,9 +28,9 @@ export const metadata: Metadata = {
   },
 }
 
-// Browser bar color of the theme chosen in Administración > Apariencia.
+// Browser bar color of the theme picked in the user menu (Apariencia).
 export async function generateViewport(): Promise<Viewport> {
-  const { barColor } = findTheme(await loadPlatformTheme())
+  const { barColor } = findTheme(await loadTheme())
   return {
     themeColor: [
       { media: "(prefers-color-scheme: light)", color: barColor.light },
@@ -45,7 +45,7 @@ interface Props {
 
 export default async function RootLayout({ children }: Readonly<Props>) {
   // Painted on the server, so the page never flashes the default colors.
-  const theme = await loadPlatformTheme()
+  const theme = await loadTheme()
   return (
     <html
       lang="es"

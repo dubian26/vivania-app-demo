@@ -9,8 +9,8 @@ export interface ThemeModel {
 }
 
 /**
- * Color theme of the platform. Public: the login page is painted with it
- * too.
+ * Default color theme of the platform, used on devices where the person
+ * has not picked one. Public: the login page is painted with it too.
  */
 @Injectable()
 export class GetThemeHandler
