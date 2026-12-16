@@ -726,3 +726,29 @@ Requisitos: F3-12, T-09.
 - La mesa y la pantalla para proyectar no cambian.
 
 Requisitos: F3-08, T-10.
+
+## D-038
+
+**Tema de color elegido por el administrador de la plataforma** · 2026-12-16 · Vigente
+
+- Pedido por Dubian (T-11): una opción en la configuración (la tuerca,
+  menú Administración) para elegir el color del tema entre temas
+  predefinidos.
+- El tema es de toda la plataforma, no de cada copropiedad: lo cambia el
+  administrador de la plataforma (permisos `/apariencia/acceso` y
+  `/apariencia/editar`, solo roles de plataforma) y lo ven todas las
+  personas, también en el inicio de sesión. Se guarda en
+  `PlatformSettings` (una sola fila); `GET /settings/theme` es público y
+  `PUT /settings/theme` exige el permiso de edición.
+- Temas: «Vivania» (verde, el de siempre y el predeterminado) y
+  «Naranja» (primario naranja con fondos en gris claro). Cada tema trae
+  su versión clara y oscura; el modo claro u oscuro lo sigue eligiendo
+  cada persona en su menú.
+- El servidor pinta `<html data-theme>`, así que no hay parpadeo; los
+  colores viven en `globals.css` y la lista en `frontend/lib/themes.ts`
+  (igual en `backend/src/domain/setting/theme.ts`). Un tema nuevo se
+  agrega en esos tres lugares.
+- Si más adelante cada copropiedad quiere su propio color, se puede pasar
+  a un tema por copropiedad con el de la plataforma como respaldo.
+
+Requisitos: T-11.

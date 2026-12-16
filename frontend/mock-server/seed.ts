@@ -30,7 +30,7 @@ import type { ResidentRelation, UnitType } from "@/models/unit-model"
 export const SEED_PASSWORD = "Admin*123"
 // Bump when the seed changes: the Redis key includes it, so deployments
 // with a new seed start from fresh data instead of an old snapshot.
-export const MOCK_SEED_VERSION = 17
+export const MOCK_SEED_VERSION = 18
 
 export const ROLE_ADMIN_ID = "a0000000-0000-4000-8000-000000000001"
 export const ROLE_CONDO_ADMIN_ID = "a0000000-0000-4000-8000-000000000003"
@@ -334,6 +334,10 @@ export const seedPermissions = (): PermissionModel[] => [
   // F2-10/F2-11: owners and holders see their assemblies and their QR.
   perm("0011", "/mis-asambleas", "Mis asambleas", "MENU", "QrCode", 0, "0006"),
   perm("1101", "/mis-asambleas/acceso", "Acceso", "ACTION", "LogIn", 1, "0011"),
+  // D-038: Administración > Apariencia (platform roles only).
+  perm("0012", "/apariencia", "Apariencia", "MENU", "Palette", 20, "0001"),
+  perm("1201", "/apariencia/acceso", "Acceso", "ACTION", "LogIn", 1, "0012"),
+  perm("1202", "/apariencia/editar", "Editar", "ACTION", "Edit", 5, "0012"),
   // F2-01/F2-02: assemblies of the active condominium.
   perm("0010", "/asambleas", "Asambleas", "MENU", "CalendarCheck", 3, "0006"),
   perm("1001", "/asambleas/acceso", "Acceso", "ACTION", "LogIn", 1, "0010"),

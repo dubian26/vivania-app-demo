@@ -1,3 +1,4 @@
+import { DEFAULT_THEME } from "@/lib/themes"
 import type { NoticeModel, RollUnitModel } from "@/models/convocation-model"
 import type { CondominiumModel } from "@/models/condominium-model"
 import type { PermissionModel } from "@/models/permission-model"
@@ -64,6 +65,8 @@ export interface MockDb {
   documents: MockAssemblyDocument[]
   proxies: MockProxy[]
   uploads: MockUpload[]
+  /** Color theme of the whole platform (D-038). */
+  theme: string
 }
 
 const createDb = (): MockDb => {
@@ -93,6 +96,7 @@ const createDb = (): MockDb => {
     documents: [],
     proxies: [],
     uploads: [],
+    theme: DEFAULT_THEME,
   }
 }
 
