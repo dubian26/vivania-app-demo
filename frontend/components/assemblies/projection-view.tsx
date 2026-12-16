@@ -6,6 +6,8 @@ import { RoomQr } from "@/components/assemblies/verification-panel"
 import {
   OUTCOME,
   outcomeOf,
+  keepPercent,
+  rejectionReason,
   weightText,
 } from "@/components/assemblies/voting-panel"
 import { Badge } from "@/components/ui/badge"
@@ -251,6 +253,11 @@ function ResultBars({ voting }: { voting: VotingModel }) {
           </li>
         ))}
       </ul>
+      {rejectionReason(voting) && (
+        <p className="text-xl text-destructive">
+          {keepPercent(rejectionReason(voting)!)}
+        </p>
+      )}
       <p className="text-lg text-muted-foreground">
         {`La línea marca la mayoría: ${
           voting.majority === "QUALIFIED"
