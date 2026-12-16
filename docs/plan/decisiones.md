@@ -744,6 +744,8 @@ Requisitos: F3-08, T-10.
   «Naranja» (primario naranja con fondos en gris claro). Cada tema trae
   su versión clara y oscura; el modo claro u oscuro lo sigue eligiendo
   cada persona en su menú.
+- El modo oscuro de ambos temas usa grises plomo (gris azulado medio)
+  en lugar de casi negro, más suave a la vista (pedido por Dubian).
 - El servidor pinta `<html data-theme>`, así que no hay parpadeo; los
   colores viven en `globals.css` y la lista en `frontend/lib/themes.ts`
   (igual en `backend/src/domain/setting/theme.ts`). Un tema nuevo se

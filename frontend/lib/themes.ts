@@ -38,11 +38,11 @@ export const THEMES: ThemeOption[] = [
       card: "oklch(1 0 0)",
     },
     dark: {
-      primary: "oklch(0.448 0.119 151.328)",
-      background: "oklch(0.17 0.015 162)",
-      card: "oklch(0.225 0.02 160)",
+      primary: "oklch(0.56 0.14 151)",
+      background: "oklch(0.285 0.012 250)",
+      card: "oklch(0.35 0.013 250)",
     },
-    barColor: { light: "#15803d", dark: "#0d1a13" },
+    barColor: { light: "#15803d", dark: "#2f343b" },
   },
   {
     id: "naranja",
@@ -55,10 +55,10 @@ export const THEMES: ThemeOption[] = [
     },
     dark: {
       primary: "oklch(0.66 0.19 44)",
-      background: "oklch(0.17 0.004 286)",
-      card: "oklch(0.235 0.006 286)",
+      background: "oklch(0.285 0.012 250)",
+      card: "oklch(0.35 0.013 250)",
     },
-    barColor: { light: "#e8590c", dark: "#18181b" },
+    barColor: { light: "#e8590c", dark: "#2f343b" },
   },
 ]
 
