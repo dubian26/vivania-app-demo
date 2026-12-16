@@ -25,10 +25,12 @@ import {
   ChevronsUpDownIcon,
   LogOutIcon,
   MoonIcon,
+  PaletteIcon,
   SmartphoneIcon,
   SunIcon,
 } from "lucide-react"
 
+import { AppearanceDialog } from "@/components/appearance/appearance-dialog"
 import { ProfileFormDialog } from "@/components/layout/profile-form-dialog"
 import { InstallAppDialog } from "@/components/pwa/install-app-dialog"
 import { useAsync } from "@/hooks/use-async"
@@ -46,6 +48,7 @@ interface Props {
 
 export function NavUser({ user }: Props) {
   const [profileOpen, setProfileOpen] = useState(false)
+  const [appearanceOpen, setAppearanceOpen] = useState(false)
   const { isMobile } = useSidebar()
   const { run, loading } = useAsync()
   const { resolvedTheme, setTheme } = useTheme()
@@ -124,6 +127,10 @@ export function NavUser({ user }: Props) {
                   Instalar aplicación
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem onClick={() => setAppearanceOpen(true)}>
+                <PaletteIcon />
+                Apariencia
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={handleToggleTheme}>
                 {isDark ? <SunIcon /> : <MoonIcon />}
                 {isDark ? "Modo claro" : "Modo oscuro"}
@@ -145,6 +152,10 @@ export function NavUser({ user }: Props) {
         open={profileOpen}
         user={user}
         onOpenChange={setProfileOpen}
+      />
+      <AppearanceDialog
+        open={appearanceOpen}
+        onOpenChange={setAppearanceOpen}
       />
       <InstallAppDialog
         open={installApp.helpOpen}

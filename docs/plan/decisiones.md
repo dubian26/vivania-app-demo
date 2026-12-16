@@ -729,28 +729,31 @@ Requisitos: F3-08, T-10.
 
 ## D-038
 
-**Tema de color elegido por el administrador de la plataforma** · 2026-12-16 · Vigente
+**Tema de color elegido por cada persona** · 2026-12-16 · Vigente (revisada el mismo día)
 
-- Pedido por Dubian (T-11): una opción en la configuración (la tuerca,
-  menú Administración) para elegir el color del tema entre temas
-  predefinidos.
-- El tema es de toda la plataforma, no de cada copropiedad: lo cambia el
-  administrador de la plataforma (permisos `/apariencia/acceso` y
-  `/apariencia/editar`, solo roles de plataforma) y lo ven todas las
-  personas, también en el inicio de sesión. Se guarda en
-  `PlatformSettings` (una sola fila); `GET /settings/theme` es público y
-  `PUT /settings/theme` exige el permiso de edición.
-- Temas: «Vivania» (verde, el de siempre y el predeterminado) y
-  «Naranja» (primario naranja con fondos en gris claro). Cada tema trae
-  su versión clara y oscura; el modo claro u oscuro lo sigue eligiendo
-  cada persona en su menú.
-- El modo oscuro de ambos temas usa grises plomo (gris azulado medio)
-  en lugar de casi negro, más suave a la vista (pedido por Dubian).
-- El servidor pinta `<html data-theme>`, así que no hay parpadeo; los
-  colores viven en `globals.css` y la lista en `frontend/lib/themes.ts`
+- Pedido por Dubian (T-11): elegir el color del tema entre temas
+  predefinidos. Primero quedó en Administración > Apariencia, solo para
+  el administrador de la plataforma (PR #42). Dubian lo revisó: la opción
+  es para todas las personas y va en el menú de usuario (donde están «Mi
+  cuenta» y el modo oscuro), no en la tuerca de Administración.
+- Menú de usuario > «Apariencia» abre un diálogo con los temas (vista
+  previa clara y oscura) y el modo claro u oscuro. La elección queda en
+  una cookie de ese dispositivo (`vivania-theme`, un año), así que el
+  servidor pinta `<html data-theme>` sin parpadeo, igual que la vista de
+  Conducir (D-037).
+- Sin elección, se usa el tema predeterminado de la plataforma:
+  `PlatformSettings.theme` (una sola fila), leído con
+  `GET /settings/theme` (público). Hoy es «Vivania» y no tiene pantalla
+  para cambiarlo. El menú y los permisos `/apariencia/*` se retiraron
+  (migración `20261216235000_appearance_per_person`).
+- Temas: «Vivania» (verde, predeterminado) y «Naranja» (primario naranja
+  con fondos en gris claro). El modo oscuro de ambos usa grises plomo
+  (gris azulado medio) en lugar de casi negro; los avisos emergentes
+  (snackbar) usan los mismos colores del tema.
+- El último ítem del breadcrumb (el título de la opción abierta) va
+  siempre en color primary.
+- Los colores viven en `globals.css` y la lista en `frontend/lib/themes.ts`
   (igual en `backend/src/domain/setting/theme.ts`). Un tema nuevo se
   agrega en esos tres lugares.
-- Si más adelante cada copropiedad quiere su propio color, se puede pasar
-  a un tema por copropiedad con el de la plataforma como respaldo.
 
 Requisitos: T-11.
