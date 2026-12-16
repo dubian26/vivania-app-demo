@@ -114,3 +114,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-15 | T-10: vista simple o detallada en «Conducir» (iconos y números en lugar de explicaciones, recordada en cada dispositivo) y «Terminar punto» también en Votaciones (D-037) | PR #38 |
 | 2026-12-16 | F3-09: una votación no aprobada o sin decisión explica qué mayoría necesitaba y cuánto obtuvo, en Conducir (vista simple y detallada) y en Proyectar | PR #39 |
 | 2026-12-16 | T-03, T-10: Conducir y el detalle de la asamblea a todo el ancho (Conducir en dos columnas en pantallas anchas), botones grandes con icono para editar, convocar, conducir, mesa, cámara y acciones del día, y letra 1 px más grande en toda la app | PR #40 |
+| 2026-12-16 | F3-09: el motivo de una votación no aprobada se acorta a lo que necesitaba (p. ej. «Sí» necesitaba al menos 70 %), pedido por Dubian | PR #41 |
