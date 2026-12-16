@@ -35,6 +35,8 @@ import { PrismaAssemblyDocumentRepository } from '@/infrastructure/repositories/
 import { PrismaAssemblyProxyRepository } from '@/infrastructure/repositories/prisma-assembly-proxy-repository'
 import { UploadRepository } from '@/domain/upload/upload-repository'
 import { PrismaUploadRepository } from '@/infrastructure/repositories/prisma-upload-repository'
+import { PlatformSettingRepository } from '@/domain/setting/platform-setting-repository'
+import { PrismaPlatformSettingRepository } from '@/infrastructure/repositories/prisma-platform-setting-repository'
 import { Global, Module } from '@nestjs/common'
 
 @Global()
@@ -113,6 +115,10 @@ import { Global, Module } from '@nestjs/common'
       provide: UploadRepository,
       useClass: PrismaUploadRepository,
     },
+    {
+      provide: PlatformSettingRepository,
+      useClass: PrismaPlatformSettingRepository,
+    },
   ],
   exports: [
     UserRepository,
@@ -132,6 +138,7 @@ import { Global, Module } from '@nestjs/common'
     AssemblyDocumentRepository,
     AssemblyProxyRepository,
     UploadRepository,
+    PlatformSettingRepository,
     TxManager,
   ],
 })

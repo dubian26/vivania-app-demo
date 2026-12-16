@@ -233,6 +233,14 @@ model Condominiums {
   uploads     Uploads[]
 }
 
+// D-038: settings of the whole platform, a single row (id 1).
+model PlatformSettings {
+  id        Int      @id @default(1)
+  // Color theme id (domain/setting/theme.ts).
+  theme     String   @default("vivania") @db.VarChar(30)
+  updatedAt DateTime @updatedAt @map("updated_at")
+}
+
 model Memberships {
   id            String   @id @default(uuid())
   userId        String

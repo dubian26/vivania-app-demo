@@ -11,6 +11,7 @@ import * as auth from "./handlers/auth"
 import * as condominiums from "./handlers/condominiums"
 import * as permissions from "./handlers/permissions"
 import * as roles from "./handlers/roles"
+import * as settings from "./handlers/settings"
 import * as units from "./handlers/units"
 import * as uploads from "./handlers/uploads"
 import * as users from "./handlers/users"
@@ -64,6 +65,9 @@ define("POST", "/permissions/role/:roleId", permissions.saveRolePermissions)
 define("POST", "/permissions", permissions.create)
 define("PUT", "/permissions/:id", permissions.update)
 define("DELETE", "/permissions/:id", permissions.remove)
+
+define("GET", "/settings/theme", settings.getTheme)
+define("PUT", "/settings/theme", settings.updateTheme)
 
 define("GET", "/roles", roles.list)
 define("GET", "/roles/search", roles.search)

@@ -8,6 +8,7 @@ import { CondominiumModule } from './condominium/condominium.module'
 import { PermissionModule } from './permission/permission.module'
 import { RepoModule } from './repo.module'
 import { RoleModule } from './role/role.module'
+import { SettingModule } from './setting/setting.module'
 import { UnitModule } from './unit/unit.module'
 import { UploadModule } from './upload/upload.module'
 import { UserModule } from './user/user.module'
@@ -24,6 +25,7 @@ import { UtilModule } from './util.module'
     UnitModule,
     UploadModule,
     AssemblyModule,
+    SettingModule,
   ],
   providers: [
     {

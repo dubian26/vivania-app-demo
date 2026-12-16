@@ -15,4 +15,5 @@ Volver al [plan](README.md).
 | T-07 | Arquitectura limpia en el backend (dominio, aplicación, infraestructura) | ✅ Hecho | Revisar en cada fase |
 | T-09 | Tiempo real con WebSockets en lugar de consultas periódicas (pase del asistente cada 4 s, quórum cada 3 s en el demo) | ✅ Hecho | D-036: WebSocket `/api/live` en el backend y en el demo de Vercel; avisos por tema; consultas solo como respaldo |
 | T-10 | Pantallas con menos texto: vista simple con iconos y botones, elegida por cada persona | 🟡 Parcial | D-037: vista simple o detallada en «Conducir»; falta evaluar las demás pantallas |
+| T-11 | Personalización: el administrador de la plataforma elige el tema de color entre temas predefinidos | ✅ Hecho | D-038: Administración > Apariencia; temas «Vivania» (verde, predeterminado) y «Naranja» (fondos gris claro), en modo claro y oscuro |
 | T-08 | Documentación al día: `AGENTS.md` y este plan se actualizan con cada cambio | ✅ Hecho | Este plan desde 2026-12-05 |
