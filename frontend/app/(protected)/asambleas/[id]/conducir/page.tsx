@@ -10,8 +10,11 @@ import {
   assemblyLabel,
 } from "@/components/assemblies/assembly-schedule"
 import { AssemblyStatusBadge } from "@/components/assemblies/assembly-status-badge"
+import { ConductViewToggle } from "@/components/assemblies/conduct-view-toggle"
 import { SelectCondominiumCard } from "@/components/condominium/select-condominium-card"
+import { ConductViewProvider, DetailedOnly } from "@/contexts/conduct-view"
 import { errorMessage, isCondominiumNotSelected } from "@/lib/condominium-page"
+import { CONDUCT_VIEW_COOKIE, parseConductView } from "@/lib/conduct-view"
 import { cn } from "@/lib/utils"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { createUserRepo } from "@/repositories/user-repository"
@@ -59,63 +62,72 @@ export default async function ConducirAsambleaPage({ params }: Props) {
   }
   // F3-04: the quorum matters from the registration on.
   const showQuorum = !["DRAFT", "CONVENED"].includes(assembly.status)
+  // D-037: simple or detailed view, remembered on this device.
+  const view = parseConductView(cookieStore.get(CONDUCT_VIEW_COOKIE)?.value)
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-3">
-      <div className="flex flex-col gap-2">
-        <Link
-          href={`/asambleas/${assembly.id}`}
-          className={cn(
-            "flex w-fit items-center gap-1 text-sm text-muted-foreground",
-            "hover:text-foreground"
-          )}
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Detalle de la asamblea
-        </Link>
-        <div className="flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Title className="mb-0">Conducir asamblea</Title>
-            <AssemblyStatusBadge status={assembly.status} />
-            {/* F3-11: opens in another window for the projector. */}
-            <a
-              href={`/asambleas/${assembly.id}/proyectar`}
-              target="_blank"
-              rel="noopener"
-              className={cn(
-                "ml-auto flex items-center gap-1.5 rounded-full border",
-                "border-border px-3 py-1 text-sm font-medium",
-                "hover:bg-muted"
-              )}
-            >
-              <MonitorPlay aria-hidden="true" className="size-4" />
-              Proyectar
-            </a>
+    <ConductViewProvider initial={view}>
+      <div className="flex w-full max-w-4xl flex-col gap-3">
+        <div className="flex flex-col gap-2">
+          <Link
+            href={`/asambleas/${assembly.id}`}
+            className={cn(
+              "flex w-fit items-center gap-1 text-sm text-muted-foreground",
+              "hover:text-foreground"
+            )}
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Detalle de la asamblea
+          </Link>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Title className="mb-0">Conducir asamblea</Title>
+              <AssemblyStatusBadge status={assembly.status} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ConductViewToggle />
+              {/* F3-11: opens in another window for the projector. */}
+              <a
+                href={`/asambleas/${assembly.id}/proyectar`}
+                target="_blank"
+                rel="noopener"
+                className={cn(
+                  "ml-auto flex items-center gap-1.5 rounded-full border",
+                  "border-border px-3 py-1 text-sm font-medium",
+                  "hover:bg-muted"
+                )}
+              >
+                <MonitorPlay aria-hidden="true" className="size-4" />
+                Proyectar
+              </a>
+            </div>
+            <p className="text-sm font-medium">{assemblyLabel(assembly)}</p>
+            <DetailedOnly>
+              <AssemblySchedule assembly={assembly} />
+            </DetailedOnly>
           </div>
-          <p className="text-sm font-medium">{assemblyLabel(assembly)}</p>
-          <AssemblySchedule assembly={assembly} />
         </div>
+        {showQuorum && <LiveQuorum initial={quorum} />}
+        <VotingPanel
+          assemblyId={assembly.id}
+          assemblyType={assembly.type}
+          status={assembly.status}
+          agenda={agenda}
+          votings={votings}
+          quorumReached={quorum.reached}
+        />
+        <VerificationPanel
+          assemblyId={assembly.id}
+          status={assembly.status}
+          verifications={verifications}
+        />
+        <AssemblyConductPanel
+          assembly={assembly}
+          agenda={agenda}
+          quorumReached={quorum.reached}
+        />
+        <AssemblyEventLog events={events} />
       </div>
-      {showQuorum && <LiveQuorum initial={quorum} />}
-      <VotingPanel
-        assemblyId={assembly.id}
-        assemblyType={assembly.type}
-        status={assembly.status}
-        agenda={agenda}
-        votings={votings}
-        quorumReached={quorum.reached}
-      />
-      <VerificationPanel
-        assemblyId={assembly.id}
-        status={assembly.status}
-        verifications={verifications}
-      />
-      <AssemblyConductPanel
-        assembly={assembly}
-        agenda={agenda}
-        quorumReached={quorum.reached}
-      />
-      <AssemblyEventLog events={events} />
-    </div>
+    </ConductViewProvider>
   )
 }

@@ -704,3 +704,25 @@ Requisitos: F3-09, F3-10.
   WebSocket y se consulta como antes.
 
 Requisitos: F3-12, T-09.
+
+## D-037
+
+**Vista simple o detallada en «Conducir»** · 2026-12-15 · Vigente
+
+- Pedido por Dubian (T-10): la pantalla de Conducir tiene mucho texto
+  para algunos moderadores. Un interruptor «Simple / Detallada» junto a
+  «Proyectar» cambia la pantalla; la elección queda en una cookie de ese
+  dispositivo (un año), así que el servidor la pinta sin parpadeo.
+- La vista detallada es la de siempre y es la inicial. La simple quita
+  las explicaciones y deja iconos con números: quórum con personas,
+  unidades, retiros y ausentes; votación abierta con el número de votos;
+  resultados como totales por respuesta; verificaciones con confirmados
+  y ausentes; estado de cada punto con un icono; bitácora plegada. Las
+  explicaciones que hacen falta quedan en el texto del botón
+  deshabilitado (por ejemplo «Se habilita cuando haya quórum»).
+- «Terminar punto» también aparece en Votaciones: habilitado cuando el
+  punto en curso no tiene votación abierta; con una abierta se ve
+  deshabilitado con «Cierra la votación primero» (D-033).
+- La mesa y la pantalla para proyectar no cambian.
+
+Requisitos: F3-08, T-10.

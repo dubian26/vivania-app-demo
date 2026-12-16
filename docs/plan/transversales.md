@@ -14,4 +14,5 @@ Volver al [plan](README.md).
 | T-06 | Convenciones de código: 80 columnas, una operación por línea, `cn()` para clases largas | 🟡 Parcial | D-017. Código de las fases cumple; el código anterior tenía 211 avisos `max-len` en el frontend y 137 en el backend (medido 2026-11-30) |
 | T-07 | Arquitectura limpia en el backend (dominio, aplicación, infraestructura) | ✅ Hecho | Revisar en cada fase |
 | T-09 | Tiempo real con WebSockets en lugar de consultas periódicas (pase del asistente cada 4 s, quórum cada 3 s en el demo) | ✅ Hecho | D-036: WebSocket `/api/live` en el backend y en el demo de Vercel; avisos por tema; consultas solo como respaldo |
+| T-10 | Pantallas con menos texto: vista simple con iconos y botones, elegida por cada persona | 🟡 Parcial | D-037: vista simple o detallada en «Conducir»; falta evaluar las demás pantallas |
 | T-08 | Documentación al día: `AGENTS.md` y este plan se actualizan con cada cambio | ✅ Hecho | Este plan desde 2026-12-05 |

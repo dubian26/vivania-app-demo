@@ -3,6 +3,7 @@
 import { AuthButton } from "@/components/common/auth-button"
 import { Badge } from "@/components/ui/badge"
 import { useAppContext } from "@/contexts/app-context"
+import { useConductView } from "@/contexts/conduct-view"
 import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import { formatAssemblyTime } from "@/lib/assembly-schedule"
@@ -15,7 +16,13 @@ import {
   type VerificationsModel,
 } from "@/models/presence-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { Loader2, ScanQrCode } from "lucide-react"
+import {
+  Loader2,
+  ScanQrCode,
+  UserCheck,
+  UserX,
+  type LucideIcon,
+} from "lucide-react"
 import QRCode from "qrcode"
 import { useCallback, useEffect, useState } from "react"
 
@@ -100,6 +107,7 @@ export function RoomQr({
     if (ended) onEnd()
   }, [ended, onEnd])
 
+  const { simple } = useConductView()
   const confirmed = code?.confirmed ?? current.confirmed
   return (
     <div className="flex flex-col items-center gap-3 text-center">
@@ -130,17 +138,27 @@ export function RoomQr({
       >
         {remaining(current.closesAt, now)}
       </p>
-      <p
-        className={cn(
-          "text-muted-foreground",
-          large ? "max-w-xl text-xl" : "text-sm"
-        )}
-        aria-live="polite"
-      >
-        {count(confirmed, "persona confirmó", "personas confirmaron")}. El
-        código cambia cada 20 segundos: escanéalo desde «Mis asambleas» o tu
-        pase.
-      </p>
+      {simple && !large ? (
+        <p
+          aria-live="polite"
+          className="flex items-center gap-1.5 text-sm text-muted-foreground"
+        >
+          <UserCheck aria-hidden="true" className="size-4 text-primary" />
+          {count(confirmed, "confirmó", "confirmaron")}
+        </p>
+      ) : (
+        <p
+          className={cn(
+            "text-muted-foreground",
+            large ? "max-w-xl text-xl" : "text-sm"
+          )}
+          aria-live="polite"
+        >
+          {count(confirmed, "persona confirmó", "personas confirmaron")}. El
+          código cambia cada 20 segundos: escanéalo desde «Mis asambleas» o tu
+          pase.
+        </p>
+      )}
     </div>
   )
 }
@@ -164,6 +182,7 @@ export function VerificationPanel({
   const { refresh } = useRouteTransition()
   const { showMessage } = useAppContext()
   const { run, loading } = useAsync()
+  const { simple } = useConductView()
   const current = verifications.current
 
   const handleOpen = async () => {
@@ -246,7 +265,8 @@ export function VerificationPanel({
       {current ? (
         <RoomQr assemblyId={assemblyId} current={current} onEnd={handleEnd} />
       ) : (
-        status === "IN_PROGRESS" && (
+        status === "IN_PROGRESS" &&
+        !simple && (
           <p className="text-sm text-muted-foreground">
             Proyecta un QR que cambia cada 20 segundos. Los asistentes tienen 2
             minutos para escanearlo desde su celular; quien no confirme deja de
@@ -267,7 +287,11 @@ export function VerificationPanel({
                   {`Verificación ${v.number} · ` +
                     formatAssemblyTime(v.openedAt)}
                 </span>
-                <span className="text-muted-foreground">{resultText(v)}</span>
+                {simple ? (
+                  <VerificationFigures verification={v} />
+                ) : (
+                  <span className="text-muted-foreground">{resultText(v)}</span>
+                )}
               </div>
               {v.result && (
                 <Badge
@@ -287,5 +311,52 @@ export function VerificationPanel({
         </ol>
       )}
     </section>
+  )
+}
+
+// D-037: confirmed and absent people as icons with their number.
+function VerificationFigures({
+  verification,
+}: {
+  verification: VerificationModel
+}) {
+  const figures: { icon: LucideIcon; value: number; label: string }[] = [
+    {
+      icon: UserCheck,
+      value: verification.confirmed,
+      label: count(verification.confirmed, "confirmó", "confirmaron"),
+    },
+  ]
+  const result = verification.result
+  if (result) {
+    figures.push({
+      icon: UserX,
+      value: result.absent,
+      label: count(result.absent, "quedó ausente", "quedaron ausentes"),
+    })
+  }
+  return (
+    <ul className="flex items-center gap-3 text-muted-foreground">
+      {figures.map((figure) => {
+        const Icon = figure.icon
+        return (
+          <li
+            key={figure.label}
+            title={figure.label}
+            className="flex items-center gap-1 tabular-nums"
+          >
+            <Icon aria-hidden="true" className="size-4" />
+            <span aria-hidden="true">{figure.value}</span>
+            <span className="sr-only">{figure.label}</span>
+          </li>
+        )
+      })}
+      {result && (
+        <li className="tabular-nums">
+          {`${percent(result.presentPercent)}`}
+          <span className="sr-only"> presente</span>
+        </li>
+      )}
+    </ul>
   )
 }
