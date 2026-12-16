@@ -150,8 +150,8 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
                 disabled={action.disabled}
                 onClick={action.onClick}
                 className={cn(
-                  "h-auto w-full flex-col gap-1 rounded-2xl px-4 py-2.5",
-                  "sm:w-24 [&_svg]:size-6!"
+                  "h-11 w-full gap-2 rounded-2xl px-4 text-base",
+                  "sm:w-auto [&_svg]:size-5!"
                 )}
               >
                 <Icon aria-hidden="true" />
