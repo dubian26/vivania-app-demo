@@ -112,3 +112,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-15 | Corrección: la sesión ya no se cierra cuando renovar el token falla por la red o el servidor (celular que vuelve de reposo); solo un token de refresco rechazado (401) lleva al login | PR #36 |
 | 2026-12-15 | T-09: tiempo real por WebSocket en pases, Conducir, mesa y proyectar, en el backend y en el demo de Vercel; avisos por tema y consultas solo como respaldo (D-036) | PR #37 |
 | 2026-12-15 | T-10: vista simple o detallada en «Conducir» (iconos y números en lugar de explicaciones, recordada en cada dispositivo) y «Terminar punto» también en Votaciones (D-037) | PR #38 |
+| 2026-12-16 | F3-09: una votación no aprobada o sin decisión explica qué mayoría necesitaba y cuánto obtuvo, en Conducir (vista simple y detallada) y en Proyectar | PR #39 |

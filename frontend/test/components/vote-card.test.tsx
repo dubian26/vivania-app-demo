@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
-import { resultText } from "@/components/assemblies/voting-panel"
+import {
+  rejectionReason,
+  resultText,
+} from "@/components/assemblies/voting-panel"
 import { VoteCard } from "@/components/presence/vote-card"
 import type { PassVotingModel, VotingModel } from "@/models/presence-model"
 
@@ -178,5 +181,77 @@ describe("resultText", () => {
       },
     }
     expect(resultText(noQuorum)).toMatch(/sin quórum: no tiene efecto/)
+  })
+})
+
+describe("rejectionReason", () => {
+  const qualified: VotingModel = {
+    id: "v3",
+    itemId: "i7",
+    itemPosition: 7,
+    itemTitle: "Reforma",
+    planned: true,
+    question: "¿Aprueba la reforma?",
+    majority: "QUALIFIED",
+    options: [],
+    basis: "COEFFICIENT",
+    openedByName: "Natalia",
+    openedAt: "2099-01-01T00:00:00Z",
+    closedAt: "2099-01-01T00:05:00Z",
+    voters: 9,
+    result: {
+      yes: 65.5,
+      no: 10,
+      abstain: 0,
+      options: [],
+      winner: null,
+      noQuorum: false,
+      base: 75.5,
+      required: 70,
+      requiredPercent: 70,
+      voters: 9,
+      approved: false,
+    },
+  }
+
+  it("explica la mayoría calificada que faltó", () => {
+    expect(rejectionReason(qualified)).toBe(
+      "«Sí» necesitaba al menos 70 % del total de la copropiedad " +
+        "(mayoría calificada del 70 %) y obtuvo 65,5 %."
+    )
+  })
+
+  it("explica la mayoría simple y calla si se aprobó", () => {
+    const simple: VotingModel = {
+      ...qualified,
+      majority: "SIMPLE",
+      result: { ...qualified.result!, yes: 30, required: 37.75 },
+    }
+    expect(rejectionReason(simple)).toBe(
+      "«Sí» necesitaba más de 37,75 %, la mitad de lo presente " +
+        "(mayoría simple) y obtuvo 30 %."
+    )
+    const approved = {
+      ...qualified,
+      result: { ...qualified.result!, approved: true },
+    }
+    expect(rejectionReason(approved)).toBeNull()
+  })
+
+  it("nombra la opción más votada cuando ninguna gana", () => {
+    const options: VotingModel = {
+      ...qualified,
+      majority: "SIMPLE",
+      options: ["A", "B"],
+      result: {
+        ...qualified.result!,
+        options: [25, 20],
+        required: 30,
+      },
+    }
+    expect(rejectionReason(options)).toBe(
+      "La respuesta ganadora necesitaba más de 30 %, la mitad de lo " +
+        "presente (mayoría simple); la más votada, «A», obtuvo 25 %."
+    )
   })
 })

@@ -1,5 +1,14 @@
 "use client"
 
+import {
+  CircleCheck,
+  Info,
+  Loader2,
+  Plus,
+  TriangleAlert,
+  Vote,
+} from "lucide-react"
+
 import { AuthButton } from "@/components/common/auth-button"
 import { VotingQuestionDialog } from "@/components/assemblies/voting-question-dialog"
 import { Badge } from "@/components/ui/badge"
@@ -13,7 +22,6 @@ import type { AssemblyStatus, AssemblyType } from "@/models/assembly-model"
 import type { VotingBasis } from "@/models/condominium-model"
 import type { VotingModel } from "@/models/presence-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { CircleCheck, Loader2, Plus, TriangleAlert, Vote } from "lucide-react"
 import { useState } from "react"
 
 const PERMISSION = "/asambleas/conducir"
@@ -63,6 +71,32 @@ export function resultText(voting: VotingModel) {
     outcome
   )
 }
+
+// Why a voting was not approved: what «Sí» (or the leading answer)
+// needed against what it got.
+export function rejectionReason(voting: VotingModel) {
+  const r = voting.result
+  if (!r || r.noQuorum || r.approved) return null
+  const w = (value: number) => weightText(value, voting.basis)
+  const qualified = voting.majority === "QUALIFIED"
+  const needed = qualified
+    ? `al menos ${w(r.required)} del total de la copropiedad ` +
+      `(mayoría calificada del ${r.requiredPercent} %)`
+    : `más de ${w(r.required)}, la mitad de lo presente (mayoría simple)`
+  if (voting.options.length === 0) {
+    return `«Sí» necesitaba ${needed} y obtuvo ${w(r.yes)}.`
+  }
+  const best = Math.max(0, ...r.options)
+  const leader = r.options.indexOf(best)
+  const name = voting.options[leader] ?? ""
+  return (
+    `La respuesta ganadora necesitaba ${needed}; la más votada, ` +
+    `«${name}», obtuvo ${w(best)}.`
+  )
+}
+
+// Keeps "45 %" on one line.
+export const keepPercent = (text: string) => text.replaceAll(" %", "\u00a0%")
 
 // D-037: the totals alone, for the simple view.
 export function resultFigures(voting: VotingModel) {
@@ -362,6 +396,19 @@ export function VotingPanel({
               ) : (
                 <span className="text-xs text-muted-foreground">
                   {resultText(voting)}
+                </span>
+              )}
+              {rejectionReason(voting) && (
+                <span
+                  className={cn(
+                    "flex items-start gap-1.5 text-xs text-destructive"
+                  )}
+                >
+                  <Info
+                    aria-hidden="true"
+                    className="mt-px size-3.5 shrink-0"
+                  />
+                  {keepPercent(rejectionReason(voting)!)}
                 </span>
               )}
             </li>
