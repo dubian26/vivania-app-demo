@@ -9,7 +9,7 @@ Este documento es la fuente de verdad de la planeación. Cada fase tiene su
 propio archivo con los requisitos numerados; aquí se lleva el tablero de
 avance.
 
-- Última actualización: 2026-12-14
+- Última actualización: 2026-12-17
 - Rama principal: `main`
 
 ## Cómo usar este plan
@@ -50,7 +50,7 @@ avance.
 | [1 — Estructura de la copropiedad](fase-1-estructura-copropiedad.md) | Unidades, coeficientes, personas y reglamento | ✅ Completa | 16 ✅ · 1 ⏸️ |
 | [2 — Preparación de la asamblea](fase-2-preparacion-asamblea.md) | Dejar una asamblea lista para el día del evento | ✅ Completa | 12 ✅ |
 | [3 — Ejecución presencial (MVP)](fase-3-ejecucion-presencial.md) | Realizar una asamblea real en la sala | ✅ Completa | 14 ✅ |
-| [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | ⬜ Pendiente | 7 ⬜ |
+| [4 — Cierre, acta y evidencia](fase-4-cierre-acta.md) | Documentar y poder defender la asamblea | 🔄 En curso | 1 ✅ · 6 ⬜ |
 | [5 — Ampliaciones](fase-5-ampliaciones.md) | Funcionalidades posteriores al MVP | ⬜ Pendiente | 10 ⬜ |
 
 Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
@@ -71,7 +71,8 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 ## Próximos pasos
 
 1. Fase 4: cierre, acta y evidencia
-   ([fase-4-cierre-acta.md](fase-4-cierre-acta.md)); acordar sus tandas.
+   ([fase-4-cierre-acta.md](fase-4-cierre-acta.md)); sigue la tanda 2,
+   acta en PDF (F4-01 + F4-07).
 
 ## Bitácora
 
@@ -118,3 +119,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-16 | T-11: Administración > Apariencia para elegir el tema de color de toda la plataforma; tema nuevo «Naranja» con fondos en gris claro, en modo claro y oscuro (D-038) | PR #42 |
 | 2026-12-16 | T-11: «Apariencia» pasa al menú de usuario para todas las personas (tema guardado por dispositivo), avisos emergentes con los grises plomo del tema y último ítem del breadcrumb en color primary (D-038 revisada) | PR #43 |
 | 2026-12-16 | Skeletons de carga en Mis asambleas (lista y detalle), Mis unidades y Reglamento, con el mismo patrón de /asambleas (loading.tsx), pedido por Dubian | PR #45 |
+| 2026-12-17 | Tandas de la Fase 4 acordadas; F4-04: registro de auditoría de mesa, verificaciones y votos, encadenado por hash y de solo agregar, con pantalla «Auditoría» (D-039) | PR #47 |
