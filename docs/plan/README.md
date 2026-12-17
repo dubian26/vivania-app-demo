@@ -121,3 +121,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-16 | Skeletons de carga en Mis asambleas (lista y detalle), Mis unidades y Reglamento, con el mismo patrón de /asambleas (loading.tsx), pedido por Dubian | PR #45 |
 | 2026-12-17 | Tandas de la Fase 4 acordadas; F4-04: registro de auditoría de mesa, verificaciones y votos, encadenado por hash y de solo agregar, con pantalla «Auditoría» (D-039) | PR #47 |
 | 2026-12-17 | F4-01 + F4-07: acta en PDF generada en el servidor, con quórum de constitución, asistentes, votaciones y continuidad del quórum; botón «Acta» al finalizar (D-040) | PR #48 |
+| 2026-12-17 | T-03: las acciones de la asamblea (editar, convocar, conducir, mesa, acta, auditoría) se agrupan en un botón principal con la acción sugerida según el estado y los permisos, más un menú desplegable con el resto, en el detalle y en la lista, pedido por Dubian | PR pendiente |

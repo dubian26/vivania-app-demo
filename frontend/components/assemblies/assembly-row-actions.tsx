@@ -11,8 +11,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 
-import { AuthButton } from "@/components/common/auth-button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+
+import { suggestedAction, type AssemblyActionKey } from "@/lib/assembly-actions"
+
+import { Button } from "@/components/ui/button"
 import type { PermissionPath } from "@/lib/auth"
+import { useAuth } from "@/hooks/use-auth"
 import { cn } from "@/lib/utils"
 import { useAppContext } from "@/contexts/app-context"
 import { useRouteTransition } from "@/contexts/route-transition"
@@ -21,6 +31,7 @@ import type { AssemblyModel } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { saveFile } from "@/lib/save-file"
 import {
+  ChevronDown,
   FileText,
   Gavel,
   Loader2,
@@ -49,20 +60,18 @@ const minutesDay = (at: string) =>
 interface Props {
   assembly: AssemblyModel
   label: string
-  // Detail page: large buttons with icon and text; the list keeps icons.
+  // Detail page: a taller button that fills the width on the phone.
   large?: boolean
 }
 
 interface RowAction {
-  key: string
+  key: AssemblyActionKey
   icon: LucideIcon
   text: string
   permissionPath: PermissionPath
   description: string
   ariaLabel: string
   disabled: boolean
-  // The step that comes next: drawn as the main button.
-  main: boolean
   // Shown while the action works (a spinning icon).
   busy?: boolean
   onClick: () => void
@@ -75,6 +84,7 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
   const [editOpen, setEditOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const router = useRouter()
+  const { authorizedTo, loading: authLoading } = useAuth()
   const isDraft = assembly.status === "DRAFT"
   // F3-01: the desk works while the assembly is open (D-030).
   const deskOpen = ["REGISTRATION", "IN_PROGRESS", "SUSPENDED"].includes(
@@ -113,7 +123,6 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
       description: isDraft ? "Editar" : NOT_DRAFT,
       ariaLabel: `Editar ${label}`,
       disabled: !isDraft,
-      main: false,
       onClick: () => setEditOpen(true),
     },
     {
@@ -124,7 +133,6 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
       description: isDraft ? "Convocar" : "Ya fue convocada",
       ariaLabel: `Convocar ${label}`,
       disabled: !isDraft,
-      main: isDraft,
       onClick: () => setConfirmOpen(true),
     },
     {
@@ -135,7 +143,6 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
       description: isDraft ? "Disponible al convocar" : "Conducir",
       ariaLabel: `Conducir ${label}`,
       disabled: isDraft,
-      main: !isDraft && assembly.status !== "FINISHED",
       onClick: () => router.push(`/asambleas/${assembly.id}/conducir`),
     },
     {
@@ -148,7 +155,6 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
         : "Disponible con el registro abierto",
       ariaLabel: `Mesa de registro de ${label}`,
       disabled: !deskOpen,
-      main: false,
       onClick: () => router.push(`/asambleas/${assembly.id}/mesa`),
     },
     {
@@ -160,7 +166,6 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
       description: finished ? "Descargar acta" : "Disponible al finalizar",
       ariaLabel: `Acta de ${label}`,
       disabled: !finished || downloading,
-      main: finished,
       onClick: handleMinutes,
     },
     {
@@ -171,75 +176,111 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
       description: hasTrail ? "Auditoría" : "Disponible al abrir el registro",
       ariaLabel: `Auditoría de ${label}`,
       disabled: !hasTrail,
-      main: false,
       onClick: () => router.push(`/asambleas/${assembly.id}/auditoria`),
     },
   ]
 
+  const main = suggestedAction(
+    assembly.status,
+    actions.map((action) => ({
+      key: action.key,
+      enabled: !action.disabled,
+      allowed: !authLoading && authorizedTo(action.permissionPath),
+    }))
+  )
+  const mainAction = actions.find((action) => action.key === main)
+  // Actions without permission are left out: the menu only lists what the
+  // person can do now or later in the assembly.
+  const menuActions = actions.filter(
+    (action) => action.key !== main && authorizedTo(action.permissionPath)
+  )
+  const hasMenu = authLoading || menuActions.length > 0
+
+  const MainIcon = mainAction?.icon
+  const height = large ? "h-11 text-base [&_svg]:size-5!" : "h-9"
+
   return (
     <>
-      {large ? (
-        <div
-          className={cn(
-            "grid grid-cols-2 gap-2",
-            "sm:flex sm:flex-wrap sm:justify-end"
-          )}
-        >
-          {actions.map((action) => {
-            const Icon = action.icon
-            return (
-              <AuthButton
-                key={action.key}
-                permissionPath={action.permissionPath}
-                description={action.disabled ? action.description : undefined}
-                type="button"
-                variant={action.main ? "default" : "outline"}
-                aria-label={action.ariaLabel}
-                disabled={action.disabled}
-                onClick={action.onClick}
-                className={cn(
-                  "h-11 w-full gap-2 rounded-2xl px-4 text-base",
-                  "sm:w-auto [&_svg]:size-5!"
-                )}
-              >
-                <Icon
-                  aria-hidden="true"
-                  className={cn(action.busy && "animate-spin")}
+      <div
+        className={cn(
+          "flex items-stretch",
+          large && "w-full sm:w-auto",
+          !large && "justify-end"
+        )}
+      >
+        {mainAction && MainIcon && (
+          <Button
+            type="button"
+            aria-label={mainAction.ariaLabel}
+            onClick={mainAction.onClick}
+            className={cn(
+              height,
+              "gap-2 px-4",
+              hasMenu && "rounded-r-none",
+              large && "flex-1 sm:flex-none"
+            )}
+          >
+            <MainIcon
+              aria-hidden="true"
+              className={cn(mainAction.busy && "animate-spin")}
+            />
+            {mainAction.text}
+          </Button>
+        )}
+        {hasMenu && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant={mainAction ? "default" : "outline"}
+                  aria-label={`Más acciones de ${label}`}
+                  disabled={authLoading}
+                  className={cn(
+                    height,
+                    mainAction && "rounded-l-none border-l px-2.5",
+                    mainAction && "border-l-primary-foreground/30",
+                    !mainAction && "gap-2 px-4"
+                  )}
                 />
-                {action.text}
-              </AuthButton>
-            )
-          })}
-        </div>
-      ) : (
-        <div className="flex items-center justify-end gap-1">
-          {actions.map((action) => {
-            const Icon = action.icon
-            return (
-              <AuthButton
-                key={action.key}
-                permissionPath={action.permissionPath}
-                description={action.description}
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={action.ariaLabel}
-                disabled={action.disabled}
-                onClick={action.onClick}
-                className={cn(
-                  "[&_svg]:size-5!",
-                  !action.disabled && "text-primary"
-                )}
-              >
-                <Icon
-                  aria-hidden="true"
-                  className={cn(action.busy && "animate-spin")}
-                />
-              </AuthButton>
-            )
-          })}
-        </div>
-      )}
+              }
+            >
+              {!mainAction && "Acciones"}
+              <ChevronDown aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto min-w-56">
+              {menuActions.map((action) => {
+                const Icon = action.icon
+                return (
+                  <DropdownMenuItem
+                    key={action.key}
+                    disabled={action.disabled}
+                    aria-label={action.ariaLabel}
+                    onClick={action.onClick}
+                    className={cn(
+                      "items-start py-2.5",
+                      large && "text-base [&_svg]:size-5!"
+                    )}
+                  >
+                    <Icon
+                      aria-hidden="true"
+                      className={cn("mt-0.5", action.busy && "animate-spin")}
+                    />
+                    <span className="flex flex-col gap-0.5">
+                      {action.text}
+                      {action.disabled && (
+                        <span className="text-xs font-normal">
+                          {action.description}
+                        </span>
+                      )}
+                    </span>
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
 
       <AlertDialog
         open={confirmOpen}
