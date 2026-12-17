@@ -117,3 +117,4 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-16 | F3-09: el motivo de una votación no aprobada se acorta a lo que necesitaba (p. ej. «Sí» necesitaba al menos 70 %), pedido por Dubian | PR #41 |
 | 2026-12-16 | T-11: Administración > Apariencia para elegir el tema de color de toda la plataforma; tema nuevo «Naranja» con fondos en gris claro, en modo claro y oscuro (D-038) | PR #42 |
 | 2026-12-16 | T-11: «Apariencia» pasa al menú de usuario para todas las personas (tema guardado por dispositivo), avisos emergentes con los grises plomo del tema y último ítem del breadcrumb en color primary (D-038 revisada) | PR #43 |
+| 2026-12-16 | Skeletons de carga en Mis asambleas (lista y detalle), Mis unidades y Reglamento, con el mismo patrón de /asambleas (loading.tsx), pedido por Dubian | PR #45 |

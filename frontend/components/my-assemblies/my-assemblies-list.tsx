@@ -15,6 +15,21 @@ const EMPTY_TEXT =
   "No tienes asambleas convocadas. Aquí verás las asambleas en las que " +
   "eres propietario o apoderado, con tu código QR para entrar."
 
+// Title and hint; the loading skeleton shows them as they are.
+export function MyAssembliesHeader() {
+  return (
+    <div className="flex flex-col">
+      <Title className="flex items-center gap-2">
+        <QrCode className="size-5" aria-hidden="true" />
+        Mis asambleas
+      </Title>
+      <p className="text-sm text-muted-foreground">
+        Abre una asamblea para ver tus unidades, tus poderes y tu código QR.
+      </p>
+    </div>
+  )
+}
+
 // F2-11: assemblies where the person owns a unit or holds a proxy.
 export function MyAssembliesList({
   assemblies,
@@ -23,15 +38,7 @@ export function MyAssembliesList({
 }) {
   return (
     <div className="flex w-full max-w-3xl flex-col gap-4">
-      <div className="flex flex-col">
-        <Title className="flex items-center gap-2">
-          <QrCode className="size-5" aria-hidden="true" />
-          Mis asambleas
-        </Title>
-        <p className="text-sm text-muted-foreground">
-          Abre una asamblea para ver tus unidades, tus poderes y tu código QR.
-        </p>
-      </div>
+      <MyAssembliesHeader />
 
       <InstallAppBanner />
 
