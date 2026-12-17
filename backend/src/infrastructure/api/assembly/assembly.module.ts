@@ -32,6 +32,9 @@ import { FinishAgendaItemHandler } from '@/application/assembly/finish-agenda-it
 import { GetAssemblyEventsHandler } from '@/application/assembly/get-assembly-events.handler'
 import { GetAssemblyAuditHandler } from '@/application/assembly/get-assembly-audit.handler'
 import { AuditService } from '@/application/assembly/audit.service'
+import { GetAssemblyMinutesHandler } from '@/application/assembly/get-assembly-minutes.handler'
+import { MinutesRenderer } from '@/application/assembly/minutes'
+import { PdfkitMinutesRenderer } from '@/infrastructure/pdf/minutes-pdf'
 import { StartAgendaItemHandler } from '@/application/assembly/start-agenda-item.handler'
 import { TransitionAssemblyHandler } from '@/application/assembly/transition-assembly.handler'
 import { DeskService } from '@/application/assembly/desk.service'
@@ -130,6 +133,8 @@ import { MyAssemblyController } from './my-assembly.controller'
     GetAssemblyEventsHandler,
     GetAssemblyAuditHandler,
     AuditService,
+    GetAssemblyMinutesHandler,
+    { provide: MinutesRenderer, useClass: PdfkitMinutesRenderer },
     StartAgendaItemHandler,
     FinishAgendaItemHandler,
     GetAgendaHandler,

@@ -25,6 +25,8 @@ export abstract class AttendeeRepository {
    * move, in one statement.
    */
   abstract saveMove(move: AttendanceMove): Promise<void>
+  /** F4-07: every exit and return of the assembly, oldest first. */
+  abstract listMoves(assemblyId: string): Promise<AttendanceMove[]>
   /**
    * F3-13: binds the pass to a device if it has none yet. False when
    * another device took it first.

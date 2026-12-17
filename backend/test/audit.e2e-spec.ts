@@ -227,5 +227,26 @@ describe('Registro de auditoría (e2e)', () => {
         id,
       ]),
     ).rejects.toThrow(/append-only/)
+
+    // F4-01 (D-040): the minutes only once the assembly finished.
+    const early = await send('get', admin, `${base}/minutes`)
+    expect(early.status).toBe(422)
+    expect(early.body).toMatchObject({ code: 'Assembly.NotFinished' })
+    await send('post', admin, `${agenda}/finish`).expect(200)
+    await send('post', admin, `${base}/transition`)
+      .send({ status: 'FINISHED' })
+      .expect(200)
+    const minutes = await send('get', operator, `${base}/minutes`)
+      .buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = []
+        res.on('data', (chunk: Buffer) => chunks.push(chunk))
+        res.on('end', () => done(null, Buffer.concat(chunks)))
+      })
+      .expect(200)
+    expect(minutes.headers['content-type']).toBe('application/pdf')
+    expect(minutes.headers['content-disposition']).toMatch(/Acta/)
+    const pdf = minutes.body as Buffer
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
   })
 })

@@ -781,3 +781,24 @@ Requisitos: T-11.
 
 Requisitos: F4-04.
 
+## D-040
+
+**Acta en PDF generada en el servidor y regenerable hasta aprobarse** · 2026-12-17 · Vigente
+
+- El acta se genera en el servidor con pdfkit (sin navegador ni servicio
+  externo), en tamaño carta, desde los registros de la asamblea: padrón,
+  mesa, salidas y regresos, orden del día, votaciones, verificaciones,
+  suspensiones y bitácora de auditoría.
+- Solo existe cuando la asamblea finalizó. Hasta que se apruebe (tanda 3)
+  es un borrador: se vuelve a generar en cada descarga y lo dice en el
+  encabezado.
+- El quórum de constitución cuenta a quienes se registraron antes del
+  inicio y no habían salido. La continuidad (art. 42) se deja con cada
+  verificación cerrada, las suspensiones y cada salida y regreso.
+- Cada página lleva el sello de la bitácora (F4-04): número de registros
+  y hash del último, para comparar el acta con la auditoría.
+- La descarga exige `/asambleas/acceso`; el acta no muestra votos
+  nominales, solo totales.
+
+Requisitos: F4-01, F4-07.
+

@@ -4,6 +4,9 @@ const backendUrl = process.env.BACKEND_URL ?? "http://localhost:3000"
 const isMockMode = process.env.NEXT_PUBLIC_DATA_MODE === "mock"
 
 const nextConfig: NextConfig = {
+  // F4-01 (D-040): el acta del demo usa pdfkit, que lee sus fuentes del
+  // disco; empaquetado no las encuentra.
+  serverExternalPackages: ["pdfkit"],
   // PWA (F2-12): el service worker nunca se cachea en el navegador, así
   // una versión nueva se instala en la siguiente visita.
   async headers() {

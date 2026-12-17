@@ -5,6 +5,7 @@ import * as desk from "./handlers/desk"
 import * as presence from "./handlers/presence"
 import * as voting from "./handlers/voting"
 import * as files from "./handlers/assembly-files"
+import * as minutes from "./handlers/minutes"
 import * as mine from "./handlers/my-assemblies"
 import * as convocation from "./handlers/convocation"
 import * as auth from "./handlers/auth"
@@ -126,6 +127,7 @@ define("POST", "/assemblies/:id/convene", assemblies.convene)
 define("POST", "/assemblies/:id/transition", conduct.transition)
 define("GET", "/assemblies/:id/events", conduct.events)
 define("GET", "/assemblies/:id/audit", conduct.audit)
+define("GET", "/assemblies/:id/minutes", minutes.minutes)
 define("POST", "/assemblies/:id/desk/preview", desk.previewCheckIn)
 define("POST", "/assemblies/:id/desk/attendees", desk.register)
 define("GET", "/assemblies/:id/desk/attendees", desk.list)

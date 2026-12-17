@@ -76,6 +76,13 @@ export class PrismaAttendeeRepository implements AttendeeRepository {
     return record ? toAttendee(record) : null
   }
 
+  async listMoves(assemblyId: string): Promise<AttendanceMove[]> {
+    return this.dbContext.client().assemblyAttendanceMoves.findMany({
+      where: { assemblyId },
+      orderBy: { at: 'asc' },
+    })
+  }
+
   async saveMove(move: AttendanceMove): Promise<void> {
     await this.dbContext.client().assemblyAttendees.update({
       where: { id: move.attendeeId },
