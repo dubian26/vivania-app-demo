@@ -1,3 +1,4 @@
+import { TxManager } from '@/base/contracts/tx-manager'
 import { Injectable } from '@/base/util/injectable'
 import type { Assembly } from '@/domain/assembly/assembly'
 import { AttendeeRepository } from '@/domain/assembly/attendee-repository'
@@ -12,6 +13,7 @@ import type { UserInfo } from '@/base/models/user-info'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { VerificationRepository } from '@/domain/assembly/verification-repository'
 import { AssemblyLiveService } from './assembly-live.service'
+import { AuditService, userActor } from './audit.service'
 import { QuorumService } from './quorum.service'
 
 /**
@@ -27,6 +29,8 @@ export class VerificationService {
     private readonly attendeeRepository: AttendeeRepository,
     private readonly quorumService: QuorumService,
     private readonly live: AssemblyLiveService,
+    private readonly audit: AuditService,
+    private readonly txManager: TxManager,
   ) { }
 
   /** All verifications, closing the one whose time ended. */
@@ -74,17 +78,51 @@ export class VerificationService {
       closedAt: null,
       result: null,
     }
-    await this.verificationRepository.insert(verification)
+    await this.txManager.run(async () => {
+      await this.verificationRepository.insert(verification)
+      await this.audit.record({
+        assemblyId: assembly.id,
+        kind: 'VERIFICATION_OPENED',
+        at: now,
+        actor: userActor(user),
+        detail: {
+          verificationId: verification.id,
+          number: verification.number,
+          closesAt: verification.closesAt.toISOString(),
+        },
+      })
+    })
     this.live.notify(assembly.id, 'presence')
     return verification
   }
 
-  async close(assembly: Assembly, verification: Verification, at: Date) {
+  /**
+   * Closes it and stores its result. `by` is who closed it; null when its
+   * 2 minutes ran out (the system).
+   */
+  async close(
+    assembly: Assembly,
+    verification: Verification,
+    at: Date,
+    by: UserInfo | null = null,
+  ) {
+    const closed = await this.txManager.run(() =>
+      this.closeAndRecord(assembly, verification, at, by),
+    )
+    if (closed) this.live.notify(assembly.id, 'presence')
+  }
+
+  private async closeAndRecord(
+    assembly: Assembly,
+    verification: Verification,
+    at: Date,
+    by: UserInfo | null,
+  ): Promise<boolean> {
     const claimed = await this.verificationRepository.close(
       verification.id,
       at,
     )
-    if (!claimed) return
+    if (!claimed) return false
     const confirmed = await this.verificationRepository.confirmedIds(
       verification.id,
     )
@@ -97,14 +135,27 @@ export class VerificationService {
       at,
     )
     const quorum = await this.quorumService.of(assembly)
-    await this.verificationRepository.saveResult(verification.id, {
+    const result = {
       presentCoefficient: quorum.presentCoefficient,
       presentPercent: quorum.presentPercent,
       requiredPercent: quorum.requiredPercent,
       reached: quorum.reached,
       confirmed: confirmed.size,
       absent: absent.length,
+    }
+    await this.verificationRepository.saveResult(verification.id, result)
+    await this.audit.record({
+      assemblyId: assembly.id,
+      kind: 'VERIFICATION_CLOSED',
+      at,
+      actor: by ? userActor(by) : null,
+      detail: {
+        verificationId: verification.id,
+        number: verification.number,
+        ...result,
+        absentNames: absent.map((attendee) => attendee.fullName),
+      },
     })
-    this.live.notify(assembly.id, 'presence')
+    return true
   }
 }

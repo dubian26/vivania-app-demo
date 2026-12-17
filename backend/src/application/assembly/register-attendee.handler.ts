@@ -1,3 +1,4 @@
+import { TxManager } from '@/base/contracts/tx-manager'
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
@@ -9,6 +10,7 @@ import { totalCoefficient } from '@/domain/assembly/assembly-roll'
 import { randomUUID } from 'node:crypto'
 import { deskInputSchema } from './desk.schema'
 import { AssemblyLiveService } from './assembly-live.service'
+import { AuditService, auditUnits, userActor } from './audit.service'
 import { DeskService } from './desk.service'
 import type { RegisterAttendeeCommand } from './register-attendee.command'
 
@@ -29,6 +31,8 @@ export class RegisterAttendeeHandler
     private readonly deskService: DeskService,
     private readonly attendeeRepository: AttendeeRepository,
     private readonly live: AssemblyLiveService,
+    private readonly audit: AuditService,
+    private readonly txManager: TxManager,
   ) { }
 
   async handle(request: RegisterAttendeeCommand): Promise<IdResult> {
@@ -52,7 +56,8 @@ export class RegisterAttendeeHandler
         grantorName: unit.grantorName,
       }))
     const id = randomUUID()
-    await this.attendeeRepository.insert({
+    const at = new Date()
+    const attendee = {
       id,
       assemblyId: assembly.id,
       subject: preview.subject,
@@ -62,11 +67,27 @@ export class RegisterAttendeeHandler
       method,
       registeredBy: operator.id,
       registeredName: `${operator.firstName} ${operator.lastName}`.trim(),
-      registeredAt: new Date(),
+      registeredAt: at,
       leftAt: null,
       absentSince: null,
       deviceHash: null,
       units,
+    }
+    await this.txManager.run(async () => {
+      await this.attendeeRepository.insert(attendee)
+      await this.audit.record({
+        assemblyId: assembly.id,
+        kind: 'CHECK_IN',
+        at,
+        actor: userActor(operator),
+        attendee,
+        detail: {
+          method,
+          document: person.document,
+          coefficient: totalCoefficient(units),
+          units: auditUnits(attendee),
+        },
+      })
     })
     this.live.notify(assembly.id, 'attendance', [
       preview.subject,

@@ -1,3 +1,4 @@
+import { TxManager } from '@/base/contracts/tx-manager'
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
@@ -34,6 +35,7 @@ import { VotingRepository } from '@/domain/assembly/voting-repository'
 import { VotingService } from './voting.service'
 import { AssemblyLiveService } from './assembly-live.service'
 import { AttendeeQrService } from './attendee-qr.service'
+import { attendeeActor, AuditService, auditUnits } from './audit.service'
 import type {
   CastVoteCommand,
   ConfirmPresenceCommand,
@@ -78,6 +80,8 @@ export class PassService {
     private readonly assemblyRepository: AssemblyRepository,
     private readonly attendeeRepository: AttendeeRepository,
     private readonly live: AssemblyLiveService,
+    private readonly audit: AuditService,
+    private readonly txManager: TxManager,
   ) { }
 
   async load(raw: PassInput): Promise<LoadedPass & { input: PassInput }> {
@@ -97,11 +101,25 @@ export class PassService {
     if (attendee?.deviceHash) {
       device = attendee.deviceHash === hash ? 'THIS' : 'OTHER'
     } else if (attendee && DESK_STATUSES.includes(assembly.status)) {
-      const bound = await this.attendeeRepository.bindDevice(
-        attendee.id,
-        hash,
-        new Date(),
-      )
+      const holder = attendee
+      const bound = await this.txManager.run(async () => {
+        const at = new Date()
+        const done = await this.attendeeRepository.bindDevice(
+          holder.id,
+          hash,
+          at,
+        )
+        if (!done) return false
+        await this.audit.record({
+          assemblyId: assembly.id,
+          kind: 'DEVICE_BOUND',
+          at,
+          actor: attendeeActor(holder),
+          attendee: holder,
+          deviceHash: hash,
+        })
+        return true
+      })
       device = bound ? 'THIS' : 'OTHER'
       attendee = await this.attendeeRepository.findById(
         assembly.id,
@@ -241,6 +259,8 @@ export class ConfirmPresenceHandler
     private readonly verificationRepository: VerificationRepository,
     private readonly attendeeRepository: AttendeeRepository,
     private readonly live: AssemblyLiveService,
+    private readonly audit: AuditService,
+    private readonly txManager: TxManager,
   ) { }
 
   async handle(request: ConfirmPresenceCommand): Promise<IdResult> {
@@ -255,11 +275,26 @@ export class ConfirmPresenceHandler
     if (!isValidCode(open, input.code ?? '', now)) {
       throw VerificationError.InvalidCode()
     }
-    await this.verificationRepository.confirm(open.id, attendee.id, now)
-    // Whoever was absent counts again from this confirmation (F3-07).
-    if (attendee.absentSince) {
-      await this.attendeeRepository.setAbsent([attendee.id], null)
-    }
+    await this.txManager.run(async () => {
+      await this.verificationRepository.confirm(open.id, attendee.id, now)
+      // Whoever was absent counts again from this confirmation (F3-07).
+      if (attendee.absentSince) {
+        await this.attendeeRepository.setAbsent([attendee.id], null)
+      }
+      await this.audit.record({
+        assemblyId: assembly.id,
+        kind: 'PRESENCE_CONFIRMED',
+        at: now,
+        actor: attendeeActor(attendee),
+        attendee,
+        deviceHash: attendee.deviceHash,
+        detail: {
+          verificationId: open.id,
+          number: open.number,
+          wasAbsent: attendee.absentSince !== null,
+        },
+      })
+    })
     this.live.notify(assembly.id, 'attendance', [
       attendee.subject,
     ])
@@ -275,6 +310,8 @@ export class LeaveByPassHandler
     private readonly passService: PassService,
     private readonly attendeeRepository: AttendeeRepository,
     private readonly live: AssemblyLiveService,
+    private readonly audit: AuditService,
+    private readonly txManager: TxManager,
   ) { }
 
   async handle(request: LeaveByPassCommand): Promise<IdResult> {
@@ -285,15 +322,27 @@ export class LeaveByPassHandler
     if (device !== 'THIS') throw VerificationError.OtherDevice()
     if (!DESK_STATUSES.includes(assembly.status)) throw DeskError.Closed()
     if (attendee.leftAt) throw DeskError.NotPresent()
-    await this.attendeeRepository.saveMove({
-      id: randomUUID(),
-      attendeeId: attendee.id,
-      assemblyId: assembly.id,
-      kind: 'LEFT',
-      byUserId: attendee.userId ?? attendee.subject,
-      byName: attendee.fullName,
-      selfService: true,
-      at: new Date(),
+    const at = new Date()
+    await this.txManager.run(async () => {
+      await this.attendeeRepository.saveMove({
+        id: randomUUID(),
+        attendeeId: attendee.id,
+        assemblyId: assembly.id,
+        kind: 'LEFT',
+        byUserId: attendee.userId ?? attendee.subject,
+        byName: attendee.fullName,
+        selfService: true,
+        at,
+      })
+      await this.audit.record({
+        assemblyId: assembly.id,
+        kind: 'LEFT',
+        at,
+        actor: attendeeActor(attendee),
+        attendee,
+        deviceHash: attendee.deviceHash,
+        detail: { selfService: true },
+      })
     })
     this.live.notify(assembly.id, 'attendance', [
       attendee.subject,
@@ -321,6 +370,8 @@ export class CastVoteHandler
     private readonly passVoting: PassVotingService,
     private readonly votingRepository: VotingRepository,
     private readonly live: AssemblyLiveService,
+    private readonly audit: AuditService,
+    private readonly txManager: TxManager,
   ) { }
 
   async handle(request: CastVoteCommand): Promise<IdResult> {
@@ -349,15 +400,40 @@ export class CastVoteHandler
       case 'CONFIRM_FIRST':
         throw VotingError.ConfirmFirst()
     }
-    await this.votingRepository.insertBallot({
+    const voter = open.attendee
+    const ballot = {
       id: randomUUID(),
       votingId: open.voting.id,
-      attendeeId: open.attendee.id,
+      attendeeId: voter.id,
       choice: input.choice,
       option,
-      coefficient: weightOf('COEFFICIENT', open.attendee.units),
-      units: open.attendee.units.length,
+      coefficient: weightOf('COEFFICIENT', voter.units),
+      units: voter.units.length,
       at: now,
+    }
+    const answer =
+      input.choice === 'OPTION' && option !== null
+        ? open.voting.options[option]
+        : CHOICE_LABELS[input.choice as VoteOption]
+    await this.txManager.run(async () => {
+      await this.votingRepository.insertBallot(ballot)
+      await this.audit.record({
+        assemblyId: assembly.id,
+        kind: 'BALLOT',
+        at: now,
+        actor: attendeeActor(voter),
+        attendee: voter,
+        deviceHash: voter.deviceHash,
+        detail: {
+          votingId: ballot.votingId,
+          question: open.voting.question,
+          choice: ballot.choice,
+          option: ballot.option,
+          answer,
+          coefficient: ballot.coefficient,
+          units: auditUnits(voter),
+        },
+      })
     })
     this.live.notify(assembly.id, 'ballot', [
       open.attendee.subject,
@@ -366,9 +442,7 @@ export class CastVoteHandler
       id: open.voting.id,
       message:
         'Voto registrado: ' +
-        (input.choice === 'OPTION' && option !== null
-          ? `«${open.voting.options[option]}».`
-          : `${CHOICE_LABELS[input.choice as VoteOption]}.`),
+        (input.choice === 'OPTION' ? `«${answer}».` : `${answer}.`),
     }
   }
 }

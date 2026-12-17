@@ -1,3 +1,4 @@
+import { TxManager } from '@/base/contracts/tx-manager'
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
@@ -9,6 +10,7 @@ import { isPresent } from '@/domain/assembly/desk'
 import { DeskError } from '@/domain/assembly/desk-error'
 import { randomUUID } from 'node:crypto'
 import { AssemblyLiveService } from './assembly-live.service'
+import { AuditService, userActor } from './audit.service'
 import { DeskService } from './desk.service'
 import type { MoveAttendeeCommand } from './move-attendee.command'
 
@@ -26,6 +28,8 @@ export class MoveAttendeeHandler
     private readonly deskService: DeskService,
     private readonly attendeeRepository: AttendeeRepository,
     private readonly live: AssemblyLiveService,
+    private readonly audit: AuditService,
+    private readonly txManager: TxManager,
   ) { }
 
   async handle(request: MoveAttendeeCommand): Promise<IdResult> {
@@ -48,15 +52,26 @@ export class MoveAttendeeHandler
     if (kind === 'RETURNED' && isPresent(attendee)) throw DeskError.NotLeft()
 
     const operator = this.authService.currentUser()
-    await this.attendeeRepository.saveMove({
-      id: randomUUID(),
-      attendeeId: attendee.id,
-      assemblyId: assembly.id,
-      kind,
-      byUserId: operator.id,
-      byName: `${operator.firstName} ${operator.lastName}`.trim(),
-      selfService: false,
-      at: new Date(),
+    const at = new Date()
+    await this.txManager.run(async () => {
+      await this.attendeeRepository.saveMove({
+        id: randomUUID(),
+        attendeeId: attendee.id,
+        assemblyId: assembly.id,
+        kind,
+        byUserId: operator.id,
+        byName: `${operator.firstName} ${operator.lastName}`.trim(),
+        selfService: false,
+        at,
+      })
+      await this.audit.record({
+        assemblyId: assembly.id,
+        kind,
+        at,
+        actor: userActor(operator),
+        attendee,
+        detail: { selfService: false },
+      })
     })
     this.live.notify(assembly.id, 'attendance', [
       attendee.subject,

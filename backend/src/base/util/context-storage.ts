@@ -9,6 +9,8 @@ export interface ContextModel {
   // Active condominium validated by JwtAuthGuard (membership or platform
   // admin).
   condominiumId?: string | null
+  // F4-04 (D-039): browser of the request, for the audit trail.
+  userAgent?: string | null
 }
 
 @Injectable()
