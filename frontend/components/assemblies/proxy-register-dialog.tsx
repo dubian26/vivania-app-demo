@@ -36,6 +36,21 @@ export const grantorLabel = (grantor: ProxyGrantorModel) =>
   `${grantor.fullName} · ${grantor.units.join(", ")} · ` +
   formatCoefficient(grantor.coefficient)
 
+// min-w-0: a fieldset is at least as wide as its content by default.
+const FIELDSET_CLASS = "grid min-w-0 gap-3 rounded-xl border border-border p-3"
+
+// The option wraps the units on a second line so a phone shows them whole.
+function GrantorOption({ grantor }: { grantor: ProxyGrantorModel }) {
+  return (
+    <span className="flex min-w-0 flex-col whitespace-normal">
+      <span>{grantor.fullName}</span>
+      <span className="text-xs font-normal text-muted-foreground">
+        {grantor.units.join(", ")} · {formatCoefficient(grantor.coefficient)}
+      </span>
+    </span>
+  )
+}
+
 interface Props {
   open: boolean
   assemblyId: string
@@ -101,7 +116,12 @@ function ProxyRegisterForm({
 
   return (
     <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-      <form onSubmit={handleSubmit} className="grid gap-4">
+      {/* minmax(0,1fr): a long owner name must not widen the dialog on a
+          phone; the select truncates it instead. */}
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-[minmax(0,1fr)] gap-4"
+      >
         <DialogHeader>
           <DialogTitle>
             {ownMode ? "Otorgar poder" : "Registrar poder"}
@@ -128,13 +148,17 @@ function ProxyRegisterForm({
                 disabled={loading}
               >
                 <SelectValue placeholder="Elige un propietario">
-                  {grantor ? grantorLabel(grantor) : undefined}
+                  {grantor ? (
+                    <span className="min-w-0 truncate">
+                      {grantorLabel(grantor)}
+                    </span>
+                  ) : undefined}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {grantors.map((item) => (
                   <SelectItem key={item.userId} value={item.userId}>
-                    {grantorLabel(item)}
+                    <GrantorOption grantor={item} />
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -142,7 +166,7 @@ function ProxyRegisterForm({
           </div>
         )}
 
-        <fieldset className="grid gap-3 rounded-xl border border-border p-3">
+        <fieldset className={FIELDSET_CLASS}>
           <legend className="px-1 text-sm font-medium">Apoderado</legend>
           <div className="flex flex-col gap-2">
             <Label htmlFor="proxy-name">Nombre completo</Label>
