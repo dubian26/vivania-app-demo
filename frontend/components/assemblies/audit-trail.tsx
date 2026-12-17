@@ -29,8 +29,7 @@ const EMPTY_TRAIL =
   "verificación y voto."
 const NO_MATCHES = "Ningún registro coincide con el filtro."
 const INTACT_HINT =
-  "Cada registro guarda la huella del anterior: si alguien cambia o " +
-  "borra uno, la cadena deja de coincidir."
+  "Si alguien cambia o borra un registro, la cadena deja de coincidir."
 
 // F4-04 (D-039): audit trail of an assembly with the state of its chain.
 export function AuditTrail({ audit }: { audit: AssemblyAuditModel }) {
