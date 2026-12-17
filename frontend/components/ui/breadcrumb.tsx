@@ -68,7 +68,7 @@ function BreadcrumbPage({
       <h1
         data-slot="breadcrumb-page"
         aria-current="page"
-        className={cn("text-lg font-bold text-primary", className)}
+        className={cn("breadcrumb-current", className)}
         {...props}
       />
     )
@@ -80,7 +80,7 @@ function BreadcrumbPage({
       role="link"
       aria-disabled="true"
       aria-current="page"
-      className={cn("font-semibold text-primary", className)}
+      className={cn("breadcrumb-current", className)}
       {...props}
     />
   )

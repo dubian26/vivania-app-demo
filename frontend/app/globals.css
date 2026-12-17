@@ -17,6 +17,15 @@
   --text-lg--line-height: calc(1.75 / 1.1875);
 }
 
+/* Current page in the header breadcrumb: the same size (18 px) and color on
+   every page. A custom utility, not text-*, so cn() keeps it next to colors. */
+@utility breadcrumb-current {
+  font-size: 1.125rem;
+  line-height: calc(1.75 / 1.125);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
