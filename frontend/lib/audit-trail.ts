@@ -1,3 +1,4 @@
+import { SIGNER_ROLE_LABELS, type SignerRole } from "@/models/minutes-model"
 import {
   AUDIT_GROUP_OF,
   type AuditDetail,
@@ -70,6 +71,12 @@ export function auditSummary(entry: AuditEntryModel): string {
     case "ITEM_STARTED":
     case "ITEM_FINISHED":
       return `«${text(detail.item)}»`
+    case "MINUTES_SIGNER_APPROVED":
+      return SIGNER_ROLE_LABELS[detail.role as SignerRole] ?? ""
+    case "MINUTES_APPROVED":
+      return detail.via === "SIGNED"
+        ? `Acta firmada · ${text(detail.hash).slice(0, 12)}`
+        : `En línea · ${text(detail.hash).slice(0, 12)}`
     default:
       return ""
   }

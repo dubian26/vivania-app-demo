@@ -38,6 +38,8 @@ import { PrismaUploadRepository } from '@/infrastructure/repositories/prisma-upl
 import { PlatformSettingRepository } from '@/domain/setting/platform-setting-repository'
 import { PrismaPlatformSettingRepository } from '@/infrastructure/repositories/prisma-platform-setting-repository'
 import { AuditRepository } from '@/domain/assembly/audit-repository'
+import { MinutesReviewRepository } from '@/domain/assembly/minutes-review-repository'
+import { PrismaMinutesReviewRepository } from '@/infrastructure/repositories/prisma-minutes-review-repository'
 import { PrismaAuditRepository } from '@/infrastructure/repositories/prisma-assembly-audit-repository'
 import { Global, Module } from '@nestjs/common'
 
@@ -52,6 +54,10 @@ import { Global, Module } from '@nestjs/common'
     {
       provide: AuditRepository,
       useClass: PrismaAuditRepository,
+    },
+    {
+      provide: MinutesReviewRepository,
+      useClass: PrismaMinutesReviewRepository,
     },
     {
       provide: UserRepository,
@@ -128,6 +134,7 @@ import { Global, Module } from '@nestjs/common'
   ],
   exports: [
     AuditRepository,
+    MinutesReviewRepository,
     UserRepository,
     RoleRepository,
     PermissionRepository,

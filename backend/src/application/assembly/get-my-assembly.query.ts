@@ -1,3 +1,4 @@
+import type { SignerRole } from '@/domain/assembly/minutes-review'
 import { Query } from '@/base/mediator'
 import type {
   AssemblyStatus,
@@ -48,6 +49,16 @@ export interface MyAssemblyResult {
   /** F2-10: personal QR, while the assembly is convened and not over. */
   qr: { token: string; expiresAt: Date } | null
   noQrReason: NoQrReason | 'CLOSED'
+  /**
+   * F4-02/F4-03 (D-041): `published` once approved (the PDF is in
+   * GET mine/minutes); `role` when the person signs the minutes.
+   */
+  minutes: {
+    published: boolean
+    inReview: boolean
+    role: SignerRole | null
+    approvedAt: Date | null
+  }
 }
 
 export class GetMyAssemblyQuery extends Query<MyAssemblyResult> {

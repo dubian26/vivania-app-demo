@@ -12,6 +12,10 @@ export type AuditKind =
   | "PRESENCE_CONFIRMED"
   | "VERIFICATION_CLOSED"
   | "BALLOT"
+  // F4-02/F4-03 (D-041): the minutes.
+  | "MINUTES_SUBMITTED"
+  | "MINUTES_SIGNER_APPROVED"
+  | "MINUTES_APPROVED"
 
 export type AuditValue =
   | string
@@ -62,6 +66,9 @@ export const AUDIT_KIND_LABELS: Record<AuditKind, string> = {
   PRESENCE_CONFIRMED: "Confirmó presencia",
   VERIFICATION_CLOSED: "Cerró la verificación",
   BALLOT: "Votó",
+  MINUTES_SUBMITTED: "Envió el acta a revisión",
+  MINUTES_SIGNER_APPROVED: "Aprobó el acta",
+  MINUTES_APPROVED: "Acta aprobada",
 }
 
 // Groups for the filter of the audit screen.
@@ -94,4 +101,7 @@ export const AUDIT_GROUP_OF: Record<AuditKind, Exclude<AuditGroup, "ALL">> = {
   PRESENCE_CONFIRMED: "PRESENCE",
   VERIFICATION_CLOSED: "PRESENCE",
   BALLOT: "VOTES",
+  MINUTES_SUBMITTED: "ASSEMBLY",
+  MINUTES_SIGNER_APPROVED: "ASSEMBLY",
+  MINUTES_APPROVED: "ASSEMBLY",
 }

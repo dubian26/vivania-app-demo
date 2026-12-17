@@ -3,6 +3,10 @@ import type {
 } from '@/domain/assembly/agenda-item'
 import type { AssemblyType } from '@/domain/assembly/assembly'
 import type { CheckInMethod } from '@/domain/assembly/desk'
+import type {
+  MinutesApproval,
+  SignerRole,
+} from '@/domain/assembly/minutes-review'
 import type { VotingBasis } from '@/domain/condominium/condominium'
 
 /**
@@ -38,6 +42,12 @@ export interface MinutesData {
   verifications: MinutesVerification[]
   /** Suspensions and resumptions, oldest first. */
   pauses: { kind: 'SUSPENDED' | 'RESUMED'; at: Date; byName: string }[]
+  /** F4-02: president, secretary and commission (D-041). */
+  signers: { role: SignerRole; fullName: string; approvedAt: Date | null }[]
+  /** F4-02: general observations of the secretary. */
+  observations: string | null
+  /** Set once approved: no longer a draft. */
+  approval: { at: Date; via: MinutesApproval } | null
   /** F4-04: the audit trail seals the minutes. */
   seal: { entries: number; lastHash: string | null; intact: boolean }
   generatedAt: Date
@@ -85,6 +95,8 @@ export interface MinutesItem {
   position: number
   title: string
   description: string | null
+  /** F4-02: what the secretary wrote about the item. */
+  summary: string | null
   status: 'PENDING' | 'IN_PROGRESS' | 'FINISHED'
   startedAt: Date | null
   finishedAt: Date | null

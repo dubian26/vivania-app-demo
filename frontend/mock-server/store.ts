@@ -19,6 +19,7 @@ import {
   type MockAssemblyEvent,
   type MockAttendanceMove,
   type MockAttendee,
+  type MockMinutesReview,
   type MockBallot,
   type MockConfirmation,
   type MockVoting,
@@ -58,6 +59,8 @@ export interface MockDb {
   /** F4-04 (D-039): append-only audit trail, chained by hashes. */
   auditEntries: MockAuditEntry[]
   attendees: MockAttendee[]
+  /** F4-02/F4-03 (D-041): review and approval of the minutes. */
+  minutesReviews: MockMinutesReview[]
   attendanceMoves: MockAttendanceMove[]
   verifications: MockVerification[]
   confirmations: MockConfirmation[]
@@ -90,6 +93,7 @@ const createDb = (): MockDb => {
     assemblyEvents: [],
     auditEntries: [],
     attendees: [],
+    minutesReviews: [],
     attendanceMoves: [],
     verifications: [],
     confirmations: [],

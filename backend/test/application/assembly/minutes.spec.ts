@@ -104,6 +104,7 @@ const minutesFixture = (): MinutesData => ({
       position: 1,
       title: 'Verificación del quórum',
       description: null,
+      summary: null,
       status: 'FINISHED',
       startedAt: at('19:10'),
       finishedAt: at('19:15'),
@@ -113,6 +114,7 @@ const minutesFixture = (): MinutesData => ({
       position: 2,
       title: 'Presupuesto 2027',
       description: 'Presentación del presupuesto por la administración.',
+      summary: 'La asamblea pidió detallar el rubro de mantenimiento.',
       status: 'FINISHED',
       startedAt: at('19:15'),
       finishedAt: at('20:00'),
@@ -122,6 +124,7 @@ const minutesFixture = (): MinutesData => ({
       position: 3,
       title: 'Elección del consejo',
       description: null,
+      summary: null,
       status: 'FINISHED',
       startedAt: at('20:00'),
       finishedAt: at('21:00'),
@@ -149,6 +152,7 @@ const minutesFixture = (): MinutesData => ({
       position: 4,
       title: 'Proposiciones y varios',
       description: null,
+      summary: null,
       status: 'PENDING',
       startedAt: null,
       finishedAt: null,
@@ -170,6 +174,13 @@ const minutesFixture = (): MinutesData => ({
     { kind: 'SUSPENDED', at: at('20:10'), byName: 'Natalia Pérez' },
     { kind: 'RESUMED', at: at('20:25'), byName: 'Natalia Pérez' },
   ],
+  signers: [
+    { role: 'PRESIDENT', fullName: 'Adriana Romero', approvedAt: null },
+    { role: 'SECRETARY', fullName: 'Bruno Díaz', approvedAt: null },
+    { role: 'COMMISSION', fullName: 'Daniel Mora', approvedAt: null },
+  ],
+  observations: 'Se pidió publicar el informe en la cartelera.',
+  approval: null,
   seal: { entries: 18, lastHash: 'ab12cd34ef56ab78cd90', intact: true },
   generatedAt: at('21:10'),
 })
@@ -229,5 +240,19 @@ describe('acta (F4-01, F4-07)', () => {
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
     // MINUTES_PDF=/tmp/acta.pdf pnpm test minutes, to look at it.
     if (process.env.MINUTES_PDF) writeFileSync(process.env.MINUTES_PDF, pdf)
+  })
+
+  it('genera el acta aprobada con las firmas en línea', async () => {
+    const data = minutesFixture()
+    const at = new Date('2026-12-14T10:00:00-05:00')
+    data.signers = data.signers.map((signer) => ({
+      ...signer,
+      approvedAt: at,
+    }))
+    data.approval = { at, via: 'ONLINE' }
+    const pdf = await renderMinutesPdf(data)
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+    const out = process.env.MINUTES_PDF
+    if (out) writeFileSync(out.replace('.pdf', '-aprobada.pdf'), pdf)
   })
 })

@@ -10,6 +10,7 @@ import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { totalCoefficient } from '@/domain/assembly/assembly-roll'
 import { AssemblyRollRepository } from '@/domain/assembly/assembly-roll-repository'
 import { QR_STATUSES } from '@/domain/assembly/attendee'
+import { MinutesReviewRepository } from '@/domain/assembly/minutes-review-repository'
 import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
 import { PROXY_STATUSES_OPEN } from './assembly-proxy.schema'
 import { AttendeeQrService } from './attendee-qr.service'
@@ -38,6 +39,7 @@ export class GetMyAssemblyHandler
     private readonly agendaRepository: AgendaRepository,
     private readonly documentRepository: AssemblyDocumentRepository,
     private readonly qrService: AttendeeQrService,
+    private readonly reviewRepository: MinutesReviewRepository,
   ) { }
 
   async handle(request: GetMyAssemblyQuery): Promise<MyAssemblyResult> {
@@ -67,6 +69,10 @@ export class GetMyAssemblyHandler
         ? this.qrService.issue(assembly, { kind: 'user', userId: user.id })
         : null
     const granted = attendance.granted?.toDB() ?? null
+    const review = await this.reviewRepository.find(assembly.id)
+    const signer =
+      review?.signers.find((candidate) => candidate.userId === user.id) ??
+      null
 
     return {
       id: assembly.id,
@@ -114,6 +120,12 @@ export class GetMyAssemblyHandler
       proxiesOpen: PROXY_STATUSES_OPEN.includes(assembly.status),
       qr,
       noQrReason: showQr ? attendance.reason : 'CLOSED',
+      minutes: {
+        published: review?.status === 'APPROVED',
+        inReview: review?.status === 'IN_REVIEW',
+        role: signer?.role ?? null,
+        approvedAt: signer?.approvedAt ?? null,
+      },
     }
   }
 }

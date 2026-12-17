@@ -296,6 +296,67 @@ export const Errors = {
       "validation",
       "Assembly.NotExists"
     ),
+  // F4-02/F4-03 (D-041).
+  minutesApproved: () =>
+    new MockError(
+      "El acta ya fue aprobada y no cambia.",
+      "validation",
+      "Minutes.Approved"
+    ),
+  minutesNotInReview: () =>
+    new MockError(
+      "El acta no está en revisión.",
+      "validation",
+      "Minutes.NotInReview"
+    ),
+  minutesSignersMissing: () =>
+    new MockError(
+      "Elige el presidente y el secretario de la asamblea.",
+      "validation",
+      "Minutes.SignersMissing"
+    ),
+  minutesSignerNotAttendee: () =>
+    new MockError(
+      "Los firmantes deben ser asistentes de la asamblea.",
+      "validation",
+      "Minutes.SignerNotAttendee"
+    ),
+  minutesSignerRepeated: () =>
+    new MockError(
+      "Cada asistente puede tener un solo papel en el acta.",
+      "validation",
+      "Minutes.SignerRepeated"
+    ),
+  minutesItemNotExists: () =>
+    new MockError(
+      "El punto no es del orden del día de esta asamblea.",
+      "validation",
+      "Minutes.ItemNotExists"
+    ),
+  minutesNotSigner: () =>
+    new MockError(
+      "No eres firmante de esta acta.",
+      "validation",
+      "Minutes.NotSigner"
+    ),
+  minutesAlreadyApproved: () =>
+    new MockError(
+      "Ya aprobaste el acta.",
+      "validation",
+      "Minutes.AlreadyApproved"
+    ),
+  minutesNotPublished: () =>
+    new MockError(
+      "El acta todavía no está aprobada.",
+      "validation",
+      "Minutes.NotPublished"
+    ),
+  minutesFileMissing: () =>
+    new MockError(
+      "No se encontró el archivo del acta.",
+      "validation",
+      "Minutes.FileMissing"
+    ),
   assemblyNotFinished: () =>
     new MockError(
       "El acta está disponible cuando la asamblea termina.",
