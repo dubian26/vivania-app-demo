@@ -32,6 +32,7 @@ import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { saveFile } from "@/lib/save-file"
 import {
   ChevronDown,
+  DoorOpen,
   FileText,
   Gavel,
   Loader2,
@@ -86,6 +87,7 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
   const router = useRouter()
   const { authorizedTo, loading: authLoading } = useAuth()
   const isDraft = assembly.status === "DRAFT"
+  const isConvened = assembly.status === "CONVENED"
   // F3-01: the desk works while the assembly is open (D-030).
   const deskOpen = ["REGISTRATION", "IN_PROGRESS", "SUSPENDED"].includes(
     assembly.status
@@ -137,11 +139,15 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
     },
     {
       key: "conduct",
-      icon: Gavel,
-      text: "Conducir",
+      // Once convened, the next step is opening the registration, which
+      // is done in «Conducir»: the button says so.
+      icon: isConvened ? DoorOpen : Gavel,
+      text: isConvened ? "Abrir registro" : "Conducir",
       permissionPath: "/asambleas/conducir",
       description: isDraft ? "Disponible al convocar" : "Conducir",
-      ariaLabel: `Conducir ${label}`,
+      ariaLabel: isConvened
+        ? `Abrir el registro de ${label}`
+        : `Conducir ${label}`,
       disabled: isDraft,
       onClick: () => router.push(`/asambleas/${assembly.id}/conducir`),
     },
