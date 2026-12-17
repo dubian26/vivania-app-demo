@@ -191,4 +191,12 @@ export class AssemblyError {
       'Assembly.AgendaItemNotInProgress',
     )
   }
+
+  static NotFinished() {
+    return new CustomError(
+      'El acta está disponible cuando la asamblea termina.',
+      'validation',
+      'Assembly.NotFinished',
+    )
+  }
 }

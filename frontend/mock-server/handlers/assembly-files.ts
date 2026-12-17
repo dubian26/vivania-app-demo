@@ -35,7 +35,7 @@ interface Loaded {
   assembly: MockAssembly
 }
 
-async function loadAssembly(ctx: MockContext, path?: string) {
+export async function loadAssembly(ctx: MockContext, path?: string) {
   const context = await requireContext(ctx)
   const condominiumId = requireCondominiumId(context)
   if (path) authorize(context, path)

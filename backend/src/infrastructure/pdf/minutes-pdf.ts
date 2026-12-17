@@ -1,0 +1,510 @@
+import {
+  MinutesRenderer,
+  attendeeCoefficient,
+  quorumAtStart,
+  quorumContinuity,
+  votingOutcome,
+  type MinutesData,
+  type MinutesVoting,
+} from '@/application/assembly/minutes'
+import { Injectable } from '@/base/util/injectable'
+import PDFDocument from 'pdfkit'
+
+/**
+ * F4-01/F4-07 (D-040): the minutes as a PDF (letter size). Mirrored in
+ * frontend/mock-server/minutes.ts: keep the layout of both in sync.
+ */
+
+type Doc = PDFKit.PDFDocument
+
+const ZONE = 'America/Bogota'
+const MARGIN = 54
+const GRAY = '#555555'
+const LINE = '#bbbbbb'
+const HEAD_FILL = '#eeeeee'
+
+const TYPE_TITLES = {
+  ORDINARY: 'ORDINARIA',
+  EXTRAORDINARY: 'EXTRAORDINARIA',
+} as const
+
+const dateText = (at: Date) =>
+  new Intl.DateTimeFormat('es-CO', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: ZONE,
+  }).format(at)
+
+const timeText = (at: Date | null) =>
+  at
+    ? new Intl.DateTimeFormat('es-CO', {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: ZONE,
+    }).format(at)
+    : '—'
+
+/** Ends a sentence; the times already end with a period («p. m.»). */
+const sentence = (text: string) => (text.endsWith('.') ? text : `${text}.`)
+
+const number = (value: number, digits = 4) =>
+  value.toLocaleString('es-CO', { maximumFractionDigits: digits })
+
+const percent = (value: number) => `${number(value)} %`
+
+/** A weight in the basis of the voting: coefficient % or units. */
+const weight = (voting: MinutesVoting, value: number) =>
+  voting.basis === 'COEFFICIENT'
+    ? percent(value)
+    : `${number(value, 0)} ${value === 1 ? 'unidad' : 'unidades'}`
+
+interface Column {
+  title: string
+  width: number
+  align?: 'left' | 'right' | 'center'
+}
+
+class MinutesWriter {
+  constructor(private readonly doc: Doc) { }
+
+  private get width() {
+    return this.doc.page.width - MARGIN * 2
+  }
+
+  private get bottom() {
+    return this.doc.page.height - MARGIN - 18
+  }
+
+  private ensure(height: number) {
+    if (this.doc.y + height > this.bottom) this.doc.addPage()
+  }
+
+  heading(text: string) {
+    this.ensure(40)
+    this.doc.moveDown(0.8)
+    this.doc.font('Helvetica-Bold').fontSize(11).fillColor('black')
+    this.doc.text(text.toUpperCase(), MARGIN, this.doc.y, {
+      width: this.width,
+    })
+    const y = this.doc.y + 2
+    this.doc
+      .moveTo(MARGIN, y)
+      .lineTo(MARGIN + this.width, y)
+      .lineWidth(0.6)
+      .strokeColor(LINE)
+      .stroke()
+    this.doc.moveDown(0.5)
+  }
+
+  /** `keep` reserves room below, so a title never ends a page alone. */
+  paragraph(
+    text: string,
+    options: { bold?: boolean; gray?: boolean; keep?: number } = {},
+  ) {
+    const font = options.bold ? 'Helvetica-Bold' : 'Helvetica'
+    this.doc.font(font).fontSize(10)
+    this.doc.fillColor(options.gray ? GRAY : 'black')
+    const height = this.doc.heightOfString(text, { width: this.width })
+    this.ensure(height + (options.keep ?? 0))
+    this.doc.text(text, MARGIN, this.doc.y, { width: this.width })
+    this.doc.moveDown(0.3)
+  }
+
+  space() {
+    this.doc.moveDown(0.4)
+  }
+
+  field(label: string, value: string) {
+    const labelWidth = 130
+    this.doc.fontSize(10)
+    const valueWidth = this.width - labelWidth
+    const height = this.doc.heightOfString(value, { width: valueWidth })
+    this.ensure(height)
+    const y = this.doc.y
+    this.doc.font('Helvetica-Bold').fillColor('black')
+    this.doc.text(label, MARGIN, y, { width: labelWidth })
+    this.doc.font('Helvetica')
+    this.doc.text(value, MARGIN + labelWidth, y, { width: valueWidth })
+    this.doc.y = y + Math.max(height, 12) + 3
+  }
+
+  table(columns: Column[], rows: string[][]) {
+    const total = columns.reduce((sum, column) => sum + column.width, 0)
+    const scale = this.width / total
+    const widths = columns.map((column) => column.width * scale)
+    const drawRow = (cells: string[], header: boolean) => {
+      this.doc.font(header ? 'Helvetica-Bold' : 'Helvetica').fontSize(9)
+      const heights = cells.map((cell, index) =>
+        this.doc.heightOfString(cell, { width: widths[index] - 8 }),
+      )
+      const height = Math.max(...heights) + 8
+      if (this.doc.y + height > this.bottom) {
+        this.doc.addPage()
+        if (!header) drawRow(columns.map((column) => column.title), true)
+        this.doc.font(header ? 'Helvetica-Bold' : 'Helvetica').fontSize(9)
+      }
+      const y = this.doc.y
+      if (header) {
+        this.doc.rect(MARGIN, y, this.width, height).fill(HEAD_FILL)
+      }
+      this.doc.fillColor('black')
+      let x = MARGIN
+      for (const [index, cell] of cells.entries()) {
+        this.doc.text(cell, x + 4, y + 4, {
+          width: widths[index] - 8,
+          align: columns[index].align ?? 'left',
+        })
+        x += widths[index]
+      }
+      this.doc
+        .moveTo(MARGIN, y + height)
+        .lineTo(MARGIN + this.width, y + height)
+        .lineWidth(0.4)
+        .strokeColor(LINE)
+        .stroke()
+      this.doc.y = y + height
+    }
+    drawRow(columns.map((column) => column.title), true)
+    for (const row of rows) drawRow(row, false)
+    this.doc.x = MARGIN
+    this.doc.moveDown(0.5)
+  }
+
+  signatures() {
+    this.ensure(90)
+    this.doc.moveDown(3)
+    const y = this.doc.y
+    const half = this.width / 2
+    const lineWidth = half - 30
+    for (const [index, role] of [
+      'Presidente de la asamblea',
+      'Secretario de la asamblea',
+    ].entries()) {
+      const x = MARGIN + index * half
+      this.doc
+        .moveTo(x, y)
+        .lineTo(x + lineWidth, y)
+        .lineWidth(0.6)
+        .strokeColor('black')
+        .stroke()
+      this.doc.font('Helvetica').fontSize(9).fillColor('black')
+      this.doc.text(role, x, y + 4, { width: lineWidth })
+    }
+    this.doc.x = MARGIN
+  }
+}
+
+function writeHeader(doc: Doc, data: MinutesData) {
+  const width = doc.page.width - MARGIN * 2
+  const title =
+    'ACTA DE LA ASAMBLEA GENERAL ' +
+    `${TYPE_TITLES[data.assembly.type]} DE PROPIETARIOS`
+  doc.font('Helvetica-Bold').fontSize(14).fillColor('black')
+  doc.text(title, MARGIN, MARGIN, { width, align: 'center' })
+  doc.moveDown(0.3)
+  doc.fontSize(12).text(data.condominium.name, { width, align: 'center' })
+  const place =
+    `NIT ${data.condominium.taxId} · ${data.condominium.address}, ` +
+    data.condominium.city
+  doc.font('Helvetica').fontSize(9).fillColor(GRAY)
+  doc.text(place, { width, align: 'center' })
+  doc.moveDown(0.3)
+  doc.text(
+    'Borrador generado por Vivania: pendiente de revisión y aprobación ' +
+      '(art. 47, Ley 675 de 2001).',
+    { width, align: 'center' },
+  )
+}
+
+function writeMeeting(w: MinutesWriter, data: MinutesData) {
+  const { assembly, roll, notices } = data
+  w.heading('1. Datos de la reunión')
+  w.field('Fecha', dateText(assembly.scheduledAt))
+  w.field('Hora anunciada', timeText(assembly.scheduledAt))
+  w.field('Lugar', assembly.location)
+  if (assembly.convenedAt) {
+    const failed =
+      notices.failed > 0 ? ` (${notices.failed} sin entregar)` : ''
+    w.field(
+      'Convocatoria',
+      `${dateText(assembly.convenedAt)}, por correo a ` +
+        `${notices.sent + notices.failed} propietarios${failed}`,
+    )
+  }
+  w.field('Inicio', timeText(assembly.startedAt))
+  w.field('Cierre', timeText(assembly.finishedAt))
+  w.field(
+    'Padrón',
+    `${roll.units} unidades, ${roll.owners} propietarios, ` +
+      `${percent(roll.coefficient)} de coeficientes`,
+  )
+}
+
+function writeQuorum(w: MinutesWriter, data: MinutesData) {
+  w.heading('2. Quórum de constitución')
+  const start = quorumAtStart(data)
+  const required = percent(data.rules.quorumPercent)
+  if (!start) {
+    w.paragraph(
+      'La asamblea no se instaló: el registro no alcanzó más del ' +
+        `${required} de los coeficientes y se dio por terminada sin ` +
+        'quórum (art. 45). Procede la reunión de segunda convocatoria ' +
+        '(art. 41).',
+    )
+    return
+  }
+  const people = start.attendees === 1 ? 'asistente' : 'asistentes'
+  w.paragraph(
+    `Al iniciar, a las ${timeText(data.assembly.startedAt)}, estaban ` +
+      `presentes ${start.attendees} ${people} con el ` +
+      `${percent(start.percent)} de los coeficientes. El reglamento ` +
+      `exige más del ${required}: hubo quórum para deliberar y decidir ` +
+      '(art. 45).',
+  )
+}
+
+function writeAttendees(w: MinutesWriter, data: MinutesData) {
+  w.heading('3. Asistentes')
+  const rows = data.attendees.map((attendee, index) => {
+    const units = attendee.units.map((unit) =>
+      unit.grantorName
+        ? `${unit.label} (poder de ${unit.grantorName})`
+        : unit.label,
+    )
+    const method = attendee.method === 'QR' ? 'QR' : 'Manual'
+    return [
+      String(index + 1),
+      attendee.document
+        ? `${attendee.fullName}\nC.C. ${attendee.document}`
+        : attendee.fullName,
+      units.join('\n'),
+      percent(attendeeCoefficient(attendee)),
+      `${timeText(attendee.registeredAt)} · ${method}`,
+    ]
+  })
+  const total = data.attendees.reduce(
+    (sum, attendee) => sum + attendeeCoefficient(attendee),
+    0,
+  )
+  rows.push(['', 'Total registrado', '', percent(total), ''])
+  w.table(
+    [
+      { title: 'N.°', width: 28, align: 'right' },
+      { title: 'Nombre', width: 150 },
+      { title: 'Unidades', width: 150 },
+      { title: 'Coeficiente', width: 70, align: 'right' },
+      { title: 'Registro', width: 90 },
+    ],
+    rows,
+  )
+}
+
+function writeAgenda(w: MinutesWriter, data: MinutesData) {
+  w.heading('4. Orden del día')
+  for (const item of data.agenda) {
+    const untreated = item.status === 'PENDING' ? ' (no se trató)' : ''
+    w.paragraph(`${item.position}. ${item.title}${untreated}`)
+  }
+}
+
+function votingLines(voting: MinutesVoting): string[] {
+  const majority =
+    voting.majority === 'QUALIFIED'
+      ? `calificada (${percent(voting.requiredPercent)} del padrón)`
+      : 'simple (más de la mitad de lo presente)'
+  const people = voting.voters === 1 ? 'persona' : 'personas'
+  const lines = [
+    `Mayoría ${majority}. Abierta a las ${timeText(voting.openedAt)}, ` +
+      `${sentence(`cerrada a las ${timeText(voting.closedAt)}`)} ` +
+      `Votaron ${voting.voters} ${people}.`,
+  ]
+  if (voting.options.length > 0) {
+    const answers = voting.options.map(
+      (option, index) =>
+        `«${option}»: ${weight(voting, voting.optionWeights[index] ?? 0)}`,
+    )
+    lines.push(
+      `${answers.join(' · ')} · Abstención: ` +
+        weight(voting, voting.abstain),
+    )
+  } else {
+    lines.push(
+      `Sí: ${weight(voting, voting.yes)} · No: ` +
+        `${weight(voting, voting.no)} · Abstención: ` +
+        weight(voting, voting.abstain),
+    )
+  }
+  lines.push(
+    `Base ${weight(voting, voting.base)}; se necesitaba ` +
+      `${voting.majority === 'QUALIFIED' ? 'al menos' : 'más de'} ` +
+      `${weight(voting, voting.required)}. Resultado: ` +
+      `${votingOutcome(voting)}.`,
+  )
+  return lines
+}
+
+function writeProceedings(w: MinutesWriter, data: MinutesData) {
+  w.heading('5. Desarrollo de la reunión')
+  for (const item of data.agenda) {
+    w.space()
+    w.paragraph(`${item.position}. ${item.title}`, { bold: true, keep: 40 })
+    if (item.status === 'PENDING') {
+      w.paragraph('No se trató.', { gray: true })
+      continue
+    }
+    w.paragraph(
+      sentence(`De ${timeText(item.startedAt)} a ${timeText(item.finishedAt)}`),
+      { gray: true },
+    )
+    if (item.description) w.paragraph(item.description)
+    for (const voting of item.votings) {
+      w.paragraph(`Votación: ${voting.question}`, { bold: true, keep: 30 })
+      for (const line of votingLines(voting)) w.paragraph(line)
+    }
+  }
+}
+
+function writeContinuity(w: MinutesWriter, data: MinutesData) {
+  w.heading('6. Continuidad del quórum (art. 42)')
+  w.paragraph(quorumContinuity(data))
+  if (data.verifications.length > 0) {
+    w.table(
+      [
+        { title: 'N.°', width: 30, align: 'right' },
+        { title: 'Abierta', width: 70 },
+        { title: 'Cerrada', width: 70 },
+        { title: 'Confirmaron', width: 75, align: 'right' },
+        { title: 'Ausentes', width: 65, align: 'right' },
+        { title: 'Presente', width: 80, align: 'right' },
+        { title: 'Quórum', width: 55, align: 'center' },
+      ],
+      data.verifications.map((v) => [
+        String(v.number),
+        timeText(v.openedAt),
+        timeText(v.closedAt),
+        String(v.confirmed),
+        String(v.absent),
+        percent(v.presentPercent),
+        v.reached ? 'Sí' : 'No',
+      ]),
+    )
+  }
+  if (data.pauses.length > 0) {
+    const lines = data.pauses.map((pause) =>
+      pause.kind === 'SUSPENDED'
+        ? `Suspendida a las ${timeText(pause.at)} por ${pause.byName}.`
+        : `Reanudada a las ${timeText(pause.at)} por ${pause.byName}.`,
+    )
+    w.paragraph(lines.join(' '))
+  }
+  if (data.moves.length > 0) {
+    w.paragraph('Salidas y regresos registrados:', { bold: true })
+    w.table(
+      [
+        { title: 'Hora', width: 70 },
+        { title: 'Asistente', width: 200 },
+        { title: 'Movimiento', width: 80 },
+        { title: 'Registrado', width: 100 },
+      ],
+      data.moves.map((move) => [
+        timeText(move.at),
+        move.attendeeName,
+        move.kind === 'LEFT' ? 'Salida' : 'Regreso',
+        move.selfService ? 'Desde su celular' : 'En la mesa',
+      ]),
+    )
+  }
+}
+
+function writeClosing(w: MinutesWriter, data: MinutesData) {
+  w.heading('7. Cierre')
+  const pending = data.agenda.filter((item) => item.status === 'PENDING')
+  const at = timeText(data.assembly.finishedAt)
+  if (!data.assembly.startedAt) {
+    w.paragraph(sentence(`La reunión se dio por terminada a las ${at}`))
+  } else if (pending.length === 0) {
+    w.paragraph(
+      sentence(
+        'Agotado el orden del día, la asamblea se dio por terminada a ' +
+          `las ${at}`,
+      ),
+    )
+  } else {
+    const numbers = pending.map((item) => item.position).join(', ')
+    const left =
+      pending.length === 1
+        ? `quedó sin tratar el punto ${numbers}`
+        : `quedaron sin tratar los puntos ${numbers}`
+    w.paragraph(`La asamblea se dio por terminada a las ${at}; ${left}.`)
+  }
+  w.signatures()
+}
+
+function writeFooters(doc: Doc, data: MinutesData) {
+  const range = doc.bufferedPageRange()
+  const at = data.generatedAt
+  const generated = `${dateText(at)}, ${timeText(at)}`
+  const seal = data.seal.lastHash
+    ? `Bitácora de auditoría: ${data.seal.entries} registros, sello ` +
+      `${data.seal.lastHash.slice(0, 16)}` +
+      (data.seal.intact ? '' : ' (cadena alterada)')
+    : 'Sin bitácora de auditoría'
+  for (let index = 0; index < range.count; index++) {
+    doc.switchToPage(range.start + index)
+    const width = doc.page.width - MARGIN * 2
+    const y = doc.page.height - MARGIN + 6
+    // Writing below the bottom margin must not add a page.
+    const bottomMargin = doc.page.margins.bottom
+    doc.page.margins.bottom = 0
+    doc.font('Helvetica').fontSize(7.5).fillColor(GRAY)
+    doc.text(`Generada el ${generated} · ${seal}`, MARGIN, y, {
+      width: width - 70,
+      lineBreak: false,
+    })
+    doc.text(`Página ${index + 1} de ${range.count}`, MARGIN, y, {
+      width,
+      align: 'right',
+      lineBreak: false,
+    })
+    doc.page.margins.bottom = bottomMargin
+  }
+}
+
+export function renderMinutesPdf(data: MinutesData): Promise<Buffer> {
+  const doc = new PDFDocument({
+    size: 'LETTER',
+    margin: MARGIN,
+    bufferPages: true,
+    info: {
+      Title: `Acta de asamblea - ${data.condominium.name}`,
+      Author: 'Vivania',
+    },
+  })
+  const chunks: Buffer[] = []
+  const done = new Promise<Buffer>((resolve, reject) => {
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk))
+    doc.on('end', () => resolve(Buffer.concat(chunks)))
+    doc.on('error', reject)
+  })
+  const writer = new MinutesWriter(doc)
+  writeHeader(doc, data)
+  writeMeeting(writer, data)
+  writeQuorum(writer, data)
+  writeAttendees(writer, data)
+  writeAgenda(writer, data)
+  writeProceedings(writer, data)
+  writeContinuity(writer, data)
+  writeClosing(writer, data)
+  writeFooters(doc, data)
+  doc.end()
+  return done
+}
+
+@Injectable()
+export class PdfkitMinutesRenderer extends MinutesRenderer {
+  render(data: MinutesData): Promise<Buffer> {
+    return renderMinutesPdf(data)
+  }
+}

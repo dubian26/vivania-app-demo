@@ -296,6 +296,12 @@ export const Errors = {
       "validation",
       "Assembly.NotExists"
     ),
+  assemblyNotFinished: () =>
+    new MockError(
+      "El acta está disponible cuando la asamblea termina.",
+      "validation",
+      "Assembly.NotFinished"
+    ),
   assemblyNotDraft: () =>
     new MockError(
       "Solo se pueden modificar asambleas en borrador. Una asamblea " +

@@ -456,6 +456,11 @@ class AssemblyRepository extends HttpClient {
     return this.download(`/assemblies/${id}/mine/documents/${documentId}/file`)
   }
 
+  // F4-01 (D-040): draft of the minutes as PDF, once it finished.
+  downloadMinutes(id: string): Promise<Blob> {
+    return this.download(`/assemblies/${id}/minutes`)
+  }
+
   private async download(url: string): Promise<Blob> {
     const response = await this.http("GET", url, { cache: "no-store" })
     if (!response.ok) await this.getData(response)

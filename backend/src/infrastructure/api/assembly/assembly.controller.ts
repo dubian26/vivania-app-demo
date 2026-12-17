@@ -6,6 +6,7 @@ import { ConveneAssemblyCommand } from '@/application/assembly/convene-assembly.
 import { GetQuorumQuery } from '@/application/assembly/get-quorum.query'
 import { GetAssemblyEventsQuery } from '@/application/assembly/get-assembly-events.query'
 import { GetAssemblyAuditQuery } from '@/application/assembly/get-assembly-audit.query'
+import { GetAssemblyMinutesQuery } from '@/application/assembly/get-assembly-minutes.query'
 import {
   TransitionAssemblyCommand,
   type TransitionAssemblyDTO,
@@ -33,7 +34,10 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common'
+import { type FastifyReply } from 'fastify'
+import { sendFile } from '../send-file'
 
 /** Assemblies of the active condominium (F2-01, F2-02). */
 @Controller('assemblies')
@@ -98,6 +102,16 @@ export class AssemblyController {
   @Get(':id/audit')
   audit(@Param('id') id: string) {
     return this.mediator.send(new GetAssemblyAuditQuery(id))
+  }
+
+  /** F4-01 (D-040): draft of the minutes as PDF, once it finished. */
+  @Get(':id/minutes')
+  async minutes(
+    @Param('id') id: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const file = await this.mediator.send(new GetAssemblyMinutesQuery(id))
+    return sendFile(reply, file)
   }
 
   /** F2-09: roll frozen when convening. */

@@ -19,7 +19,9 @@ import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import type { AssemblyModel } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
+import { saveFile } from "@/lib/save-file"
 import {
+  FileText,
   Gavel,
   Loader2,
   Pencil,
@@ -38,6 +40,12 @@ const CONVENE_MESSAGE =
   "podrás cambiar la fecha, la hora ni el lugar."
 const NOT_DRAFT = "Solo se modifican asambleas en borrador"
 
+// Day of the assembly in Colombia, for the name of the file.
+const minutesDay = (at: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(
+    new Date(at)
+  )
+
 interface Props {
   assembly: AssemblyModel
   label: string
@@ -55,6 +63,8 @@ interface RowAction {
   disabled: boolean
   // The step that comes next: drawn as the main button.
   main: boolean
+  // Shown while the action works (a spinning icon).
+  busy?: boolean
   onClick: () => void
 }
 
@@ -73,6 +83,17 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
 
   // F4-04: the audit trail starts when the registration opens.
   const hasTrail = !["DRAFT", "CONVENED"].includes(assembly.status)
+
+  // F4-01: the minutes are drafted once the assembly finished (D-040).
+  const finished = assembly.status === "FINISHED"
+  const [downloading, setDownloading] = useState(false)
+
+  const handleMinutes = async () => {
+    setDownloading(true)
+    const blob = await run(createAssemblyRepo().downloadMinutes(assembly.id))
+    setDownloading(false)
+    if (blob) saveFile(blob, `Acta ${minutesDay(assembly.scheduledAt)}.pdf`)
+  }
 
   const handleConvene = async () => {
     const repo = createAssemblyRepo()
@@ -131,6 +152,18 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
       onClick: () => router.push(`/asambleas/${assembly.id}/mesa`),
     },
     {
+      key: "minutes",
+      icon: downloading ? Loader2 : FileText,
+      busy: downloading,
+      text: "Acta",
+      permissionPath: "/asambleas/acceso",
+      description: finished ? "Descargar acta" : "Disponible al finalizar",
+      ariaLabel: `Acta de ${label}`,
+      disabled: !finished || downloading,
+      main: finished,
+      onClick: handleMinutes,
+    },
+    {
       key: "audit",
       icon: ShieldCheck,
       text: "Auditoría",
@@ -169,7 +202,10 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
                   "sm:w-auto [&_svg]:size-5!"
                 )}
               >
-                <Icon aria-hidden="true" />
+                <Icon
+                  aria-hidden="true"
+                  className={cn(action.busy && "animate-spin")}
+                />
                 {action.text}
               </AuthButton>
             )
@@ -195,7 +231,10 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
                   !action.disabled && "text-primary"
                 )}
               >
-                <Icon aria-hidden="true" />
+                <Icon
+                  aria-hidden="true"
+                  className={cn(action.busy && "animate-spin")}
+                />
               </AuthButton>
             )
           })}

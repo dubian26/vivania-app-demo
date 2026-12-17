@@ -5,7 +5,8 @@ impugnación.
 
 - Estado: 🔄 En curso
 - Decisiones: [D-001](decisiones.md#d-001), [D-013](decisiones.md#d-013),
-  [D-039](decisiones.md#d-039)
+  [D-039](decisiones.md#d-039),
+  [D-040](decisiones.md#d-040)
 - Depende de: Fase 3
 - Volver al [plan](README.md)
 
@@ -13,13 +14,13 @@ impugnación.
 
 | ID | Requisito | Estado | Evidencia / notas |
 |---|---|---|---|
-| F4-01 | Acta automática en PDF: asistentes, quórum en cada verificación, resultados de cada punto con coeficientes y horarios | ⬜ Pendiente | |
+| F4-01 | Acta automática en PDF: asistentes, quórum en cada verificación, resultados de cada punto con coeficientes y horarios | ✅ Hecho | PR #48 (D-040): borrador en PDF desde el servidor (pdfkit), botón «Acta» al finalizar |
 | F4-02 | Revisión y aprobación del acta por la comisión verificadora | ⬜ Pendiente | |
 | F4-03 | Publicación del acta a los copropietarios | ⬜ Pendiente | |
 | F4-04 | Registro de auditoría inmutable de cada check-in, verificación y voto (fecha, hora y dispositivo) | ✅ Hecho | PR #47 (D-039): bitácora encadenada por hash, solo agregar (disparador en Postgres), pantalla «Auditoría» |
 | F4-05 | Segunda convocatoria cuando no hay quórum (art. 41) | ⬜ Pendiente | |
 | F4-06 | Exportación a Excel de asistencia y resultados | ⬜ Pendiente | |
-| F4-07 | Constancia de la continuidad del quórum en el acta (art. 42) | ⬜ Pendiente | Usa F3-14 |
+| F4-07 | Constancia de la continuidad del quórum en el acta (art. 42) | ✅ Hecho | PR #48 (D-040): sección «Continuidad del quórum» con cada verificación, suspensiones, salidas y regresos |
 
 ## Criterio de aceptación
 
@@ -34,7 +35,7 @@ Cada tanda es un PR, en orden por dependencias (acordado con Dubian el
    salen de él. ✅ PR #47
 2. F4-01 + F4-07: acta en PDF con asistentes, quórum de cada
    verificación (continuidad, art. 42), entradas y salidas, y cada punto
-   con sus votaciones, coeficientes y horas.
+   con sus votaciones, coeficientes y horas. ✅ PR #48
 3. F4-02 + F4-03: presidente, secretario y comisión verificadora;
    aprobación y publicación del acta.
 4. F4-06: exportar a Excel asistencia, verificaciones y resultados.
@@ -94,3 +95,28 @@ Cada tanda es un PR, en orden por dependencias (acordado con Dubian el
   `MOCK_SEED_VERSION` para no borrar los datos de prueba (el permiso nuevo
   se agrega al cargar el respaldo). Las asambleas anteriores a este cambio
   no tienen registros de auditoría.
+
+### Acta en PDF (F4-01 + F4-07, tanda 2)
+
+- `GET /assemblies/:id/minutes` (permiso `/asambleas/acceso`) responde el
+  PDF solo con la asamblea finalizada (`Assembly.NotFinished`). Se arma
+  cada vez desde los registros del día: es un borrador hasta la
+  aprobación (tanda 3), cuando quedará congelado con su hash.
+- Datos en `application/assembly/minutes.ts` (`MinutesData`, quórum de
+  constitución, continuidad y resultado de cada votación); dibujo con
+  pdfkit en `infrastructure/pdf/minutes-pdf.ts` (tamaño carta, Helvetica).
+- Secciones: datos de la reunión (fecha, lugar, convocatoria, inicio,
+  cierre, padrón), quórum de constitución (quienes estaban al iniciar,
+  art. 45), asistentes con unidades, poderes, coeficiente y hora de
+  registro, orden del día, desarrollo de cada punto con sus votaciones
+  (mayoría, horas, votantes, pesos, base y resultado), continuidad del
+  quórum (art. 42: cada verificación, suspensiones, salidas y regresos),
+  cierre y firmas en blanco de presidente y secretario (se llenan en la
+  tanda 3).
+- Pie de cada página: fecha de generación, número de página y el sello
+  de la bitácora de auditoría (registros y hash del último, F4-04).
+- Botón «Acta» en el detalle de la asamblea: principal al finalizar, lo
+  descarga como `Acta AAAA-MM-DD.pdf`.
+- Demo: el mismo armado y dibujo en `mock-server/minutes.ts` y
+  `mock-server/handlers/minutes.ts`; pdfkit va en `serverExternalPackages`
+  de Next porque lee sus fuentes del disco.
