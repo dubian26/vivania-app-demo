@@ -2,7 +2,6 @@ import type { UserInfo } from '@/base/models/user-info'
 import { Injectable } from '@/base/util/injectable'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import type { Assembly } from '@/domain/assembly/assembly'
-import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
 import { AssemblyRollRepository } from '@/domain/assembly/assembly-roll-repository'
 import { AttendeeRepository } from '@/domain/assembly/attendee-repository'
 import { tally, weightOf, type Voting } from '@/domain/assembly/voting'
@@ -11,6 +10,7 @@ import { DEFAULT_RULES } from '@/domain/condominium/condominium'
 import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
 import { newAssemblyEvent } from './assembly-conduct'
 import { AssemblyLiveService } from './assembly-live.service'
+import { AuditService } from './audit.service'
 import { QuorumService } from './quorum.service'
 import { VerificationService } from './verification.service'
 
@@ -29,7 +29,7 @@ export class VotingService {
     private readonly rollRepository: AssemblyRollRepository,
     private readonly condominiumRepository: CondominiumRepository,
     private readonly agendaRepository: AgendaRepository,
-    private readonly eventRepository: AssemblyEventRepository,
+    private readonly audit: AuditService,
     private readonly live: AssemblyLiveService,
     private readonly quorumService: QuorumService,
   ) { }
@@ -50,7 +50,7 @@ export class VotingService {
     if (!claimed) return false
     const check = await this.verificationService.current(assembly, at)
     if (check && check.id === voting.verificationId) {
-      await this.verificationService.close(assembly, check, at)
+      await this.verificationService.close(assembly, check, at, user)
     }
     const condominium = await this.condominiumRepository.findById(
       assembly.condominiumId,
@@ -74,15 +74,18 @@ export class VotingService {
       assembly.id,
       voting.itemId,
     )
-    await this.eventRepository.insertMany([
-      newAssemblyEvent(
-        assembly.id,
-        'VOTING_CLOSED',
-        user,
-        at,
-        item ?? undefined,
-      ),
-    ])
+    await this.audit.events(
+      [
+        newAssemblyEvent(
+          assembly.id,
+          'VOTING_CLOSED',
+          user,
+          at,
+          item ?? undefined,
+        ),
+      ],
+      [{ votingId: voting.id, question: voting.question, ...result }],
+    )
     this.live.notify(assembly.id, 'voting')
     return true
   }

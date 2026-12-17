@@ -757,3 +757,27 @@ Requisitos: F3-08, T-10.
   agrega en esos tres lugares.
 
 Requisitos: T-11.
+
+## D-039
+
+**Registro de auditoría encadenado y de solo agregar** · 2026-12-17 · Vigente
+
+- Tandas de la Fase 4 y respuestas a sus preguntas abiertas acordadas con
+  Dubian (ver [fase 4](fase-4-cierre-acta.md#preguntas-resueltas)); la
+  segunda convocatoria se queda en la Fase 4 (cambia lo dicho en D-029).
+- Cada registro en mesa, vínculo o liberación de celular, salida,
+  regreso, verificación, confirmación y voto, y cada paso de la bitácora
+  del día, se guarda en `AssemblyAudit` con fecha y hora, quién lo hizo,
+  la huella del celular del pase y el navegador.
+- Los registros se encadenan con SHA-256: cambiar o borrar uno rompe la
+  cadena desde ahí, y la pantalla lo muestra. La base de datos rechaza
+  cambios y borrados (solo se van con su asamblea).
+- Se guarda en la misma transacción que el hecho; sin uno no queda el
+  otro.
+- Solo lo ven quienes tienen `/asambleas/auditoria` (Webadmin y
+  Administrador), porque el voto es nominal.
+- No se guarda la IP: la huella del celular y el navegador bastan para
+  identificar el dispositivo.
+
+Requisitos: F4-04.
+

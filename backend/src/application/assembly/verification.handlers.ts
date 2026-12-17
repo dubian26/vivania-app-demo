@@ -76,6 +76,7 @@ export class CloseVerificationHandler
   implements RequestHandler<CloseVerificationCommand, IdResult> {
   constructor(
     private readonly access: VerificationAccess,
+    private readonly authService: AuthService,
     private readonly service: VerificationService,
   ) { }
 
@@ -88,7 +89,12 @@ export class CloseVerificationHandler
     if (!current || current.id !== request.input.id) {
       throw VerificationError.NotOpen()
     }
-    await this.service.close(assembly, current, new Date())
+    await this.service.close(
+      assembly,
+      current,
+      new Date(),
+      this.authService.currentUser(),
+    )
     return {
       id: current.id,
       message: `Verificación ${current.number} cerrada.`,

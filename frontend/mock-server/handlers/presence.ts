@@ -1,4 +1,5 @@
 import type { IdResult } from "@/models/id-result"
+import type { UserInfoModel } from "@/models/user-info-model"
 import type {
   BallotChoice,
   PassDevice,
@@ -11,6 +12,7 @@ import { authorize, requireCondominiumId, requireContext } from "../access"
 import { Errors } from "../errors"
 import type { MockContext } from "../http"
 import type { MockAssembly, MockAttendee, MockVerification } from "../seed"
+import { attendeeActor, auditUnits, recordAudit, userActor } from "../audit"
 import { db } from "../store"
 import { verifyAssemblyPass } from "../token"
 import { VOTE_OPTION_LABELS, type VoteOption } from "@/models/agenda-model"
@@ -79,7 +81,13 @@ const attendeesOf = (assemblyId: string) =>
   db().attendees.filter((a) => a.assemblyId === assemblyId)
 
 // Closes a verification: who did not confirm becomes absent (F3-07).
-export function close(assembly: MockAssembly, v: MockVerification, at: string) {
+export function close(
+  assembly: MockAssembly,
+  v: MockVerification,
+  at: string,
+  // Who closed it; null when its 2 minutes ran out (the system).
+  by: UserInfoModel | null = null
+) {
   if (v.closedAt !== null) return
   v.closedAt = at
   const confirmed = confirmedIds(v.id)
@@ -97,6 +105,18 @@ export function close(assembly: MockAssembly, v: MockVerification, at: string) {
     confirmed: confirmed.size,
     absent: absent.length,
   }
+  recordAudit({
+    assemblyId: assembly.id,
+    kind: "VERIFICATION_CLOSED",
+    at,
+    actor: by ? userActor(by) : null,
+    detail: {
+      verificationId: v.id,
+      number: v.number,
+      ...v.result,
+      absentNames: absent.map((attendee) => attendee.fullName),
+    },
+  })
 }
 
 // All verifications of the assembly, closing the one whose time ended.
@@ -113,9 +133,12 @@ export const currentOf = (assembly: MockAssembly, now = Date.now()) =>
   listOf(assembly, now).find((v) => isOpen(v, now)) ?? null
 
 // Transition to SUSPENDED/FINISHED closes the open verification.
-export function closeOpenVerification(assembly: MockAssembly) {
+export function closeOpenVerification(
+  assembly: MockAssembly,
+  by: UserInfoModel
+) {
   const open = listOf(assembly).find((v) => v.closedAt === null)
-  if (open) close(assembly, open, new Date().toISOString())
+  if (open) close(assembly, open, new Date().toISOString(), by)
 }
 
 const view = (v: MockVerification, confirmed: number): VerificationModel => ({
@@ -157,7 +180,7 @@ export async function list(ctx: MockContext): Promise<VerificationsModel> {
 // Opens a presence check: by hand or with each voting (D-005).
 export function openCheck(
   assembly: MockAssembly,
-  user: { firstName: string; lastName: string },
+  user: UserInfoModel,
   now = Date.now()
 ): MockVerification {
   if (assembly.status !== "IN_PROGRESS") {
@@ -179,6 +202,17 @@ export function openCheck(
     result: null,
   }
   db().verifications.push(verification)
+  recordAudit({
+    assemblyId: assembly.id,
+    kind: "VERIFICATION_OPENED",
+    at: verification.openedAt,
+    actor: userActor(user),
+    detail: {
+      verificationId: verification.id,
+      number: verification.number,
+      closesAt: verification.closesAt,
+    },
+  })
   liveChange(assembly.id, "presence")
   return verification
 }
@@ -197,12 +231,12 @@ export async function open(ctx: MockContext): Promise<IdResult> {
 
 // POST /assemblies/:id/verifications/:verificationId/close
 export async function closeNow(ctx: MockContext): Promise<IdResult> {
-  const { assembly } = await load(ctx, "/asambleas/conducir")
+  const { assembly, user } = await load(ctx, "/asambleas/conducir")
   const current = currentOf(assembly)
   if (!current || current.id !== ctx.params.verificationId) {
     throw Errors.verificationNotOpen()
   }
-  close(assembly, current, new Date().toISOString())
+  close(assembly, current, new Date().toISOString(), user)
   ctx.status = 200
   return { id: current.id, message: `Verificación ${current.number} cerrada.` }
 }
@@ -261,6 +295,14 @@ async function loadPass(ctx: MockContext): Promise<LoadedPass> {
   } else if (attendee && DESK_STATUSES.includes(assembly.status)) {
     attendee.deviceHash = hash
     device = "THIS"
+    recordAudit({
+      assemblyId: assembly.id,
+      kind: "DEVICE_BOUND",
+      at: new Date().toISOString(),
+      actor: attendeeActor(attendee),
+      attendee,
+      deviceHash: hash,
+    })
     liveChange(assembly.id, "attendance", [attendee.subject])
   }
   const code = typeof body.code === "string" ? body.code.trim() : ""
@@ -313,10 +355,24 @@ export async function confirm(ctx: MockContext): Promise<IdResult> {
   if (confirmedIds(current.id).has(attendee.id)) {
     throw Errors.verificationAlreadyConfirmed()
   }
+  const at = new Date(now).toISOString()
   db().confirmations.push({
     verificationId: current.id,
     attendeeId: attendee.id,
-    at: new Date(now).toISOString(),
+    at,
+  })
+  recordAudit({
+    assemblyId: assembly.id,
+    kind: "PRESENCE_CONFIRMED",
+    at,
+    actor: attendeeActor(attendee),
+    attendee,
+    deviceHash: attendee.deviceHash,
+    detail: {
+      verificationId: current.id,
+      number: current.number,
+      wasAbsent: attendee.absentSince !== null,
+    },
   })
   attendee.absentSince = null
   liveChange(assembly.id, "attendance", [attendee.subject])
@@ -339,7 +395,7 @@ export async function vote(ctx: MockContext): Promise<IdResult> {
   if (open.reason === "ALREADY_VOTED") throw Errors.votingAlreadyVoted()
   if (open.reason === "NOT_PRESENT") throw Errors.votingNotPresent()
   if (open.reason === "CONFIRM_FIRST") throw Errors.votingConfirmFirst()
-  db().ballots.push({
+  const ballot = {
     id: crypto.randomUUID(),
     votingId: open.voting.id,
     attendeeId: attendee.id,
@@ -348,16 +404,32 @@ export async function vote(ctx: MockContext): Promise<IdResult> {
     coefficient: weightOf("COEFFICIENT", attendee.units),
     units: attendee.units.length,
     at: new Date().toISOString(),
+  }
+  db().ballots.push(ballot)
+  const answer =
+    choice === "OPTION" && option !== null
+      ? open.voting.options[option]
+      : VOTE_OPTION_LABELS[choice as VoteOption]
+  recordAudit({
+    assemblyId: assembly.id,
+    kind: "BALLOT",
+    at: ballot.at,
+    actor: attendeeActor(attendee),
+    attendee,
+    deviceHash: attendee.deviceHash,
+    detail: {
+      votingId: ballot.votingId,
+      question: open.voting.question,
+      choice,
+      option,
+      answer,
+      coefficient: ballot.coefficient,
+      units: auditUnits(attendee),
+    },
   })
   liveChange(assembly.id, "ballot", [attendee.subject])
-  return {
-    id: open.voting.id,
-    message:
-      "Voto registrado: " +
-      (choice === "OPTION" && option !== null
-        ? `«${open.voting.options[option]}».`
-        : `${VOTE_OPTION_LABELS[choice as VoteOption]}.`),
-  }
+  const said = choice === "OPTION" ? `«${answer}».` : `${answer}.`
+  return { id: open.voting.id, message: `Voto registrado: ${said}` }
 }
 
 // POST /attendance/leave

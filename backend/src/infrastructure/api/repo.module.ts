@@ -37,6 +37,8 @@ import { UploadRepository } from '@/domain/upload/upload-repository'
 import { PrismaUploadRepository } from '@/infrastructure/repositories/prisma-upload-repository'
 import { PlatformSettingRepository } from '@/domain/setting/platform-setting-repository'
 import { PrismaPlatformSettingRepository } from '@/infrastructure/repositories/prisma-platform-setting-repository'
+import { AuditRepository } from '@/domain/assembly/audit-repository'
+import { PrismaAuditRepository } from '@/infrastructure/repositories/prisma-assembly-audit-repository'
 import { Global, Module } from '@nestjs/common'
 
 @Global()
@@ -46,6 +48,10 @@ import { Global, Module } from '@nestjs/common'
     {
       provide: TxManager,
       useClass: PrismaTxManager,
+    },
+    {
+      provide: AuditRepository,
+      useClass: PrismaAuditRepository,
     },
     {
       provide: UserRepository,
@@ -121,6 +127,7 @@ import { Global, Module } from '@nestjs/common'
     },
   ],
   exports: [
+    AuditRepository,
     UserRepository,
     RoleRepository,
     PermissionRepository,

@@ -1,11 +1,14 @@
+import { TxManager } from '@/base/contracts/tx-manager'
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
+import { AuthService } from '@/base/util/auth-service'
 import { Injectable } from '@/base/util/injectable'
 import { uuidCheck } from '@/base/util/zod-custom-schemas'
 import { AttendeeRepository } from '@/domain/assembly/attendee-repository'
 import { DeskError } from '@/domain/assembly/desk-error'
 import { AssemblyLiveService } from './assembly-live.service'
+import { AuditService, userActor } from './audit.service'
 import { DeskService } from './desk.service'
 import type { ReleaseDeviceCommand } from './release-device.command'
 
@@ -21,6 +24,9 @@ export class ReleaseDeviceHandler
     private readonly deskService: DeskService,
     private readonly attendeeRepository: AttendeeRepository,
     private readonly live: AssemblyLiveService,
+    private readonly authService: AuthService,
+    private readonly audit: AuditService,
+    private readonly txManager: TxManager,
   ) { }
 
   async handle(request: ReleaseDeviceCommand): Promise<IdResult> {
@@ -38,7 +44,17 @@ export class ReleaseDeviceHandler
       attendeeId,
     )
     if (!attendee) throw DeskError.AttendeeNotFound()
-    await this.attendeeRepository.releaseDevice(attendee.id)
+    await this.txManager.run(async () => {
+      await this.attendeeRepository.releaseDevice(attendee.id)
+      await this.audit.record({
+        assemblyId: assembly.id,
+        kind: 'DEVICE_RELEASED',
+        at: new Date(),
+        actor: userActor(this.authService.currentUser()),
+        attendee,
+        deviceHash: attendee.deviceHash,
+      })
+    })
     this.live.notify(assembly.id, 'attendance', [
       attendee.subject,
     ])

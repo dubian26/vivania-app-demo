@@ -5,6 +5,7 @@ import {
 import { ConveneAssemblyCommand } from '@/application/assembly/convene-assembly.command'
 import { GetQuorumQuery } from '@/application/assembly/get-quorum.query'
 import { GetAssemblyEventsQuery } from '@/application/assembly/get-assembly-events.query'
+import { GetAssemblyAuditQuery } from '@/application/assembly/get-assembly-audit.query'
 import {
   TransitionAssemblyCommand,
   type TransitionAssemblyDTO,
@@ -91,6 +92,12 @@ export class AssemblyController {
   @Get(':id/events')
   events(@Param('id') id: string) {
     return this.mediator.send(new GetAssemblyEventsQuery(id))
+  }
+
+  /** F4-04 (D-039): audit trail with the check of its hash chain. */
+  @Get(':id/audit')
+  audit(@Param('id') id: string) {
+    return this.mediator.send(new GetAssemblyAuditQuery(id))
   }
 
   /** F2-09: roll frozen when convening. */

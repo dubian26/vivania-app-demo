@@ -25,6 +25,7 @@ import {
   Pencil,
   ScanLine,
   Send,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -69,6 +70,9 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
   const deskOpen = ["REGISTRATION", "IN_PROGRESS", "SUSPENDED"].includes(
     assembly.status
   )
+
+  // F4-04: the audit trail starts when the registration opens.
+  const hasTrail = !["DRAFT", "CONVENED"].includes(assembly.status)
 
   const handleConvene = async () => {
     const repo = createAssemblyRepo()
@@ -125,6 +129,17 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
       disabled: !deskOpen,
       main: false,
       onClick: () => router.push(`/asambleas/${assembly.id}/mesa`),
+    },
+    {
+      key: "audit",
+      icon: ShieldCheck,
+      text: "Auditoría",
+      permissionPath: "/asambleas/auditoria",
+      description: hasTrail ? "Auditoría" : "Disponible al abrir el registro",
+      ariaLabel: `Auditoría de ${label}`,
+      disabled: !hasTrail,
+      main: false,
+      onClick: () => router.push(`/asambleas/${assembly.id}/auditoria`),
     },
   ]
 

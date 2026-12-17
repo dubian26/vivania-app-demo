@@ -325,6 +325,7 @@ model Assemblies {
   documents   AssemblyDocuments[]
   proxies     AssemblyProxies[]
   events      AssemblyEvents[]
+  audit       AssemblyAudit[]
   attendees   AssemblyAttendees[]
   verifications AssemblyVerifications[]
   votings       AssemblyVotings[]
@@ -372,6 +373,30 @@ model AssemblyEvents {
   assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
 
   @@index([assemblyId, at])
+}
+
+// F4-04 (D-039): append-only audit trail of an assembly. Each entry
+// carries the hash of the previous one; a trigger refuses UPDATE and
+// DELETE (rows only go away with their assembly).
+model AssemblyAudit {
+  id            String   @id @default(uuid())
+  assemblyId    String   @map("assembly_id")
+  seq           Int
+  kind          String   @db.VarChar(40)
+  at            DateTime @db.Timestamptz(3)
+  actorId       String?  @map("actor_id")
+  actorName     String   @map("actor_name") @db.VarChar(101)
+  attendeeId    String?  @map("attendee_id")
+  attendeeName  String?  @map("attendee_name") @db.VarChar(101)
+  deviceHash    String?  @map("device_hash") @db.VarChar(64)
+  userAgent     String?  @map("user_agent") @db.VarChar(300)
+  detail        Json
+  prevHash      String   @map("prev_hash") @db.VarChar(64)
+  hash          String   @db.VarChar(64)
+
+  assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+
+  @@unique([assemblyId, seq])
 }
 
 // F3-01 person registered at the desk (D-030): a user or a proxy holder

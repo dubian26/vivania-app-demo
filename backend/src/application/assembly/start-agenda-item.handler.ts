@@ -6,12 +6,12 @@ import { AuthService } from '@/base/util/auth-service'
 import { Injectable } from '@/base/util/injectable'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
-import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { agendaItemRefSchema } from './agenda.schema'
 import { newAssemblyEvent } from './assembly-conduct'
 import type { StartAgendaItemCommand } from './start-agenda-item.command'
 import { AssemblyLiveService } from './assembly-live.service'
+import { AuditService } from './audit.service'
 
 /**
  * F3-08 (D-029): starts the next item. Items are treated in order, one at
@@ -26,7 +26,7 @@ export class StartAgendaItemHandler
     private readonly txManager: TxManager,
     private readonly assemblyRepository: AssemblyRepository,
     private readonly agendaRepository: AgendaRepository,
-    private readonly eventRepository: AssemblyEventRepository,
+    private readonly audit: AuditService,
     private readonly live: AssemblyLiveService,
   ) { }
 
@@ -59,7 +59,7 @@ export class StartAgendaItemHandler
     const event = newAssemblyEvent(assembly.id, 'ITEM_STARTED', user, at, item)
     await this.txManager.run(async () => {
       await this.agendaRepository.update(item)
-      await this.eventRepository.insertMany([event])
+      await this.audit.events([event])
     })
     this.live.notify(assembly.id, 'assembly')
 

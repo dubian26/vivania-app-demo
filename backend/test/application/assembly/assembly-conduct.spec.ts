@@ -11,6 +11,7 @@ import { StartAgendaItemHandler } from '@/application/assembly/start-agenda-item
 import { TransitionAssemblyCommand } from '@/application/assembly/transition-assembly.command'
 import { TransitionAssemblyHandler } from '@/application/assembly/transition-assembly.handler'
 import type { AssemblyLiveService } from '@/application/assembly/assembly-live.service'
+import type { AuditService } from '@/application/assembly/audit.service'
 import type { QuorumService } from '@/application/assembly/quorum.service'
 import type { VerificationService } from '@/application/assembly/verification.service'
 import type { VotingService } from '@/application/assembly/voting.service'
@@ -27,7 +28,6 @@ import {
   type ConductStatus,
 } from '@/domain/assembly/assembly'
 import type { AssemblyEvent } from '@/domain/assembly/assembly-event'
-import type { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
 import type { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { createTestContext, permission } from '../test-context'
 
@@ -94,6 +94,11 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
       return Promise.resolve()
     }),
   }
+  // F4-04: the audit trail saves the log events and mirrors them.
+  const audit = {
+    events: jest.fn((added: AssemblyEvent[]) => events.insertMany(added)),
+    record: jest.fn().mockResolvedValue(undefined),
+  }
   const live = { notify: jest.fn() }
   const tx = { run: (work: () => Promise<unknown>) => work() } as TxManager
   const deps = [
@@ -102,7 +107,7 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
     tx,
     assemblies as unknown as AssemblyRepository,
     agenda as unknown as AgendaRepository,
-    events as unknown as AssemblyEventRepository,
+    audit as unknown as AuditService,
     live as unknown as AssemblyLiveService,
   ] as const
   const verifications = {

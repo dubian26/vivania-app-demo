@@ -30,6 +30,8 @@ import { GetMyDocumentFileHandler } from '@/application/assembly/get-my-document
 import { ListMyAssembliesHandler } from '@/application/assembly/list-my-assemblies.handler'
 import { FinishAgendaItemHandler } from '@/application/assembly/finish-agenda-item.handler'
 import { GetAssemblyEventsHandler } from '@/application/assembly/get-assembly-events.handler'
+import { GetAssemblyAuditHandler } from '@/application/assembly/get-assembly-audit.handler'
+import { AuditService } from '@/application/assembly/audit.service'
 import { StartAgendaItemHandler } from '@/application/assembly/start-agenda-item.handler'
 import { TransitionAssemblyHandler } from '@/application/assembly/transition-assembly.handler'
 import { DeskService } from '@/application/assembly/desk.service'
@@ -126,6 +128,8 @@ import { MyAssemblyController } from './my-assembly.controller'
     ListAttendeesHandler,
     SearchDeskHandler,
     GetAssemblyEventsHandler,
+    GetAssemblyAuditHandler,
+    AuditService,
     StartAgendaItemHandler,
     FinishAgendaItemHandler,
     GetAgendaHandler,

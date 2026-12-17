@@ -12,6 +12,7 @@ import { authorize, requireCondominiumId, requireContext } from "../access"
 import { Errors } from "../errors"
 import type { MockContext } from "../http"
 import type { MockAssembly, MockAttendee, MockProxy } from "../seed"
+import { auditUnits, recordAudit, userActor } from "../audit"
 import { db } from "../store"
 import { verifyAssemblyPass } from "../token"
 import { countBallots } from "./voting"
@@ -303,6 +304,19 @@ export async function register(ctx: MockContext): Promise<IdResult> {
     coefficient: sum(units),
   }
   db().attendees.push(attendee)
+  recordAudit({
+    assemblyId: assembly.id,
+    kind: "CHECK_IN",
+    at: attendee.registeredAt,
+    actor: userActor(operator),
+    attendee,
+    detail: {
+      method,
+      document: person.document,
+      coefficient: attendee.coefficient,
+      units: auditUnits(attendee),
+    },
+  })
   liveChange(assembly.id, "attendance", [attendee.subject])
 
   const count = units.length === 1 ? "1 unidad" : `${units.length} unidades`
@@ -357,8 +371,7 @@ function deskTotals(attendees: MockAttendee[]) {
     units: units.length,
     coefficient: sum(units),
     left: attendees.filter((a) => a.leftAt !== null).length,
-    absent: attendees.filter((a) => a.leftAt === null && a.absentSince)
-      .length,
+    absent: attendees.filter((a) => a.leftAt === null && a.absentSince).length,
   }
 }
 
@@ -451,6 +464,15 @@ export function saveMove(
     selfService: by.selfService,
     at,
   })
+  recordAudit({
+    assemblyId: attendee.assemblyId,
+    kind,
+    at,
+    actor: { id: by.id, name: by.name },
+    attendee,
+    deviceHash: by.selfService ? attendee.deviceHash : null,
+    detail: { selfService: by.selfService },
+  })
   liveChange(attendee.assemblyId, "attendance", [attendee.subject])
 }
 
@@ -485,11 +507,20 @@ async function move(
 
 // POST /assemblies/:id/desk/attendees/:attendeeId/release-device (F3-13)
 export async function releaseDevice(ctx: MockContext): Promise<IdResult> {
+  const context = await requireContext(ctx)
   const assembly = await openAssembly(ctx)
   const attendee = db().attendees.find(
     (a) => a.assemblyId === assembly.id && a.id === ctx.params.attendeeId
   )
   if (!attendee) throw Errors.deskAttendeeNotFound()
+  recordAudit({
+    assemblyId: assembly.id,
+    kind: "DEVICE_RELEASED",
+    at: new Date().toISOString(),
+    actor: userActor(context.user),
+    attendee,
+    deviceHash: attendee.deviceHash,
+  })
   attendee.deviceHash = null
   liveChange(assembly.id, "attendance", [attendee.subject])
   ctx.status = 200

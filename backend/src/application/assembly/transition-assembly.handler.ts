@@ -12,11 +12,11 @@ import {
   transitionEvent,
   type AssemblyEvent,
 } from '@/domain/assembly/assembly-event'
-import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
 import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import { newAssemblyEvent, transitionAssemblySchema } from './assembly-conduct'
 import type { TransitionAssemblyCommand } from './transition-assembly.command'
 import { AssemblyLiveService } from './assembly-live.service'
+import { AuditService } from './audit.service'
 import { QuorumService } from './quorum.service'
 import { VerificationService } from './verification.service'
 import { VotingService } from './voting.service'
@@ -48,7 +48,7 @@ export class TransitionAssemblyHandler
     private readonly txManager: TxManager,
     private readonly assemblyRepository: AssemblyRepository,
     private readonly agendaRepository: AgendaRepository,
-    private readonly eventRepository: AssemblyEventRepository,
+    private readonly audit: AuditService,
     private readonly live: AssemblyLiveService,
     private readonly quorumService: QuorumService,
     private readonly verificationService: VerificationService,
@@ -90,7 +90,14 @@ export class TransitionAssemblyHandler
         )
       }
       const open = await this.verificationService.current(assembly, at)
-      if (open) await this.verificationService.close(assembly, open, at)
+      if (open) {
+        await this.verificationService.close(
+          assembly,
+          open,
+          at,
+          this.authService.currentUser(),
+        )
+      }
     }
     const user = this.authService.currentUser()
     const events: AssemblyEvent[] = []
@@ -113,7 +120,7 @@ export class TransitionAssemblyHandler
     await this.txManager.run(async () => {
       await this.assemblyRepository.update(assembly)
       if (current) await this.agendaRepository.update(current)
-      await this.eventRepository.insertMany(events)
+      await this.audit.events(events)
     })
     this.live.notify(assembly.id, 'assembly')
 

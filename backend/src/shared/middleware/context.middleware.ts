@@ -6,7 +6,10 @@ import { FastifyReply, FastifyRequest } from 'fastify'
 export class ContextMiddleware implements NestMiddleware {
   constructor(private readonly contextStorage: ContextStorage) { }
 
-  use(_req: FastifyRequest, _res: FastifyReply, next: () => void) {
-    this.contextStorage.run({ userInfo: undefined, permissions: [] }, () => next())
+  use(req: FastifyRequest, _res: FastifyReply, next: () => void) {
+    const header = req.headers['user-agent']
+    const userAgent = typeof header === 'string' ? header.slice(0, 300) : null
+    const context = { userInfo: undefined, permissions: [], userAgent }
+    this.contextStorage.run(context, () => next())
   }
 }

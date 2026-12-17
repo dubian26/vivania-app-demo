@@ -352,6 +352,16 @@ export const seedPermissions = (): PermissionModel[] => [
     11,
     "0010"
   ),
+  // F4-04 (D-039): audit trail (shows who voted what).
+  perm(
+    "1007",
+    "/asambleas/auditoria",
+    "Auditoría",
+    "ACTION",
+    "ShieldCheck",
+    13,
+    "0010"
+  ),
   perm("0801", "/reglamento/acceso", "Acceso", "ACTION", "LogIn", 1, "0008"),
   perm("0802", "/reglamento/editar", "Editar", "ACTION", "Edit", 5, "0008"),
 ]
@@ -383,6 +393,7 @@ const CONDO_ADMIN = [
     "1004",
     "1005",
     "1006",
+    "1007",
   ]),
 ]
 // F1-13: read-only units for the registration desk; the moderator also

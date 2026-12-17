@@ -1,3 +1,4 @@
+import { TxManager } from '@/base/contracts/tx-manager'
 import { Validator } from '@/base/contracts/validator'
 import { RequestHandler } from '@/base/mediator'
 import { IdResult } from '@/base/models/id-result'
@@ -5,7 +6,6 @@ import { AuthService } from '@/base/util/auth-service'
 import { Injectable } from '@/base/util/injectable'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
-import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
 import { quorumSummary } from '@/domain/assembly/quorum'
 import type { Voting, VotingResult } from '@/domain/assembly/voting'
 import { VotingError } from '@/domain/assembly/voting-error'
@@ -18,6 +18,7 @@ import { MAJORITY_TYPES } from '@/domain/assembly/agenda-item'
 import { z } from 'zod'
 import { newAssemblyEvent } from './assembly-conduct'
 import { AssemblyLiveService } from './assembly-live.service'
+import { AuditService } from './audit.service'
 import { QuorumService } from './quorum.service'
 import { VerificationAccess } from './verification.handlers'
 import { VerificationService } from './verification.service'
@@ -60,7 +61,8 @@ export class OpenVotingHandler
     private readonly condominiumRepository: CondominiumRepository,
     private readonly quorumService: QuorumService,
     private readonly verificationService: VerificationService,
-    private readonly eventRepository: AssemblyEventRepository,
+    private readonly audit: AuditService,
+    private readonly txManager: TxManager,
     private readonly live: AssemblyLiveService,
   ) { }
 
@@ -129,10 +131,20 @@ export class OpenVotingHandler
       closedByName: null,
       result: null,
     }
-    await this.votingRepository.insert(voting)
-    await this.eventRepository.insertMany([
-      newAssemblyEvent(assembly.id, 'VOTING_OPENED', user, now, item),
-    ])
+    const detail = {
+      votingId: voting.id,
+      question: voting.question,
+      majority: voting.majority,
+      options: voting.options,
+      basis: voting.basis,
+    }
+    await this.txManager.run(async () => {
+      await this.votingRepository.insert(voting)
+      await this.audit.events(
+        [newAssemblyEvent(assembly.id, 'VOTING_OPENED', user, now, item)],
+        [detail],
+      )
+    })
     this.live.notify(assembly.id, 'voting')
     return {
       id: voting.id,

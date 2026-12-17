@@ -8,6 +8,7 @@ import type {
 } from "@/models/assembly-model"
 
 import type { AgendaItemSaveModel, AgendaModel } from "@/models/agenda-model"
+import type { AssemblyAuditModel } from "@/models/audit-model"
 import type { NoticesModel, RollModel } from "@/models/convocation-model"
 import type {
   AssemblyDocumentModel,
@@ -95,6 +96,14 @@ class AssemblyRepository extends HttpClient {
       cache: "no-store",
     })
     return (await this.getData<AssemblyEventModel[]>(response)) ?? []
+  }
+
+  // F4-04 (D-039): audit trail with the check of its hash chain.
+  async getAudit(id: string): Promise<AssemblyAuditModel | undefined> {
+    const response = await this.http("GET", `/assemblies/${id}/audit`, {
+      cache: "no-store",
+    })
+    return this.getData<AssemblyAuditModel>(response)
   }
 
   // F3-08: the next item starts; the one in progress finishes.
