@@ -58,9 +58,6 @@ function BreadcrumbLink({
   })
 }
 
-// The current page always looks the same, whether or not it is the page's <h1>.
-const breadcrumbPageClass = "text-lg font-bold text-primary"
-
 function BreadcrumbPage({
   asHeading = false,
   className,
@@ -71,7 +68,7 @@ function BreadcrumbPage({
       <h1
         data-slot="breadcrumb-page"
         aria-current="page"
-        className={cn(breadcrumbPageClass, className)}
+        className={cn("breadcrumb-current", className)}
         {...props}
       />
     )
@@ -83,7 +80,7 @@ function BreadcrumbPage({
       role="link"
       aria-disabled="true"
       aria-current="page"
-      className={cn(breadcrumbPageClass, className)}
+      className={cn("breadcrumb-current", className)}
       {...props}
     />
   )
