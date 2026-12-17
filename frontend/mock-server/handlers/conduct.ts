@@ -5,12 +5,14 @@ import {
   type AssemblyStatus,
   type ConductStatus,
 } from "@/models/assembly-model"
+import type { AssemblyAuditModel, AuditDetail } from "@/models/audit-model"
 import type { IdResult } from "@/models/id-result"
 import type { UserInfoModel } from "@/models/user-info-model"
 import { authorize, requireCondominiumId, requireContext } from "../access"
 import { Errors } from "../errors"
 import type { MockContext } from "../http"
 import type { MockAgendaItem, MockAssembly } from "../seed"
+import { auditOf, recordEvent } from "../audit"
 import { db } from "../store"
 import { quorumOf, quorumSummary } from "./desk"
 import { closeOpenVerification } from "./presence"
@@ -57,10 +59,11 @@ function log(
   type: AssemblyEventType,
   user: UserInfoModel,
   at: string,
-  item?: MockAgendaItem
+  item?: MockAgendaItem,
+  detail: AuditDetail = {}
 ) {
   const name = `${user.firstName} ${user.lastName}`.trim()
-  db().assemblyEvents.push({
+  const event = {
     id: crypto.randomUUID(),
     assemblyId: assembly.id,
     type,
@@ -69,7 +72,10 @@ function log(
     userId: user.id,
     userName: name || user.email,
     at,
-  })
+  }
+  db().assemblyEvents.push(event)
+  // F4-04 (D-039): mirrored in the audit trail.
+  recordEvent(event, detail)
 }
 
 function transitionEvent(
@@ -142,7 +148,7 @@ export async function transition(ctx: MockContext): Promise<IdResult> {
   // the presence check.
   if (to === "SUSPENDED" || to === "FINISHED") {
     closeOpenVoting(assembly, user)
-    closeOpenVerification(assembly)
+    closeOpenVerification(assembly, user)
   }
   const at = new Date().toISOString()
   if (to === "FINISHED") {
@@ -161,16 +167,12 @@ export async function transition(ctx: MockContext): Promise<IdResult> {
   ctx.status = 200
 
   const noQuorum = to === "FINISHED" && from === "REGISTRATION"
-  const message = noQuorum
-    ? "Asamblea finalizada sin quórum."
-    : MESSAGES[type]
+  const message = noQuorum ? "Asamblea finalizada sin quórum." : MESSAGES[type]
   return { id: assembly.id, message }
 }
 
 // GET /assemblies/:id/events
-export async function events(
-  ctx: MockContext
-): Promise<AssemblyEventModel[]> {
+export async function events(ctx: MockContext): Promise<AssemblyEventModel[]> {
   const { assembly } = await load(ctx, "/asambleas/acceso")
   return db()
     .assemblyEvents.filter((event) => event.assemblyId === assembly.id)
@@ -183,6 +185,12 @@ export async function events(
       userName: event.userName,
       at: event.at,
     }))
+}
+
+// GET /assemblies/:id/audit (F4-04, D-039)
+export async function audit(ctx: MockContext): Promise<AssemblyAuditModel> {
+  const { assembly } = await load(ctx, "/asambleas/auditoria")
+  return auditOf(assembly.id)
 }
 
 function findItem(assembly: MockAssembly, itemId: string) {
@@ -219,9 +227,7 @@ export async function startItem(ctx: MockContext): Promise<IdResult> {
 
 // POST /assemblies/:id/agenda/:itemId/finish: the first one fixes the
 // agenda (D-024).
-export async function finishItemEndpoint(
-  ctx: MockContext
-): Promise<IdResult> {
+export async function finishItemEndpoint(ctx: MockContext): Promise<IdResult> {
   const { assembly, user } = await load(ctx, "/asambleas/conducir")
   const { item } = findItem(assembly, ctx.params.itemId)
   if (item.status !== "IN_PROGRESS") throw Errors.agendaItemNotInProgress()

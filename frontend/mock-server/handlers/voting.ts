@@ -1,5 +1,6 @@
 import type { AssemblyEventType } from "@/models/assembly-model"
 import type { VotingBasis } from "@/models/condominium-model"
+import type { AuditDetail } from "@/models/audit-model"
 import type { IdResult } from "@/models/id-result"
 import type {
   BallotChoice,
@@ -21,6 +22,7 @@ import type {
   MockBallot,
   MockVoting,
 } from "../seed"
+import { recordEvent } from "../audit"
 import { db, findCondominiumById } from "../store"
 import { isPresent, quorumOf, quorumSummary } from "./desk"
 import { close, confirmedIds, currentOf, openCheck } from "./presence"
@@ -61,10 +63,11 @@ function log(
   type: AssemblyEventType,
   user: UserInfoModel,
   at: string,
-  item?: MockAgendaItem
+  item?: MockAgendaItem,
+  detail: AuditDetail = {}
 ) {
   const name = `${user.firstName} ${user.lastName}`.trim()
-  db().assemblyEvents.push({
+  const event = {
     id: crypto.randomUUID(),
     assemblyId: assembly.id,
     type,
@@ -73,7 +76,10 @@ function log(
     userId: user.id,
     userName: name || user.email,
     at,
-  })
+  }
+  db().assemblyEvents.push(event)
+  // F4-04 (D-039): mirrored in the audit trail.
+  recordEvent(event, detail)
 }
 
 // Simple: «Sí» above half of who is present (or voted and left);
@@ -163,10 +169,18 @@ function closeVoting(
   voting.closedAt = at
   voting.closedByName = `${user.firstName} ${user.lastName}`.trim()
   const check = currentOf(assembly)
-  if (check && check.id === voting.verificationId) close(assembly, check, at)
-  voting.result = tally(assembly, voting)
+  if (check && check.id === voting.verificationId) {
+    close(assembly, check, at, user)
+  }
+  const result = tally(assembly, voting)
+  voting.result = result
   liveChange(assembly.id, "voting")
-  log(assembly, "VOTING_CLOSED", user, at, itemOf(assembly.id, voting.itemId))
+  const item = itemOf(assembly.id, voting.itemId)
+  log(assembly, "VOTING_CLOSED", user, at, item, {
+    votingId: voting.id,
+    question: voting.question,
+    ...(result as unknown as AuditDetail),
+  })
 }
 
 // Suspending or finishing the assembly closes (and counts) the voting.
@@ -339,7 +353,13 @@ export async function open(ctx: MockContext): Promise<IdResult> {
   }
   db().votings.push(voting)
   liveChange(assembly.id, "voting")
-  log(assembly, "VOTING_OPENED", user, at, item)
+  log(assembly, "VOTING_OPENED", user, at, item, {
+    votingId: voting.id,
+    question: voting.question,
+    majority: voting.majority,
+    options: voting.options,
+    basis: voting.basis,
+  })
   return {
     id: voting.id,
     message:

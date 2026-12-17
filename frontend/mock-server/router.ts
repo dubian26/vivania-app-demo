@@ -15,6 +15,7 @@ import * as settings from "./handlers/settings"
 import * as units from "./handlers/units"
 import * as uploads from "./handlers/uploads"
 import * as users from "./handlers/users"
+import { setRequestUserAgent } from "./audit"
 import { Errors, MockError } from "./errors"
 import { parseCookies, type MockContext } from "./http"
 import { publishLocal } from "./live"
@@ -124,6 +125,7 @@ define("PUT", "/assemblies", assemblies.update)
 define("POST", "/assemblies/:id/convene", assemblies.convene)
 define("POST", "/assemblies/:id/transition", conduct.transition)
 define("GET", "/assemblies/:id/events", conduct.events)
+define("GET", "/assemblies/:id/audit", conduct.audit)
 define("POST", "/assemblies/:id/desk/preview", desk.previewCheckIn)
 define("POST", "/assemblies/:id/desk/attendees", desk.register)
 define("GET", "/assemblies/:id/desk/attendees", desk.list)
@@ -281,6 +283,7 @@ async function handleRoute(
     )
     if (!route) throw Errors.notImplemented(method, path)
 
+    setRequestUserAgent(request.headers.get("user-agent"))
     const match = path.match(route.pattern)!
     const params = Object.fromEntries(
       route.keys.map((key, i) => [key, decodeURIComponent(match[i + 1])])

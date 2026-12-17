@@ -32,6 +32,7 @@ import {
   type MockUnitResident,
   type MockUser,
 } from "./seed"
+import type { MockAuditEntry } from "./audit"
 
 /**
  * Data store for demo mode. Handlers read and mutate it synchronously in
@@ -54,6 +55,8 @@ export interface MockDb {
   assemblies: MockAssembly[]
   agendaItems: MockAgendaItem[]
   assemblyEvents: MockAssemblyEvent[]
+  /** F4-04 (D-039): append-only audit trail, chained by hashes. */
+  auditEntries: MockAuditEntry[]
   attendees: MockAttendee[]
   attendanceMoves: MockAttendanceMove[]
   verifications: MockVerification[]
@@ -85,6 +88,7 @@ const createDb = (): MockDb => {
     assemblies: seedAssemblies(),
     agendaItems: seedAgendaItems(),
     assemblyEvents: [],
+    auditEntries: [],
     attendees: [],
     attendanceMoves: [],
     verifications: [],
@@ -143,12 +147,38 @@ export function importDb(snapshot: MockDbSnapshot) {
   const empty = Object.fromEntries(
     listKeys().map((key) => [key, []])
   ) as Partial<MockDbSnapshot>
+  const permissions = withNewPermissions(snapshot, rolePermissions)
   globalForDb.__vivaniaMockDb = {
     ...empty,
     ...snapshot,
+    permissions,
     rolePermissions,
     otpSentAt,
   }
+}
+
+/**
+ * A snapshot saved before a permission existed (e.g. F4-04 Auditoría)
+ * gets it with the grants of the seed, so the demo data is kept instead
+ * of starting over with a new MOCK_SEED_VERSION.
+ */
+function withNewPermissions(
+  snapshot: MockDbSnapshot,
+  rolePermissions: Map<string, Set<string>>
+): PermissionModel[] {
+  const seeded = seedPermissions()
+  const known = new Set(snapshot.permissions.map((p) => p.id))
+  const added = seeded.filter((p) => !known.has(p.id))
+  if (added.length === 0) return snapshot.permissions
+  const grants = seedRolePermissions(seeded)
+  for (const [roleId, ids] of grants) {
+    const current = rolePermissions.get(roleId) ?? new Set<string>()
+    for (const permission of added) {
+      if (ids.has(permission.id)) current.add(permission.id)
+    }
+    rolePermissions.set(roleId, current)
+  }
+  return [...snapshot.permissions, ...added]
 }
 
 export const findUserByEmail = (email: string) =>
