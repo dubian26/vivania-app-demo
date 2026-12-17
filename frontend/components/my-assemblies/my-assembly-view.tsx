@@ -25,6 +25,7 @@ import { useAppContext } from "@/contexts/app-context"
 import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import { formatCoefficient } from "@/lib/number-format"
+import { formatMinutesTime, minutesFileName } from "@/lib/minutes-review"
 import { saveFile } from "@/lib/save-file"
 import { cn } from "@/lib/utils"
 import {
@@ -32,14 +33,17 @@ import {
   PROXY_STATUS_LABELS,
 } from "@/models/assembly-files-model"
 import { NO_QR_TEXT, type MyAssemblyModel } from "@/models/my-assembly-model"
+import { SIGNER_ROLE_LABELS } from "@/models/minutes-model"
 import type { AssemblyStatus } from "@/models/assembly-model"
 import { UNIT_TYPE_LABELS } from "@/models/unit-model"
 import { formatFileSize } from "@/models/upload-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import {
   ArrowLeft,
+  CheckCircle2,
   DoorOpen,
   Download,
+  FileSignature,
   FileText,
   ListOrdered,
   Loader2,
@@ -363,6 +367,97 @@ function DocumentsSection({ data }: { data: MyAssemblyModel }) {
   )
 }
 
+const APPROVE_MESSAGE =
+  "Al aprobar confirmas que el acta refleja lo ocurrido en la asamblea. " +
+  "Cuando todos los firmantes aprueben, se publica a los propietarios."
+
+// F4-02/F4-03 (D-041): the published minutes, or the draft a signer
+// reviews and approves.
+function MinutesSection({ data }: { data: MyAssemblyModel }) {
+  const { run, loading } = useAsync()
+  const { showMessage } = useAppContext()
+  const { refresh } = useRouteTransition()
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const { minutes } = data
+  if (data.status !== "FINISHED") return null
+  const reviewing = minutes.inReview && minutes.role !== null
+
+  const handleDownload = async () => {
+    const repo = createAssemblyRepo()
+    const blob = await run(repo.downloadMyMinutes(data.id))
+    if (blob) saveFile(blob, minutesFileName(data.scheduledAt))
+  }
+
+  const handleApprove = async () => {
+    const repo = createAssemblyRepo()
+    const result = await run(repo.approveMyMinutes(data.id))
+    if (!result) return
+    showMessage(result.message)
+    setConfirmOpen(false)
+    refresh()
+  }
+
+  let text = "El acta aparecerá aquí cuando esté aprobada."
+  if (minutes.published) text = "El acta está aprobada."
+  else if (reviewing && minutes.approvedAt) {
+    text =
+      `Aprobaste el acta el ${formatMinutesTime(minutes.approvedAt)}. ` +
+      "Faltan los demás firmantes."
+  } else if (reviewing && minutes.role) {
+    const role = SIGNER_ROLE_LABELS[minutes.role].toLowerCase()
+    text = `Te eligieron ${role}. Revisa el borrador y apruébalo.`
+  }
+
+  return (
+    <Section id="minutes-heading" title="Acta" icon={<FileSignature />}>
+      <p className="text-sm text-muted-foreground">{text}</p>
+      {(minutes.published || reviewing) && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant={minutes.published ? "default" : "outline"}
+            className="h-11 gap-2 rounded-2xl px-4 text-base"
+            onClick={handleDownload}
+            disabled={loading}
+          >
+            <Download aria-hidden="true" />
+            {minutes.published ? "Descargar acta" : "Ver borrador"}
+          </Button>
+          {reviewing && !minutes.approvedAt && (
+            <Button
+              className="h-11 gap-2 rounded-2xl px-4 text-base"
+              onClick={() => setConfirmOpen(true)}
+              disabled={loading}
+            >
+              <CheckCircle2 aria-hidden="true" />
+              Aprobar acta
+            </Button>
+          )}
+        </div>
+      )}
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(open) => !open && setConfirmOpen(false)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Aprobar acta</AlertDialogTitle>
+            <AlertDialogDescription>{APPROVE_MESSAGE}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={loading}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleApprove} disabled={loading}>
+              {loading && (
+                <Loader2 className="animate-spin" data-icon="inline-start" />
+              )}
+              Aprobar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Section>
+  )
+}
+
 // F2-11: what an owner or proxy holder sees of one assembly on their
 // phone: the QR first, then units, proxies, agenda and documents.
 export function MyAssemblyView({ data }: { data: MyAssemblyModel }) {
@@ -389,6 +484,7 @@ export function MyAssemblyView({ data }: { data: MyAssemblyModel }) {
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
+          <MinutesSection data={data} />
           <QrSection data={data} />
           <GrantedProxySection data={data} />
           <HeldProxiesSection data={data} />

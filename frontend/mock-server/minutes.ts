@@ -187,6 +187,8 @@ type Doc = PDFKit.PDFDocument
 
 const ZONE = "America/Bogota"
 const MARGIN = 54
+/** Space and lines of one row of signatures. */
+const SIGNATURE_ROW = 75
 const GRAY = "#555555"
 const LINE = "#bbbbbb"
 const HEAD_FILL = "#eeeeee"
@@ -365,8 +367,10 @@ class MinutesWriter {
     const half = this.width / 2
     const lineWidth = half - 30
     this.doc.moveDown(1)
+    // Keeps every signature on one page.
+    this.ensure(Math.ceil(signers.length / 2) * SIGNATURE_ROW)
     for (let index = 0; index < signers.length; index += 2) {
-      this.ensure(100)
+      this.ensure(SIGNATURE_ROW)
       this.doc.moveDown(2.5)
       const y = this.doc.y
       let bottom = y
