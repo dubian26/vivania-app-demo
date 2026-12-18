@@ -40,6 +40,7 @@ const assembly = (daysAhead = 30, type: AssemblyType = 'ORDINARY') =>
     startedAt: null,
     finishedAt: null,
     agendaLockedAt: null,
+    secondCallOf: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   })

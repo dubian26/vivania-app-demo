@@ -50,6 +50,11 @@ export interface AssemblyModel {
   startedAt: string | null
   finishedAt: string | null
   agendaLockedAt: string | null
+  // F4-05 (D-043): the meeting without quorum this second call replaces.
+  // Optional: older demo data has no such field.
+  secondCallOf?: string | null
+  // Detail only: the second call convened after this meeting.
+  secondCall?: { id: string; scheduledAt: string } | null
   createdAt: string
   updatedAt: string
 }

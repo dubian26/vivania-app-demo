@@ -9,6 +9,8 @@ export interface MyAssemblyItem {
   scheduledAt: Date
   location: string
   status: AssemblyStatus
+  /** F4-05: set on a second call (D-043). */
+  secondCallOf: string | null
 }
 
 export class ListMyAssembliesQuery extends Query<MyAssemblyItem[]> {

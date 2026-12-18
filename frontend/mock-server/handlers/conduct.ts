@@ -5,6 +5,12 @@ import {
   type AssemblyStatus,
   type ConductStatus,
 } from "@/models/assembly-model"
+
+import {
+  formatAssemblyDate,
+  formatAssemblyTime,
+} from "@/lib/assembly-schedule"
+
 import type { AssemblyAuditModel, AuditDetail } from "@/models/audit-model"
 import type { IdResult } from "@/models/id-result"
 import type { UserInfoModel } from "@/models/user-info-model"
@@ -18,6 +24,7 @@ import { quorumOf, quorumSummary } from "./desk"
 import { closeOpenVerification } from "./presence"
 import { closeOpenVoting, hasOpenVoting } from "./voting"
 import { liveChange } from "../live-queue"
+import { convokeSecondCall } from "../second-call"
 
 // Mirrors backend transition-assembly, start/finish-agenda-item and
 // get-assembly-events (F3-08, D-029).
@@ -151,6 +158,12 @@ export async function transition(ctx: MockContext): Promise<IdResult> {
     closeOpenVerification(assembly, user)
   }
   const at = new Date().toISOString()
+  // F4-05 (D-043): closing the registration without quorum convenes the
+  // second call (art. 41).
+  const secondCall =
+    from === "REGISTRATION" && to === "FINISHED" && !quorumOf(assembly).reached
+      ? convokeSecondCall(assembly, at)
+      : null
   if (to === "FINISHED") {
     const current = itemsOf(assembly.id).find(
       (item) => item.status === "IN_PROGRESS"
@@ -167,7 +180,13 @@ export async function transition(ctx: MockContext): Promise<IdResult> {
   ctx.status = 200
 
   const noQuorum = to === "FINISHED" && from === "REGISTRATION"
-  const message = noQuorum ? "Asamblea finalizada sin quórum." : MESSAGES[type]
+  let message = noQuorum ? "Asamblea finalizada sin quórum." : MESSAGES[type]
+  if (secondCall) {
+    const when = secondCall.scheduledAt
+    message +=
+      ` Segunda convocatoria: ${formatAssemblyDate(when)}, ` +
+      `${formatAssemblyTime(when)}`
+  }
   return { id: assembly.id, message }
 }
 

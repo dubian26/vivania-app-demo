@@ -41,4 +41,8 @@ export const updateRulesSchema = z.object({
     .int('La antelación de la extraordinaria debe ser un número entero')
     .min(1, 'La antelación de la extraordinaria debe ser al menos 1 día')
     .max(90, 'La antelación de la extraordinaria no puede superar 90 días'),
+  // F4-05: optional so older clients keep working (D-043).
+  saturdayIsBusinessDay: z
+    .boolean({ message: 'Indica si el sábado es día hábil' })
+    .default(true),
 }) satisfies z.ZodType<UpdateRulesDTO>

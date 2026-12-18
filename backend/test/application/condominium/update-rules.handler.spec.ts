@@ -40,6 +40,7 @@ describe('UpdateRulesHandler', () => {
     delinquentCanVote: true,
     ordinaryNoticeDays: 15,
     extraordinaryNoticeDays: 10,
+    saturdayIsBusinessDay: true,
   }
 
   it('updates the rules of the active condominium', async () => {

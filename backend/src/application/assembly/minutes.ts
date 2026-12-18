@@ -7,6 +7,7 @@ import type {
   MinutesApproval,
   SignerRole,
 } from '@/domain/assembly/minutes-review'
+import { SECOND_CALL_MIN_OWNERS } from '@/domain/assembly/second-call'
 import type { VotingBasis } from '@/domain/condominium/condominium'
 
 /**
@@ -28,6 +29,10 @@ export interface MinutesData {
     convenedAt: Date | null
     startedAt: Date | null
     finishedAt: Date | null
+    /** F4-05: this is a second call of the meeting on that date. */
+    firstCallAt: Date | null
+    /** F4-05: the second call convened after this meeting. */
+    secondCallAt: Date | null
   }
   rules: {
     quorumPercent: number
@@ -59,6 +64,8 @@ export interface MinutesAttendee {
   document: string | null
   method: CheckInMethod
   registeredAt: Date
+  /** Owners present in person or through a proxy (art. 41). */
+  owners: number
   units: { label: string; coefficient: number; grantorName: string | null }[]
 }
 
@@ -140,11 +147,17 @@ export function quorumAtStart(data: MinutesData) {
   )
   const total = data.roll.coefficient || 100
   const percent = round4((coefficient / total) * 100)
+  const owners = present.reduce((sum, attendee) => sum + attendee.owners, 0)
+  // F4-05 (D-043): a second call decides with a plural number of owners.
+  const reached = data.assembly.firstCallAt
+    ? owners >= SECOND_CALL_MIN_OWNERS
+    : percent > data.rules.quorumPercent
   return {
     attendees: present.length,
+    owners,
     coefficient: round4(coefficient),
     percent,
-    reached: percent > data.rules.quorumPercent,
+    reached,
   }
 }
 

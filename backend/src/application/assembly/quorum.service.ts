@@ -24,6 +24,11 @@ export class QuorumService {
       assembly.condominiumId,
     )
     const rules = condominium?.rules() ?? DEFAULT_RULES
-    return quorumOf(roll, attendees, rules.quorumPercent)
+    return quorumOf(
+      roll,
+      attendees,
+      rules.quorumPercent,
+      assembly.isSecondCall,
+    )
   }
 }

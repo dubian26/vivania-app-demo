@@ -6,6 +6,7 @@ import { AgendaRepository } from '@/domain/assembly/agenda-repository'
 import type { Assembly } from '@/domain/assembly/assembly'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
+import { AssemblyRepository } from '@/domain/assembly/assembly-repository'
 import {
   rollRecipients,
   totalCoefficient,
@@ -15,6 +16,7 @@ import { AttendeeRepository } from '@/domain/assembly/attendee-repository'
 import { verifyAudit } from '@/domain/assembly/audit'
 import { AuditRepository } from '@/domain/assembly/audit-repository'
 import { unitLabel } from '@/domain/assembly/desk'
+import { ownersOf } from '@/domain/assembly/quorum'
 import {
   minutesPdfKey,
   type MinutesApproval,
@@ -95,6 +97,7 @@ export class MinutesService {
     private readonly txManager: TxManager,
     private readonly auditService: AuditService,
     private readonly emailService: EmailService,
+    private readonly assemblyRepository: AssemblyRepository,
   ) { }
 
   fileName(assembly: Assembly, condominiumName: string) {
@@ -213,6 +216,19 @@ export class MinutesService {
       this.eventRepository.listByAssembly(assembly.id),
       this.auditRepository.listByAssembly(assembly.id),
     ])
+    // F4-05: a second call and the meeting it replaces name each other.
+    const [firstCall, secondCall] = await Promise.all([
+      assembly.secondCallOf
+        ? this.assemblyRepository.findById(
+          assembly.condominiumId,
+          assembly.secondCallOf,
+        )
+        : null,
+      this.assemblyRepository.findSecondCall(
+        assembly.condominiumId,
+        assembly.id,
+      ),
+    ])
     const names = new Map(attendees.map((a) => [a.id, a.fullName]))
     const owners = new Set(
       roll.flatMap((unit) => unit.owners.map((owner) => owner.userId)),
@@ -235,6 +251,8 @@ export class MinutesService {
         convenedAt: assembly.convenedAt,
         startedAt: assembly.startedAt,
         finishedAt: assembly.finishedAt,
+        firstCallAt: firstCall?.scheduledAt ?? null,
+        secondCallAt: secondCall?.scheduledAt ?? null,
       },
       rules: {
         quorumPercent: rules.quorumPercent,
@@ -258,6 +276,7 @@ export class MinutesService {
           document: attendee.document,
           method: attendee.method,
           registeredAt: attendee.registeredAt,
+          owners: ownersOf(attendee),
           units: attendee.units.map((unit) => ({
             label: unitLabel(unit),
             coefficient: unit.coefficient,

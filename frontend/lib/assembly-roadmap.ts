@@ -118,7 +118,11 @@ const REGISTRATION_NOW =
   "Se está registrando la asistencia de los propietarios."
 const REGISTRATION_NEXT =
   "Con quórum (más del 50 % de los coeficientes) el moderador inicia " +
-  "la asamblea. Si no se alcanza, se finaliza sin quórum."
+  "la asamblea. Si no se alcanza, se finaliza sin quórum y queda " +
+  "convocada la segunda convocatoria (art. 41)."
+const SECOND_CALL_NEXT =
+  "Con dos o más propietarios presentes o representados el moderador " +
+  "inicia la asamblea (art. 41)."
 const IN_PROGRESS_NEXT =
   "Desarrolla los puntos del orden del día y sus votaciones; al " +
   "terminar, se cierra la asamblea."
@@ -166,7 +170,10 @@ function texts(
       return { now, next: CONVENED_NEXT }
     }
     case "REGISTRATION":
-      return { now: REGISTRATION_NOW, next: REGISTRATION_NEXT }
+      return {
+        now: REGISTRATION_NOW,
+        next: assembly.secondCallOf ? SECOND_CALL_NEXT : REGISTRATION_NEXT,
+      }
     case "IN_PROGRESS":
       return inProgressTexts(items)
     case "SUSPENDED":

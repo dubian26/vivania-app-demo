@@ -45,6 +45,8 @@ export interface AssemblyCreate {
   modality: AssemblyModality
   scheduledAt: Date
   location: string
+  /** F4-05 (D-043): the meeting without quorum this one replaces. */
+  secondCallOf?: string | null
 }
 
 /**
@@ -67,6 +69,7 @@ export interface AssemblyProps extends AssemblyCreate {
   finishedAt: Date | null
   /** When the first agenda item finished: the agenda is fixed (D-024). */
   agendaLockedAt: Date | null
+  secondCallOf: string | null
   createdAt: Date
   updatedAt: Date
 }
@@ -115,6 +118,13 @@ export class Assembly {
   get agendaLockedAt() {
     return this.props.agendaLockedAt
   }
+  get secondCallOf() {
+    return this.props.secondCallOf
+  }
+  /** F4-05: decides with any plural number of owners (art. 41). */
+  get isSecondCall() {
+    return this.props.secondCallOf !== null
+  }
   get isDraft() {
     return this.props.status === 'DRAFT'
   }
@@ -132,6 +142,7 @@ export class Assembly {
     return new Assembly({
       ...data,
       location: data.location.trim(),
+      secondCallOf: data.secondCallOf ?? null,
       status: 'DRAFT',
       convenedAt: null,
       startedAt: null,

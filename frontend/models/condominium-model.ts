@@ -17,6 +17,8 @@ export interface CondominiumRulesModel {
   // F2-06: minimum calendar days of notice (Ley 675 art. 39), D-025.
   ordinaryNoticeDays: number
   extraordinaryNoticeDays: number
+  // F4-05 (D-043): Saturday counts when setting the second call (art. 41).
+  saturdayIsBusinessDay: boolean
 }
 
 // Floor of art. 39 for the ordinary assembly.

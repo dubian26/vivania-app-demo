@@ -21,6 +21,8 @@ export interface ConvocationInput {
   documents?: string[]
   /** Earlier notices of these owners (resend keeps their id). */
   previous?: Map<string, AssemblyNotice>
+  /** F4-05: date of the meeting without quorum (second call). */
+  firstCallAt?: Date | null
 }
 
 /** F2-06: sends the notice to each owner and keeps the proof. */
@@ -50,6 +52,7 @@ export class ConvocationService {
       input.agenda,
       owner.fullName,
       input.documents,
+      input.firstCallAt ?? null,
     )
     const receipt = await this.emailService
       .send(owner.email, subject, html)

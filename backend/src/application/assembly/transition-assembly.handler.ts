@@ -6,7 +6,11 @@ import { AuthService } from '@/base/util/auth-service'
 import { Injectable } from '@/base/util/injectable'
 import type { AgendaItem } from '@/domain/assembly/agenda-item'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
-import { canTransition, type AssemblyStatus } from '@/domain/assembly/assembly'
+import {
+  canTransition,
+  type Assembly,
+  type AssemblyStatus,
+} from '@/domain/assembly/assembly'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import {
   transitionEvent,
@@ -21,6 +25,9 @@ import { QuorumService } from './quorum.service'
 import { VerificationService } from './verification.service'
 import { VotingService } from './voting.service'
 import { quorumSummary } from '@/domain/assembly/quorum'
+import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
+import { formatDate, formatTime } from './convocation-email'
+import { SecondCallService, type SecondCall } from './second-call.service'
 
 const MESSAGES: Record<string, string> = {
   REGISTRATION_OPENED: 'Registro de asistencia abierto.',
@@ -29,10 +36,18 @@ const MESSAGES: Record<string, string> = {
   RESUMED: 'Asamblea reanudada.',
 }
 
-const finishedMessage = (from: AssemblyStatus) =>
-  from === 'REGISTRATION'
+function finishedMessage(from: AssemblyStatus, call: SecondCall | null) {
+  if (call) {
+    const at = call.assembly.scheduledAt
+    return (
+      'Asamblea finalizada sin quórum. Segunda convocatoria: ' +
+      `${formatDate(at)}, ${formatTime(at)}`
+    )
+  }
+  return from === 'REGISTRATION'
     ? 'Asamblea finalizada sin quórum.'
     : 'Asamblea finalizada.'
+}
 
 /**
  * F3-08 (D-029): the day of the assembly. Opens the registration, starts,
@@ -53,6 +68,8 @@ export class TransitionAssemblyHandler
     private readonly quorumService: QuorumService,
     private readonly verificationService: VerificationService,
     private readonly votingService: VotingService,
+    private readonly condominiumRepository: CondominiumRepository,
+    private readonly secondCallService: SecondCallService,
   ) { }
 
   async handle(request: TransitionAssemblyCommand): Promise<IdResult> {
@@ -115,19 +132,60 @@ export class TransitionAssemblyHandler
     }
     const type = transitionEvent(from, input.status)
     if (type) events.push(newAssemblyEvent(assembly.id, type, user, at))
+    const secondCall =
+      from === 'REGISTRATION' && input.status === 'FINISHED'
+        ? await this.prepareSecondCall(condominiumId, assembly, at)
+        : null
     assembly.transitionTo(input.status, at)
 
     await this.txManager.run(async () => {
       await this.assemblyRepository.update(assembly)
       if (current) await this.agendaRepository.update(current)
       await this.audit.events(events)
+      if (secondCall) await this.secondCallService.save(secondCall.call)
     })
     this.live.notify(assembly.id, 'assembly')
+    if (secondCall) {
+      await this.secondCallService.announce(
+        secondCall.call,
+        assembly,
+        secondCall.name,
+      )
+    }
 
     const message =
       input.status === 'FINISHED'
-        ? finishedMessage(from)
+        ? finishedMessage(from, secondCall?.call ?? null)
         : MESSAGES[type ?? ''] ?? 'Estado actualizado.'
     return { id: assembly.id, message }
+  }
+
+  /**
+   * F4-05 (D-043): closing the registration without quorum convenes the
+   * second call (art. 41). A second call has none of its own.
+   */
+  private async prepareSecondCall(
+    condominiumId: string,
+    assembly: Assembly,
+    at: Date,
+  ) {
+    if (assembly.isSecondCall) return null
+    const quorum = await this.quorumService.of(assembly)
+    if (quorum.reached) return null
+    const existing = await this.assemblyRepository.findSecondCall(
+      condominiumId,
+      assembly.id,
+    )
+    if (existing) return null
+    const condominium = await this.condominiumRepository.findById(
+      condominiumId,
+    )
+    if (!condominium) return null
+    const call = await this.secondCallService.prepare(
+      assembly,
+      condominium,
+      at,
+    )
+    return { call, name: condominium.name }
   }
 }

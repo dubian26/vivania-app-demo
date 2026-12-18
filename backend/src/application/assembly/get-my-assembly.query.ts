@@ -20,6 +20,8 @@ export interface MyAssemblyResult {
   scheduledAt: Date
   location: string
   status: AssemblyStatus
+  /** F4-05: set on a second call (D-043). */
+  secondCallOf: string | null
   agenda: { position: number; title: string; voted: boolean }[]
   documents: { id: string; title: string; fileName: string; size: number }[]
   units: {

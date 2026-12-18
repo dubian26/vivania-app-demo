@@ -14,6 +14,9 @@ export interface CondominiumRules {
   // assembly. Ley 675 art. 39 asks at least 15 for the ordinary one.
   ordinaryNoticeDays: number
   extraordinaryNoticeDays: number
+  // F4-05 (D-043): whether Saturday is a business day when counting the
+  // three days to the second call (art. 41). The law is read both ways.
+  saturdayIsBusinessDay: boolean
 }
 
 /** Floor of art. 39 for the ordinary assembly. */
@@ -47,6 +50,7 @@ export const DEFAULT_RULES: CondominiumRules = {
   delinquentCanVote: true,
   ordinaryNoticeDays: 15,
   extraordinaryNoticeDays: 15,
+  saturdayIsBusinessDay: true,
 }
 
 export class Condominium {
@@ -92,6 +96,7 @@ export class Condominium {
       delinquentCanVote,
       ordinaryNoticeDays,
       extraordinaryNoticeDays,
+      saturdayIsBusinessDay,
       ...rest
     } = this.props
     return {
@@ -104,6 +109,7 @@ export class Condominium {
         delinquentCanVote,
         ordinaryNoticeDays,
         extraordinaryNoticeDays,
+        saturdayIsBusinessDay,
       },
     }
   }
@@ -117,6 +123,7 @@ export class Condominium {
       delinquentCanVote: this.props.delinquentCanVote,
       ordinaryNoticeDays: this.props.ordinaryNoticeDays,
       extraordinaryNoticeDays: this.props.extraordinaryNoticeDays,
+      saturdayIsBusinessDay: this.props.saturdayIsBusinessDay,
     }
   }
 

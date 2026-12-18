@@ -47,6 +47,8 @@ export function convocationEmail(
   agenda: AgendaItem[],
   ownerName: string,
   documents: string[] = [],
+  /** F4-05: date of the meeting without quorum (second call). */
+  firstCallAt: Date | null = null,
 ): ConvocationEmail {
   const kind = TYPE_NAMES[assembly.type]
   const name = escapeHtml(condominiumName)
@@ -60,10 +62,16 @@ export function convocationEmail(
     ? `<p><b>Orden del día</b></p><ol>${items}</ol>`
     : ''
 
+  const intro = firstCallAt
+    ? `<p>La asamblea general ${kind} de <b>${name}</b> del ` +
+      `${formatDate(firstCallAt)} no tuvo quórum. Por eso queda ` +
+      'convocada la reunión de segunda convocatoria (Ley 675, art. 41), ' +
+      'que decide con cualquier número plural de propietarios.</p>'
+    : `<p>La administración de <b>${name}</b> convoca a la asamblea ` +
+      `general ${kind} de copropietarios (presencial).</p>`
   const html =
     `<p>Hola, ${escapeHtml(ownerName)}:</p>` +
-    `<p>La administración de <b>${name}</b> convoca a la asamblea ` +
-    `general ${kind} de copropietarios (presencial).</p>` +
+    intro +
     '<ul>' +
     `<li><b>Fecha:</b> ${formatDate(assembly.scheduledAt)}</li>` +
     `<li><b>Hora:</b> ${formatTime(assembly.scheduledAt)} ` +
@@ -74,8 +82,9 @@ export function convocationEmail(
     documentsHtml(documents) +
     '<p>Si no puedes asistir, puedes otorgar un poder a otra persona.</p>' +
     '<p>Este correo es la constancia de la convocatoria (Ley 675 de ' +
-    '2001, art. 39).</p>'
+    `2001, art. ${firstCallAt ? 41 : 39}).</p>`
 
-  const subject = `Convocatoria: asamblea ${kind} de ${condominiumName}`
+  const label = firstCallAt ? 'Segunda convocatoria' : 'Convocatoria'
+  const subject = `${label}: asamblea ${kind} de ${condominiumName}`
   return { subject, html }
 }

@@ -74,6 +74,17 @@ function useFullscreen() {
   return { full, toggle }
 }
 
+// F4-05 (art. 41): a second call needs two or more owners.
+function goalText(quorum: QuorumModel) {
+  if (!quorum.secondCall) {
+    return `Se requiere más del ${percent(quorum.requiredPercent)}`
+  }
+  return (
+    count(quorum.owners, "propietario", "propietarios") +
+    " de al menos 2"
+  )
+}
+
 function QuorumBlock({ quorum }: { quorum: QuorumModel }) {
   const fill = Math.min(100, Math.max(0, quorum.presentPercent))
   const mark = Math.min(100, Math.max(0, quorum.requiredPercent))
@@ -105,15 +116,17 @@ function QuorumBlock({ quorum }: { quorum: QuorumModel }) {
           )}
           style={{ width: `${fill}%` }}
         />
-        <div
-          aria-hidden="true"
-          className="absolute -top-1 h-6 w-0.5 bg-foreground"
-          style={{ left: `${mark}%` }}
-        />
+        {!quorum.secondCall && (
+          <div
+            aria-hidden="true"
+            className="absolute -top-1 h-6 w-0.5 bg-foreground"
+            style={{ left: `${mark}%` }}
+          />
+        )}
       </div>
       <p className="text-lg text-muted-foreground">
-        {`Se requiere más del ${percent(quorum.requiredPercent)} · ` +
-          `${count(quorum.attendees, "persona", "personas")} · ` +
+        {goalText(quorum) +
+          ` · ${count(quorum.attendees, "persona", "personas")} · ` +
           count(quorum.units, "unidad", "unidades")}
       </p>
     </section>

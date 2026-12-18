@@ -20,6 +20,7 @@ const toDomain = (record: Assemblies) =>
     startedAt: record.startedAt,
     finishedAt: record.finishedAt,
     agendaLockedAt: record.agendaLockedAt,
+    secondCallOf: record.secondCallOf,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   })
@@ -44,6 +45,16 @@ export class PrismaAssemblyRepository implements AssemblyRepository {
   ): Promise<Assembly | null> {
     const record = await this.dbContext.client().assemblies.findFirst({
       where: { id, condominiumId },
+    })
+    return record ? toDomain(record) : null
+  }
+
+  async findSecondCall(
+    condominiumId: string,
+    firstCallId: string,
+  ): Promise<Assembly | null> {
+    const record = await this.dbContext.client().assemblies.findFirst({
+      where: { condominiumId, secondCallOf: firstCallId },
     })
     return record ? toDomain(record) : null
   }

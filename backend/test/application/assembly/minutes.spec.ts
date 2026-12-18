@@ -48,6 +48,8 @@ const minutesFixture = (): MinutesData => ({
     convenedAt: new Date('2026-11-20T10:00:00-05:00'),
     startedAt: at('19:10'),
     finishedAt: at('21:05'),
+    firstCallAt: null,
+    secondCallAt: null,
   },
   rules: {
     quorumPercent: 50,
@@ -63,6 +65,7 @@ const minutesFixture = (): MinutesData => ({
       document: null,
       method: 'QR',
       registeredAt: at('18:50'),
+      owners: 1,
       units: [{ label: 'T1-101', coefficient: 30, grantorName: null }],
     },
     {
@@ -71,6 +74,7 @@ const minutesFixture = (): MinutesData => ({
       document: '1020304050',
       method: 'MANUAL',
       registeredAt: at('19:05'),
+      owners: 1,
       units: [
         { label: 'T1-102', coefficient: 15, grantorName: null },
         { label: 'T2-201', coefficient: 10, grantorName: 'Carla Ruiz' },
@@ -82,6 +86,7 @@ const minutesFixture = (): MinutesData => ({
       document: null,
       method: 'QR',
       registeredAt: at('19:30'),
+      owners: 1,
       units: [{ label: 'T2-202', coefficient: 20, grantorName: null }],
     },
   ],
@@ -256,6 +261,27 @@ describe('acta (F4-01, F4-07)', () => {
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
     const out = process.env.MINUTES_PDF
     if (out) writeFileSync(out.replace('.pdf', '-aprobada.pdf'), pdf)
+  })
+})
+
+describe('acta de segunda convocatoria (F4-05)', () => {
+  it('cuenta propietarios en vez de coeficientes', () => {
+    const data = minutesFixture()
+    data.assembly.firstCallAt = new Date('2026-12-08T19:00:00-05:00')
+    data.rules.quorumPercent = 90
+    expect(quorumAtStart(data)).toMatchObject({ owners: 2, reached: true })
+  })
+
+  it('genera el acta de la reunión sin quórum y de la segunda', async () => {
+    const failed = minutesFixture()
+    failed.assembly.startedAt = null
+    failed.assembly.secondCallAt = new Date('2026-12-16T20:00:00-05:00')
+    const second = minutesFixture()
+    second.assembly.firstCallAt = new Date('2026-12-11T19:00:00-05:00')
+    for (const data of [failed, second]) {
+      const pdf = await renderMinutesPdf(data)
+      expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+    }
   })
 })
 

@@ -6,8 +6,13 @@ import {
 } from "@/models/assembly-model"
 import { CalendarDays, Clock, MapPin } from "lucide-react"
 
-export const assemblyLabel = (assembly: Pick<AssemblyModel, "type">) =>
-  `Asamblea ${ASSEMBLY_TYPE_LABELS[assembly.type].toLowerCase()}`
+// F4-05: a second call says so in its name (D-043).
+export function assemblyLabel(
+  assembly: Pick<AssemblyModel, "type" | "secondCallOf">
+) {
+  const label = `Asamblea ${ASSEMBLY_TYPE_LABELS[assembly.type].toLowerCase()}`
+  return assembly.secondCallOf ? `${label} (segunda convocatoria)` : label
+}
 
 // Date, time and place in Colombia time; shared with the detail page.
 export function AssemblySchedule({

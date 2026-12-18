@@ -31,6 +31,7 @@ const LAW_DEFAULTS: CondominiumRulesModel = {
   delinquentCanVote: true,
   ordinaryNoticeDays: 15,
   extraordinaryNoticeDays: 15,
+  saturdayIsBusinessDay: true,
 }
 
 const renderForm = () =>
@@ -114,6 +115,7 @@ describe("RulesForm", () => {
       delinquentCanVote: true,
       ordinaryNoticeDays: 15,
       extraordinaryNoticeDays: 15,
+      saturdayIsBusinessDay: true,
     })
     expect(showMessage).toHaveBeenCalledWith("Guardado.")
   })

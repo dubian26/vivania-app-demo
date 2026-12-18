@@ -53,6 +53,19 @@ function registrationText(assembly: AssemblyModel, now: Date) {
   )
 }
 
+// F4-05 (art. 41): a failed first call convenes the second one.
+function noQuorumText(assembly: AssemblyModel) {
+  const end = "No se puede deshacer."
+  if (assembly.secondCallOf) {
+    return `La asamblea termina sin deliberar. ${end}`
+  }
+  return (
+    "La asamblea termina sin quórum y se convoca la segunda " +
+    "convocatoria: tercer día hábil, 8:00 p. m. (art. 41). " +
+    end
+  )
+}
+
 export function conductActions(
   assembly: AssemblyModel,
   items: AgendaItemModel[],
@@ -86,9 +99,7 @@ export function conductActions(
           key: "FINISH_NO_QUORUM",
           status: "FINISHED",
           label: "Finalizar sin quórum",
-          confirm:
-            "La asamblea termina sin deliberar porque no se alcanzó el " +
-            "quórum. No se puede deshacer.",
+          confirm: noQuorumText(assembly),
           primary: false,
           destructive: true,
         },

@@ -81,6 +81,7 @@ export class GetMyAssemblyHandler
       scheduledAt: assembly.scheduledAt,
       location: assembly.location,
       status: assembly.status,
+      secondCallOf: assembly.secondCallOf,
       agenda: agenda.map((item) => ({
         position: item.position,
         title: item.title,

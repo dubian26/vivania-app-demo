@@ -10,6 +10,7 @@ import { SearchAssembliesHandler } from '@/application/assembly/search-assemblie
 import { UpdateAgendaItemHandler } from '@/application/assembly/update-agenda-item.handler'
 import { UpdateAssemblyHandler } from '@/application/assembly/update-assembly.handler'
 import { ConvocationService } from '@/application/assembly/convocation.service'
+import { SecondCallService } from '@/application/assembly/second-call.service'
 import { GetNoticesHandler } from '@/application/assembly/get-notices.handler'
 import { GetRollHandler } from '@/application/assembly/get-roll.handler'
 import { ResendNoticesHandler } from '@/application/assembly/resend-notices.handler'
@@ -169,6 +170,7 @@ import { MyAssemblyController } from './my-assembly.controller'
     ReorderAgendaHandler,
     AddUsualAgendaItemsHandler,
     ConvocationService,
+    SecondCallService,
     GetRollHandler,
     GetNoticesHandler,
     ResendNoticesHandler,

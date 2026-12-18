@@ -11,6 +11,8 @@ export interface MyAssemblyItemModel {
   scheduledAt: string
   location: string
   status: AssemblyStatus
+  // F4-05: set on a second call (D-043); older demo data may lack it.
+  secondCallOf?: string | null
 }
 
 /** Why there is no QR: the vote was delegated, the proxy is pending or
