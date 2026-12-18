@@ -18,6 +18,8 @@ const voting = (over: Partial<MinutesVoting> = {}): MinutesVoting => ({
   options: [],
   basis: 'COEFFICIENT',
   planned: true,
+  secret: false,
+  proposalNumber: null,
   openedAt: at('19:40'),
   closedAt: at('19:45'),
   voters: 3,
@@ -116,6 +118,7 @@ const minutesFixture = (): MinutesData => ({
       startedAt: at('19:10'),
       finishedAt: at('19:15'),
       votings: [],
+      proposals: [],
     },
     {
       position: 2,
@@ -126,6 +129,7 @@ const minutesFixture = (): MinutesData => ({
       startedAt: at('19:15'),
       finishedAt: at('20:00'),
       votings: [voting()],
+      proposals: [],
     },
     {
       position: 3,
@@ -152,7 +156,18 @@ const minutesFixture = (): MinutesData => ({
           requiredPercent: 70,
           yes: 50,
           approved: false,
+          secret: true,
+          proposalNumber: 1,
         }),
+      ],
+      proposals: [
+        {
+          number: 1,
+          title: 'Cambiar el color de la fachada',
+          description: null,
+          proposerName: 'Daniel Ruiz',
+          withdrawn: false,
+        },
       ],
     },
     {
@@ -164,6 +179,7 @@ const minutesFixture = (): MinutesData => ({
       startedAt: null,
       finishedAt: null,
       votings: [],
+      proposals: [],
     },
   ],
   verifications: [
@@ -315,9 +331,28 @@ describe('Excel de la asamblea (F4-06)', () => {
   it('cada votación con su resultado', async () => {
     const book = await load(minutesFixture())
     const ws = book.getWorksheet('Votaciones')!
-    const results = ws.getColumn(14).values.slice(2)
+    const results = ws.getColumn(15).values.slice(2)
     expect(results).toEqual(['Aprobada', 'Gana «Adriana»', 'No aprobada'])
-    const options = ws.getRow(3).getCell(11).value
+    const options = ws.getRow(3).getCell(12).value
     expect(options).toBe('Adriana: 45 · Daniel: 20')
+    // F5-02/F5-03: secret or nominal, and the proposal it decided.
+    expect(ws.getColumn(4).values.slice(2)).toEqual([
+      'Nominal',
+      'Nominal',
+      'Secreto',
+    ])
+    expect(ws.getRow(4).getCell(2).value).toBe(
+      '(Proposición 1) ¿Aprueba cambiar la fachada?',
+    )
+  })
+
+  it('lista las proposiciones de la sesión', async () => {
+    const book = await load(minutesFixture())
+    const ws = book.getWorksheet('Proposiciones')!
+    const row = ws.getRow(2)
+    expect(row.getCell(1).value).toBe(1)
+    expect(row.getCell(3).value).toBe('Cambiar el color de la fachada')
+    expect(row.getCell(5).value).toBe('Daniel Ruiz')
+    expect(row.getCell(6).value).toBe('Registrada')
   })
 })

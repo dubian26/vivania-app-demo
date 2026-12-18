@@ -83,6 +83,10 @@ export interface MinutesVoting {
   options: string[]
   basis: VotingBasis
   planned: boolean
+  /** F5-02 (D-044): only totals exist; nobody knows who voted what. */
+  secret: boolean
+  /** F5-03 (D-044): number of the proposal it decided. */
+  proposalNumber: number | null
   openedAt: Date
   closedAt: Date | null
   voters: number
@@ -108,6 +112,16 @@ export interface MinutesItem {
   startedAt: Date | null
   finishedAt: Date | null
   votings: MinutesVoting[]
+  /** F5-03 (D-044): proposals raised while it was treated. */
+  proposals: MinutesProposal[]
+}
+
+export interface MinutesProposal {
+  number: number
+  title: string
+  description: string | null
+  proposerName: string
+  withdrawn: boolean
 }
 
 export interface MinutesVerification {

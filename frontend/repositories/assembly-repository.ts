@@ -1,4 +1,8 @@
 import type {
+  ProposalModel,
+  ProposalSaveModel,
+} from "@/models/proposal-model"
+import type {
   AssemblyCreateModel,
   AssemblyEventModel,
   AssemblyModel,
@@ -256,6 +260,31 @@ class AssemblyRepository extends HttpClient {
     return this.getData<IdResult>(response)
   }
 
+  // F5-03 (D-044): proposals raised during the session.
+  async listProposals(id: string): Promise<ProposalModel[]> {
+    const url = `/assemblies/${id}/proposals`
+    const response = await this.http("GET", url, { cache: "no-store" })
+    return (await this.getData<ProposalModel[]>(response)) ?? []
+  }
+
+  async createProposal(
+    id: string,
+    proposal: ProposalSaveModel
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/proposals`
+    const response = await this.http("POST", url, { body: proposal })
+    return this.getData<IdResult>(response)
+  }
+
+  async withdrawProposal(
+    id: string,
+    proposalId: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/proposals/${proposalId}/withdraw`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
   async leaveByPass(input: PassInputModel): Promise<IdResult | undefined> {
     const response = await this.http("POST", "/attendance/leave", {
       body: input,
@@ -471,9 +500,7 @@ class AssemblyRepository extends HttpClient {
   }
 
   // F4-02/F4-03 (D-041): review and approval of the minutes.
-  async getMinutesReview(
-    id: string
-  ): Promise<MinutesReviewModel | undefined> {
+  async getMinutesReview(id: string): Promise<MinutesReviewModel | undefined> {
     const url = `/assemblies/${id}/minutes/review`
     const response = await this.http("GET", url, { cache: "no-store" })
     return this.getData<MinutesReviewModel>(response)

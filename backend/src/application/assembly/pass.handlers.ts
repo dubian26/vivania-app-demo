@@ -33,6 +33,7 @@ import {
 import { VotingError } from '@/domain/assembly/voting-error'
 import { VotingRepository } from '@/domain/assembly/voting-repository'
 import { VotingService } from './voting.service'
+import type { AuditDetail } from '@/domain/assembly/audit'
 import { AssemblyLiveService } from './assembly-live.service'
 import { AttendeeQrService } from './attendee-qr.service'
 import { attendeeActor, AuditService, auditUnits } from './audit.service'
@@ -190,6 +191,7 @@ export class PassVotingService {
         question: voting.question,
         majority: voting.majority,
         options: voting.options,
+        secret: voting.secret,
         choice: mine?.choice ?? null,
         option: mine?.option ?? null,
         cannotVote: reason,
@@ -401,22 +403,38 @@ export class CastVoteHandler
         throw VotingError.ConfirmFirst()
     }
     const voter = open.attendee
-    const ballot = {
-      id: randomUUID(),
-      votingId: open.voting.id,
-      attendeeId: voter.id,
+    const vote = {
       choice: input.choice,
       option,
       coefficient: weightOf('COEFFICIENT', voter.units),
       units: voter.units.length,
+    }
+    // F5-02 (D-044): in a secret voting the ballot only says who voted;
+    // the answer is stored apart, with no person and no time.
+    const secret = open.voting.secret
+    const ballot = {
+      ...vote,
+      id: randomUUID(),
+      votingId: open.voting.id,
+      attendeeId: voter.id,
+      choice: secret ? null : vote.choice,
+      option: secret ? null : vote.option,
       at: now,
     }
     const answer =
       input.choice === 'OPTION' && option !== null
         ? open.voting.options[option]
         : CHOICE_LABELS[input.choice as VoteOption]
+    const detail: AuditDetail = secret
+      ? { secret: true }
+      : { choice: ballot.choice, option: ballot.option, answer }
     await this.txManager.run(async () => {
-      await this.votingRepository.insertBallot(ballot)
+      await this.votingRepository.insertBallot(
+        ballot,
+        secret
+          ? { ...vote, id: randomUUID(), votingId: open.voting.id }
+          : undefined,
+      )
       await this.audit.record({
         assemblyId: assembly.id,
         kind: 'BALLOT',
@@ -427,9 +445,7 @@ export class CastVoteHandler
         detail: {
           votingId: ballot.votingId,
           question: open.voting.question,
-          choice: ballot.choice,
-          option: ballot.option,
-          answer,
+          ...detail,
           coefficient: ballot.coefficient,
           units: auditUnits(voter),
         },
@@ -441,7 +457,7 @@ export class CastVoteHandler
     return {
       id: open.voting.id,
       message:
-        'Voto registrado: ' +
+        (secret ? 'Voto secreto registrado: ' : 'Voto registrado: ') +
         (input.choice === 'OPTION' ? `«${answer}».` : `${answer}.`),
     }
   }

@@ -37,6 +37,7 @@ import {
   answersError,
   VoteAnswersField,
 } from "@/components/assemblies/vote-answers-field"
+import { SecretVoteField } from "@/components/assemblies/secret-vote-field"
 
 const DESCRIPTION =
   "Los puntos se tratan en el orden de la lista. Marca los que la " +
@@ -106,6 +107,7 @@ function AgendaItemForm({
     item?.vote?.majority ?? "SIMPLE"
   )
   const [options, setOptions] = useState<string[]>(item?.vote?.options ?? [])
+  const [secret, setSecret] = useState(item?.vote?.secret ?? false)
 
   const trimmedTitle = title.trim()
   const trimmedQuestion = question.trim()
@@ -126,6 +128,7 @@ function AgendaItemForm({
             question: trimmedQuestion,
             majority,
             options: options.map((option) => option.trim()),
+            secret,
           }
         : null,
     }
@@ -237,6 +240,12 @@ function AgendaItemForm({
               options={options}
               disabled={loading}
               onChange={setOptions}
+            />
+            <SecretVoteField
+              idPrefix="agenda"
+              secret={secret}
+              disabled={loading}
+              onChange={setSecret}
             />
           </div>
         )}

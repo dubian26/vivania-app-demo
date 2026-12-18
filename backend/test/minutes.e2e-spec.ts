@@ -250,6 +250,7 @@ describe('Revisión y aprobación del acta (e2e)', () => {
       'Verificaciones',
       'Orden del día',
       'Votaciones',
+      'Proposiciones',
     ])
     const attendance = book.getWorksheet('Asistencia')!
     const names = attendance

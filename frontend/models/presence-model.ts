@@ -69,6 +69,8 @@ export interface PassVotingModel {
   majority: MajorityType
   // D-034: answers of a multiple-choice question; [] = Sí/No.
   options: string[]
+  // F5-02 (D-044): once voted, choice stays null (nobody knows it).
+  secret: boolean
   choice: BallotChoice | null
   option: number | null
   cannotVote: CannotVote | null
@@ -122,6 +124,10 @@ export interface VotingQuestionModel {
   majority: MajorityType
   // D-034: 2 to 10 answers for multiple choice; empty = Sí/No.
   options?: string[]
+  // F5-02 (D-044): secret instead of nominal.
+  secret?: boolean
+  // F5-03 (D-044): the proposal it decides.
+  proposalId?: string
 }
 
 // What screens see of a voting: totals only, never who voted what.
@@ -135,6 +141,10 @@ export interface VotingModel {
   question: string
   majority: MajorityType
   options: string[]
+  // F5-02 (D-044): nobody can see who voted what.
+  secret: boolean
+  // F5-03 (D-044): the proposal it decides.
+  proposalId: string | null
   basis: VotingBasis
   openedByName: string
   openedAt: string

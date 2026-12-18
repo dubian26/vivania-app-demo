@@ -23,6 +23,8 @@ import { AttendeeRepository } from '@/domain/assembly/attendee-repository'
 import { VerificationRepository } from '@/domain/assembly/verification-repository'
 import { VotingRepository } from '@/domain/assembly/voting-repository'
 import { PrismaVotingRepository } from '@/infrastructure/repositories/prisma-voting-repository'
+import { ProposalRepository } from '@/domain/assembly/proposal-repository'
+import { PrismaProposalRepository } from '@/infrastructure/repositories/prisma-proposal-repository'
 import { PrismaVerificationRepository } from '@/infrastructure/repositories/prisma-verification-repository'
 import { PrismaAttendeeRepository } from '@/infrastructure/repositories/prisma-attendee-repository'
 import { PrismaAssemblyEventRepository } from '@/infrastructure/repositories/prisma-assembly-event-repository'
@@ -112,6 +114,10 @@ import { Global, Module } from '@nestjs/common'
       useClass: PrismaVotingRepository,
     },
     {
+      provide: ProposalRepository,
+      useClass: PrismaProposalRepository,
+    },
+    {
       provide: AssemblyRollRepository,
       useClass: PrismaAssemblyRollRepository,
     },
@@ -148,6 +154,7 @@ import { Global, Module } from '@nestjs/common'
     AttendeeRepository,
     VerificationRepository,
     VotingRepository,
+    ProposalRepository,
     AssemblyRollRepository,
     AssemblyDocumentRepository,
     AssemblyProxyRepository,

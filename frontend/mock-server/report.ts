@@ -256,13 +256,14 @@ function answers(voting: MinutesVoting) {
 }
 
 /** Sí, No, Abstención, Base and Necesario in the voting sheet. */
-const WEIGHT_COLUMNS = [8, 9, 10, 12, 13]
+const WEIGHT_COLUMNS = [9, 10, 11, 13, 14]
 
 function writeVotings(book: ExcelJS.Workbook, data: MinutesData) {
   const ws = sheet(book, "Votaciones", [
     { header: "Punto", width: 30 },
     { header: "Pregunta", width: 40 },
     { header: "Mayoría", width: 11 },
+    { header: "Voto", width: 10 },
     { header: "Por", width: 12 },
     { header: "Abierta", width: 20, format: DATE_TIME },
     { header: "Cerrada", width: 20, format: DATE_TIME },
@@ -279,8 +280,12 @@ function writeVotings(book: ExcelJS.Workbook, data: MinutesData) {
     for (const voting of item.votings) {
       const row = ws.addRow([
         `${item.position}. ${item.title}`,
-        voting.question,
+        voting.proposalNumber
+          ? `(Proposición ${voting.proposalNumber}) ${voting.question}`
+          : voting.question,
         voting.majority === "QUALIFIED" ? "Calificada" : "Simple",
+        // F5-02 (D-044): never who voted what, secret or not.
+        voting.secret ? "Secreto" : "Nominal",
         basisLabel(voting.basis),
         local(voting.openedAt),
         local(voting.closedAt),
@@ -300,6 +305,31 @@ function writeVotings(book: ExcelJS.Workbook, data: MinutesData) {
   }
 }
 
+/** F5-03 (D-044): proposals raised during the session. */
+function writeProposals(book: ExcelJS.Workbook, data: MinutesData) {
+  const ws = sheet(book, "Proposiciones", [
+    { header: "N.°", width: 6 },
+    { header: "Punto", width: 30 },
+    { header: "Proposición", width: 40 },
+    { header: "Detalle", width: 40 },
+    { header: "Propuesta por", width: 26 },
+    { header: "Estado", width: 12 },
+  ])
+  for (const item of data.agenda) {
+    for (const proposal of item.proposals) {
+      const row = ws.addRow([
+        proposal.number,
+        `${item.position}. ${item.title}`,
+        proposal.title,
+        proposal.description ?? "",
+        proposal.proposerName,
+        proposal.withdrawn ? "Retirada" : "Registrada",
+      ])
+      row.alignment = { vertical: "top", wrapText: true }
+    }
+  }
+}
+
 export async function renderAssemblyWorkbook(
   data: MinutesData
 ): Promise<Buffer> {
@@ -312,6 +342,7 @@ export async function renderAssemblyWorkbook(
   writeVerifications(book, data)
   writeAgenda(book, data)
   writeVotings(book, data)
+  writeProposals(book, data)
   const buffer = await book.xlsx.writeBuffer()
   return Buffer.from(buffer)
 }

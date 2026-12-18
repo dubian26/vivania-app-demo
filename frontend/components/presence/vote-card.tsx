@@ -40,6 +40,10 @@ const answersOf = (voting: PassVotingModel): VoteAnswer[] =>
         { choice: "ABSTAIN", option: null },
       ]
 
+// F5-02 (D-044): what the phone says of a secret voting.
+const SECRET = "Votación secreta: nadie verá qué votaste."
+const SECRET_DONE = "Tu voto secreto quedó registrado."
+
 interface Props {
   voting: PassVotingModel
   saving: boolean
@@ -63,6 +67,9 @@ export function VoteCard({ voting, saving, onVote }: Props) {
   }
 
   const blocked = voting.cannotVote && voting.cannotVote !== "ALREADY_VOTED"
+  // A secret ballot comes back without its answer.
+  const votedSecret =
+    voting.secret && voting.cannotVote === "ALREADY_VOTED" && !voting.choice
   return (
     <section
       aria-labelledby="vote-heading"
@@ -86,8 +93,16 @@ export function VoteCard({ voting, saving, onVote }: Props) {
             ? `Elige una opción · ${MAJORITY_LABELS[voting.majority]}`
             : MAJORITY_LABELS[voting.majority]}
         </p>
+        {voting.secret && (
+          <p className="text-xs font-medium text-primary">{SECRET}</p>
+        )}
       </div>
-      {voting.choice ? (
+      {votedSecret ? (
+        <p className="flex items-center gap-2 font-medium text-primary">
+          <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+          {SECRET_DONE}
+        </p>
+      ) : voting.choice ? (
         <p className="flex items-center gap-2 font-medium text-primary">
           <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
           {`Votaste: ${label({

@@ -73,6 +73,9 @@ export type AssemblyEventType =
   | "ITEM_FINISHED"
   | "VOTING_OPENED"
   | "VOTING_CLOSED"
+  // F5-03 (D-044): proposals raised during the session.
+  | "PROPOSAL_ADDED"
+  | "PROPOSAL_WITHDRAWN"
 
 export const ASSEMBLY_EVENT_LABELS: Record<AssemblyEventType, string> = {
   REGISTRATION_OPENED: "Abrió el registro de asistencia",
@@ -84,6 +87,8 @@ export const ASSEMBLY_EVENT_LABELS: Record<AssemblyEventType, string> = {
   ITEM_FINISHED: "Terminó el punto",
   VOTING_OPENED: "Abrió la votación del punto",
   VOTING_CLOSED: "Cerró la votación del punto",
+  PROPOSAL_ADDED: "Registró una proposición en el punto",
+  PROPOSAL_WITHDRAWN: "Retiró una proposición del punto",
 }
 
 export interface AssemblyEventModel {

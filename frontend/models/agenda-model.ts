@@ -26,6 +26,8 @@ export interface AgendaVote {
   majority: MajorityType
   // Answers of a multiple-choice question; empty = Sí/No/Abstención.
   options?: string[]
+  // F5-02 (D-044): only who voted is kept, not what.
+  secret?: boolean
 }
 
 // F3-08: progress of an item on the day of the assembly (D-029).

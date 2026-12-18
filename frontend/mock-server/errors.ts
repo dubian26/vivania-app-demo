@@ -537,6 +537,38 @@ export const Errors = {
     ),
   votingAlreadyHeld: () =>
     new MockError("Este punto ya se votó.", "validation", "Voting.AlreadyHeld"),
+  // F5-03 (D-044): proposals of the session.
+  proposalNoItemInProgress: () =>
+    new MockError(
+      "Las proposiciones se registran en el punto que se está tratando: " +
+        "inicia un punto primero.",
+      "validation",
+      "Proposal.NoItemInProgress"
+    ),
+  proposalNotExists: () =>
+    new MockError(
+      "La proposición no existe.",
+      "validation",
+      "Proposal.NotExists"
+    ),
+  proposalNotInItem: () =>
+    new MockError(
+      "La proposición se vota en el punto donde se registró.",
+      "validation",
+      "Proposal.NotInItem"
+    ),
+  proposalWithdrawn: () =>
+    new MockError(
+      "La proposición fue retirada.",
+      "validation",
+      "Proposal.Withdrawn"
+    ),
+  proposalAlreadyVoted: () =>
+    new MockError(
+      "La proposición ya se votó: no se puede retirar.",
+      "validation",
+      "Proposal.AlreadyVoted"
+    ),
   votingInvalidChoice: () =>
     new MockError(
       "Esa respuesta no es una opción de esta votación.",

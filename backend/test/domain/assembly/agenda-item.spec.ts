@@ -31,6 +31,7 @@ describe('AgendaItem', () => {
       question: '¿Aprueba los estados?',
       majority: 'SIMPLE',
       options: [],
+      secret: false,
     })
     expect(item.toResult().options).toEqual(['YES', 'NO', 'ABSTAIN'])
   })

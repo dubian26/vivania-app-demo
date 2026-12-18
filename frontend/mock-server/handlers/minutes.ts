@@ -2,6 +2,7 @@ import type {
   MockAssembly,
   MockMinutesReview,
   MockMinutesSigner,
+  MockProposal,
   MockVoting,
 } from "../seed"
 import { auditOf } from "../audit"
@@ -49,14 +50,20 @@ const unitLabel = (unit: { tower: string; number: string }) =>
 const byTime = <T extends { at: string }>(list: T[]) =>
   [...list].sort((a, b) => a.at.localeCompare(b.at))
 
-const toMinutesVoting = (voting: MockVoting): MinutesVoting => {
+const toMinutesVoting = (
+  voting: MockVoting,
+  proposals: MockProposal[]
+): MinutesVoting => {
   const result = voting.result
+  const proposal = proposals.find((p) => p.id === voting.proposalId)
   return {
     question: voting.question,
     majority: voting.majority,
     options: voting.options,
     basis: voting.basis,
     planned: voting.planned,
+    secret: voting.secret === true,
+    proposalNumber: proposal?.number ?? null,
     openedAt: date(voting.openedAt),
     closedAt: dateOrNull(voting.closedAt),
     voters: result?.voters ?? 0,
@@ -94,6 +101,7 @@ export function minutesData(
     roll.flatMap((unit) => unit.owners.map((owner) => owner.userId))
   )
   const votings = of(store.votings)
+  const proposals = of(store.proposals).sort((a, b) => a.number - b.number)
   const audit = auditOf(assemblyId)
   const firstCall = store.assemblies.find(
     (a) => a.id === assembly.secondCallOf
@@ -172,7 +180,16 @@ export function minutesData(
         votings: votings
           .filter((voting) => voting.itemId === item.id)
           .sort((a, b) => a.openedAt.localeCompare(b.openedAt))
-          .map(toMinutesVoting),
+          .map((voting) => toMinutesVoting(voting, proposals)),
+        proposals: proposals
+          .filter((proposal) => proposal.itemId === item.id)
+          .map((proposal) => ({
+            number: proposal.number,
+            title: proposal.title,
+            description: proposal.description,
+            proposerName: proposal.proposerName,
+            withdrawn: proposal.status === "WITHDRAWN",
+          })),
       })),
     verifications: of(store.verifications)
       .sort((a, b) => a.number - b.number)

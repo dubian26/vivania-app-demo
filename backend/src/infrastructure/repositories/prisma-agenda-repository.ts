@@ -17,6 +17,7 @@ const toDomain = (record: AgendaItems) =>
             question: record.question,
             majority: record.majority,
             options: record.options,
+            secret: record.voteSecret,
           }
         : null,
     status: record.status,
@@ -33,6 +34,7 @@ const toRecord = (item: AgendaItem) => {
     question: vote?.question ?? null,
     majority: vote?.majority ?? null,
     options: vote?.options ?? [],
+    voteSecret: vote?.secret ?? false,
   }
 }
 
@@ -72,6 +74,7 @@ export class PrismaAgendaRepository implements AgendaRepository {
         question: record.question,
         majority: record.majority,
         options: record.options,
+        voteSecret: record.voteSecret,
         status: record.status,
         startedAt: record.startedAt,
         finishedAt: record.finishedAt,

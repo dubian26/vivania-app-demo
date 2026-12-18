@@ -81,6 +81,12 @@ import {
   OpenVotingHandler,
 } from '@/application/assembly/voting.handlers'
 import { VotingController } from './voting.controller'
+import {
+  CreateProposalHandler,
+  ListProposalsHandler,
+  WithdrawProposalHandler,
+} from '@/application/assembly/proposal.handlers'
+import { ProposalController } from './proposal.controller'
 import { ReleaseDeviceHandler } from '@/application/assembly/release-device.handler'
 import { AttendanceController } from './attendance.controller'
 import { VerificationController } from './verification.controller'
@@ -108,6 +114,7 @@ import { MyAssemblyController } from './my-assembly.controller'
     VerificationController,
     AttendanceController,
     VotingController,
+    ProposalController,
     AssemblyDocumentController,
     AssemblyProxyController,
   ],
@@ -138,6 +145,9 @@ import { MyAssemblyController } from './my-assembly.controller'
     OpenVotingHandler,
     CloseVotingHandler,
     ListVotingsHandler,
+    CreateProposalHandler,
+    WithdrawProposalHandler,
+    ListProposalsHandler,
     ReleaseDeviceHandler,
     GetQuorumHandler,
     MoveAttendeeHandler,

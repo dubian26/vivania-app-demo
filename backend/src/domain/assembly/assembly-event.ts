@@ -11,6 +11,9 @@ export const ASSEMBLY_EVENT_TYPES = [
   'ITEM_FINISHED',
   'VOTING_OPENED',
   'VOTING_CLOSED',
+  // F5-03 (D-044): proposals raised during the session.
+  'PROPOSAL_ADDED',
+  'PROPOSAL_WITHDRAWN',
 ] as const
 export type AssemblyEventType = (typeof ASSEMBLY_EVENT_TYPES)[number]
 

@@ -65,6 +65,9 @@ export class VotingService {
       quorumReached: quorum.reached,
       basis: voting.basis,
       ballots: await this.votingRepository.listBallots(voting.id),
+      votes: voting.secret
+        ? await this.votingRepository.listSecretVotes(voting.id)
+        : undefined,
       attendees: await this.attendeeRepository.listByAssembly(assembly.id),
       rollWeight: weightOf(voting.basis, roll),
       qualifiedPercent: rules.qualifiedMajorityPercent,

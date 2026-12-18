@@ -856,3 +856,27 @@ Requisitos: F4-06.
 
 Requisitos: F4-05.
 
+
+## D-044
+
+**Voto secreto opcional y proposiciones de la sesión** · 2026-12-18 · Vigente
+
+- Cada votación es nominal (predeterminado) o secreta. La pregunta
+  preparada lo dice en el orden del día; la que el moderador escribe en
+  la sesión lo elige al abrirla.
+- En una votación secreta el sistema guarda quién votó, para impedir el
+  doble voto, pero no qué votó: la respuesta va aparte, sin persona ni
+  hora. Ni la auditoría, ni el acta, ni el Excel, ni el pase del
+  propietario la muestran; solo los totales. Lo eligió Dubian con el
+  plan de tandas de la Fase 5.
+- Las proposiciones y varios las registra el moderador en el punto que
+  se está tratando, con quién las propuso. Se numeran por asamblea, no
+  se borran y solo se retiran mientras no se hayan votado.
+- Una proposición se vota con una pregunta que escribe el moderador
+  (sugerida desde su título), con su mayoría, opciones y si es secreta.
+  En una asamblea extraordinaria sigue el aviso del art. 39.
+- El acta lista las proposiciones de cada punto y marca las votaciones
+  secretas y las de una proposición; el Excel suma la columna «Voto» y
+  la hoja «Proposiciones».
+
+Requisitos: F5-02, F5-03.

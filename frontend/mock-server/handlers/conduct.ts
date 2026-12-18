@@ -106,6 +106,8 @@ const MESSAGES: Record<AssemblyEventType, string> = {
   ITEM_FINISHED: "",
   VOTING_OPENED: "",
   VOTING_CLOSED: "",
+  PROPOSAL_ADDED: "",
+  PROPOSAL_WITHDRAWN: "",
 }
 
 function finishItem(

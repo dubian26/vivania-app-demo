@@ -54,6 +54,11 @@ export interface PassResult {
     majority: MajorityType
     /** D-034: answers of a multiple-choice question; [] = Sí/No. */
     options: string[]
+    /**
+     * F5-02 (D-044): secret; once voted, `choice` stays null because
+     * not even the server knows what this person voted.
+     */
+    secret: boolean
     choice: BallotChoice | null
     option: number | null
     cannotVote: CannotVote | null

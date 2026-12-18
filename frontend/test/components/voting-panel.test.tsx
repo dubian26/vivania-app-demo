@@ -54,6 +54,8 @@ const HELD: VotingModel = {
   itemPosition: 3,
   itemTitle: "Presupuesto 2027",
   planned: true,
+  secret: false,
+  proposalId: null,
   question: "¿Aprueba el presupuesto?",
   majority: "SIMPLE",
   options: [],

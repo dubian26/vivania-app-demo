@@ -1,6 +1,7 @@
 import { Injectable } from '@/base/util/injectable'
 import type {
   Ballot,
+  SecretVote,
   Voting,
   VotingResult,
 } from '@/domain/assembly/voting'
@@ -20,6 +21,8 @@ const toDomain = (record: Record): Voting => ({
   question: record.question,
   majority: record.majority,
   options: record.options,
+  secret: record.secret,
+  proposalId: record.proposalId,
   basis: record.basis,
   openedBy: record.openedBy,
   openedByName: record.openedByName,
@@ -71,6 +74,8 @@ export class PrismaVotingRepository implements VotingRepository {
         question: voting.question,
         majority: voting.majority,
         options: voting.options,
+        secret: voting.secret,
+        proposalId: voting.proposalId,
         basis: voting.basis,
         openedBy: voting.openedBy,
         openedByName: voting.openedByName,
@@ -123,7 +128,7 @@ export class PrismaVotingRepository implements VotingRepository {
     }))
   }
 
-  async insertBallot(ballot: Ballot): Promise<void> {
+  async insertBallot(ballot: Ballot, secret?: SecretVote): Promise<void> {
     try {
       await this.dbContext.client().assemblyBallots.create({
         data: {
@@ -141,6 +146,31 @@ export class PrismaVotingRepository implements VotingRepository {
       if (isUnique(error)) throw VotingError.AlreadyVoted()
       throw error
     }
+    if (!secret) return
+    await this.dbContext.client().assemblySecretVotes.create({
+      data: {
+        id: secret.id,
+        votingId: secret.votingId,
+        choice: secret.choice,
+        option: secret.option,
+        coefficient: secret.coefficient.toFixed(6),
+        units: secret.units,
+      },
+    })
+  }
+
+  async listSecretVotes(votingId: string): Promise<SecretVote[]> {
+    const records = await this.dbContext
+      .client()
+      .assemblySecretVotes.findMany({ where: { votingId } })
+    return records.map((record) => ({
+      id: record.id,
+      votingId: record.votingId,
+      choice: record.choice,
+      option: record.option,
+      coefficient: Number(record.coefficient),
+      units: record.units,
+    }))
   }
 
   async countBallots(assemblyId: string): Promise<number> {
