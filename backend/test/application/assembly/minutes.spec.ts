@@ -5,7 +5,9 @@ import {
   type MinutesData,
   type MinutesVoting,
 } from '@/application/assembly/minutes'
+import { renderAssemblyWorkbook } from '@/infrastructure/excel/assembly-workbook'
 import { renderMinutesPdf } from '@/infrastructure/pdf/minutes-pdf'
+import ExcelJS from 'exceljs'
 import { writeFileSync } from 'node:fs'
 
 const at = (time: string) => new Date(`2026-12-12T${time}:00-05:00`)
@@ -254,5 +256,42 @@ describe('acta (F4-01, F4-07)', () => {
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
     const out = process.env.MINUTES_PDF
     if (out) writeFileSync(out.replace('.pdf', '-aprobada.pdf'), pdf)
+  })
+})
+
+describe('Excel de la asamblea (F4-06)', () => {
+  const load = async (data: MinutesData) => {
+    const book = new ExcelJS.Workbook()
+    await book.xlsx.load(await renderAssemblyWorkbook(data))
+    return book
+  }
+
+  it('una fila de asistencia por unidad, con el poder', async () => {
+    const book = await load(minutesFixture())
+    const ws = book.getWorksheet('Asistencia')!
+    // Header + 4 units + total.
+    expect(ws.rowCount).toBe(6)
+    const proxy = ws.getRow(4)
+    expect(proxy.getCell(4).value).toBe('T2-201')
+    expect(proxy.getCell(6).value).toBe('Carla Ruiz')
+    expect(ws.getRow(6).getCell(5).value).toBe(75)
+  })
+
+  it('escribe las horas de Colombia', async () => {
+    const book = await load(minutesFixture())
+    const cell = book.getWorksheet('Verificaciones')!.getRow(2).getCell(2)
+    const value = cell.value as Date
+    // 19:40 in Bogotá is shown as 19:40, whatever the server zone.
+    expect(value.getUTCHours()).toBe(19)
+    expect(value.getUTCMinutes()).toBe(40)
+  })
+
+  it('cada votación con su resultado', async () => {
+    const book = await load(minutesFixture())
+    const ws = book.getWorksheet('Votaciones')!
+    const results = ws.getColumn(14).values.slice(2)
+    expect(results).toEqual(['Aprobada', 'Gana «Adriana»', 'No aprobada'])
+    const options = ws.getRow(3).getCell(11).value
+    expect(options).toBe('Adriana: 45 · Daniel: 20')
   })
 })

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   freeAttendees,
   minutesFileName,
+  reportFileName,
   reviewInput,
   reviewStatusText,
   signersForm,
@@ -93,5 +94,8 @@ describe("revisión del acta", () => {
 
   it("nombra el archivo con el día en Colombia", () => {
     expect(minutesFileName("2027-03-21T02:00:00Z")).toBe("Acta 2027-03-20.pdf")
+    expect(reportFileName("2027-03-21T02:00:00Z")).toBe(
+      "Asamblea 2027-03-20.xlsx"
+    )
   })
 })

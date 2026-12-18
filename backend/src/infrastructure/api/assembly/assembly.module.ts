@@ -34,6 +34,8 @@ import { GetAssemblyAuditHandler } from '@/application/assembly/get-assembly-aud
 import { AuditService } from '@/application/assembly/audit.service'
 import { GetAssemblyMinutesHandler } from '@/application/assembly/get-assembly-minutes.handler'
 import { MinutesRenderer } from '@/application/assembly/minutes'
+import { ReportRenderer } from '@/application/assembly/assembly-report'
+import { GetAssemblyReportHandler } from '@/application/assembly/get-assembly-report.handler'
 import { MinutesService } from '@/application/assembly/minutes.service'
 import {
   ApproveMyMinutesHandler,
@@ -46,6 +48,7 @@ import {
   SubmitMinutesHandler,
 } from '@/application/assembly/minutes-review.handlers'
 import { PdfkitMinutesRenderer } from '@/infrastructure/pdf/minutes-pdf'
+import { ExcelReportRenderer } from '@/infrastructure/excel/assembly-workbook'
 import { StartAgendaItemHandler } from '@/application/assembly/start-agenda-item.handler'
 import { TransitionAssemblyHandler } from '@/application/assembly/transition-assembly.handler'
 import { DeskService } from '@/application/assembly/desk.service'
@@ -146,6 +149,8 @@ import { MyAssemblyController } from './my-assembly.controller'
     AuditService,
     GetAssemblyMinutesHandler,
     { provide: MinutesRenderer, useClass: PdfkitMinutesRenderer },
+    { provide: ReportRenderer, useClass: ExcelReportRenderer },
+    GetAssemblyReportHandler,
     MinutesService,
     MinutesAccess,
     GetMinutesReviewHandler,

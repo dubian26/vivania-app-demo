@@ -95,9 +95,16 @@ export function reviewStatusText(review: MinutesReviewModel) {
 }
 
 // "Acta 2027-03-20.pdf": the day of the assembly in Colombia.
-export function minutesFileName(scheduledAt: string) {
-  const day = new Intl.DateTimeFormat("en-CA", {
+const fileDay = (scheduledAt: string) =>
+  new Intl.DateTimeFormat("en-CA", {
     timeZone: COLOMBIA_TIME_ZONE,
   }).format(new Date(scheduledAt))
-  return `Acta ${day}.pdf`
+
+export function minutesFileName(scheduledAt: string) {
+  return `Acta ${fileDay(scheduledAt)}.pdf`
+}
+
+// F4-06 (D-042): attendance and results as a workbook.
+export function reportFileName(scheduledAt: string) {
+  return `Asamblea ${fileDay(scheduledAt)}.xlsx`
 }

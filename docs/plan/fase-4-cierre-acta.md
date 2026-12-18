@@ -6,7 +6,7 @@ impugnación.
 - Estado: 🔄 En curso
 - Decisiones: [D-001](decisiones.md#d-001), [D-013](decisiones.md#d-013),
   [D-039](decisiones.md#d-039),
-  [D-040](decisiones.md#d-040), [D-041](decisiones.md#d-041)
+  [D-040](decisiones.md#d-040), [D-041](decisiones.md#d-041), [D-042](decisiones.md#d-042)
 - Depende de: Fase 3
 - Volver al [plan](README.md)
 
@@ -19,7 +19,7 @@ impugnación.
 | F4-03 | Publicación del acta a los copropietarios | ✅ Hecho | PR #51 (D-041): correo a los propietarios del padrón y descarga en «Mis asambleas», sin enlace público |
 | F4-04 | Registro de auditoría inmutable de cada check-in, verificación y voto (fecha, hora y dispositivo) | ✅ Hecho | PR #47 (D-039): bitácora encadenada por hash, solo agregar (disparador en Postgres), pantalla «Auditoría» |
 | F4-05 | Segunda convocatoria cuando no hay quórum (art. 41) | ⬜ Pendiente | |
-| F4-06 | Exportación a Excel de asistencia y resultados | ⬜ Pendiente | |
+| F4-06 | Exportación a Excel de asistencia y resultados | ✅ Hecho | PR #52 (D-042): «Excel» en el menú de la asamblea finalizada, `.xlsx` con resumen, asistencia, entradas y salidas, verificaciones, orden del día y votaciones |
 | F4-07 | Constancia de la continuidad del quórum en el acta (art. 42) | ✅ Hecho | PR #48 (D-040): sección «Continuidad del quórum» con cada verificación, suspensiones, salidas y regresos |
 
 ## Criterio de aceptación
@@ -38,7 +38,7 @@ Cada tanda es un PR, en orden por dependencias (acordado con Dubian el
    con sus votaciones, coeficientes y horas. ✅ PR #48
 3. F4-02 + F4-03: presidente, secretario y comisión verificadora;
    aprobación y publicación del acta. ✅ PR #51
-4. F4-06: exportar a Excel asistencia, verificaciones y resultados.
+4. F4-06: exportar a Excel asistencia, verificaciones y resultados. ✅ PR #52
 5. F4-05: segunda convocatoria (art. 41).
 
 ## Preguntas resueltas
@@ -144,3 +144,21 @@ Cada tanda es un PR, en orden por dependencias (acordado con Dubian el
   `MINUTES_SUBMITTED`, `MINUTES_SIGNER_APPROVED`, `MINUTES_APPROVED`.
 - Publicación: correo a los propietarios del padrón con enlace a «Mis
   asambleas», donde cualquier participante descarga el acta aprobada.
+
+### Exportación a Excel (F4-06, tanda 4)
+
+- `GET /assemblies/:id/report` (permiso `/asambleas/acceso`, solo
+  FINISHED) responde `Asamblea <copropiedad> AAAA-MM-DD.xlsx`, hecho con
+  exceljs en `infrastructure/excel/assembly-workbook.ts` desde los mismos
+  datos del acta (`MinutesService.data`), así ambos coinciden.
+- Hojas: Resumen (datos, padrón, quórum de constitución, firmantes,
+  estado del acta y sello de auditoría), Asistencia (una fila por unidad,
+  con poder, coeficiente y hora de registro), Entradas y salidas,
+  Verificaciones, Orden del día (estado, horas y resumen) y Votaciones
+  (mayoría, horas, votantes, pesos, base, necesario y resultado).
+- Fechas como fechas reales de Excel con la hora de Colombia; pesos con
+  4 decimales si se vota por coeficiente o enteros si es por unidad. Cada
+  hoja se imprime horizontal, a una página de ancho.
+- Sin votos nominales: solo totales, como el acta (D-040).
+- Botón «Excel» en el menú de acciones del detalle, después de «Acta».
+  Demo: mismo archivo en `mock-server/report.ts`.
