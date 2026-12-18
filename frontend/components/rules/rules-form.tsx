@@ -86,6 +86,10 @@ export function RulesForm({ rules, condominiumName }: Props) {
   const [extraordinaryDays, setExtraordinaryDays] = useState(
     String(rules.extraordinaryNoticeDays)
   )
+  // F4-05 (D-043): older demo data has no value: Saturday counts.
+  const [saturdayCounts, setSaturdayCounts] = useState(
+    rules.saturdayIsBusinessDay !== false
+  )
   const ordinaryError = noticeError(ordinaryDays, LEGAL_ORDINARY_NOTICE_DAYS)
   const extraordinaryError = noticeError(extraordinaryDays, 1)
 
@@ -130,6 +134,7 @@ export function RulesForm({ rules, condominiumName }: Props) {
           delinquentCanVote,
           ordinaryNoticeDays: Number(ordinaryDays),
           extraordinaryNoticeDays: Number(extraordinaryDays),
+          saturdayIsBusinessDay: saturdayCounts,
         }
 
   const isDirty =
@@ -297,6 +302,23 @@ export function RulesForm({ rules, condominiumName }: Props) {
               )}
             >
               {extraordinaryError ?? EXTRAORDINARY_NOTICE_HINT}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id="rules-saturday"
+            checked={saturdayCounts}
+            onCheckedChange={(checked) => setSaturdayCounts(checked === true)}
+            disabled={disabled}
+          />
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="rules-saturday">
+              El sábado cuenta como día hábil
+            </Label>
+            <p className="text-sm text-muted-foreground">
+              Para fijar la segunda convocatoria: tercer día hábil, 8:00 p. m.
+              (art. 41).
             </p>
           </div>
         </div>

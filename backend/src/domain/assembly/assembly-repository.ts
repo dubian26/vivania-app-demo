@@ -22,6 +22,11 @@ export abstract class AssemblyRepository {
   abstract totalRows(
     params: Omit<AssemblySearchModel, 'skip' | 'take'>,
   ): Promise<number>
+  /** F4-05: the second call created for a meeting without quorum. */
+  abstract findSecondCall(
+    condominiumId: string,
+    firstCallId: string,
+  ): Promise<Assembly | null>
   abstract insert(assembly: Assembly): Promise<void>
   abstract update(assembly: Assembly): Promise<void>
 }

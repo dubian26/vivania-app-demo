@@ -1,4 +1,8 @@
-import { quorumOf } from '@/domain/assembly/quorum'
+import {
+  ownersOf,
+  quorumOf,
+  quorumSummary,
+} from '@/domain/assembly/quorum'
 import { AssemblyProxy } from '@/domain/assembly/assembly-proxy'
 import type { RollUnit } from '@/domain/assembly/assembly-roll'
 import {
@@ -192,5 +196,31 @@ describe('desk entitlement and preview (F3-01, D-030)', () => {
       attendees: 3,
     })
     expect(quorumOf([], [], 50)).toMatchObject({ presentPercent: 0 })
+  })
+
+  it('a second call needs a plural number of owners (F4-05)', () => {
+    const full = [...roll, { coefficient: 25 }]
+    const one = [attendee('user:ana', ['101'])]
+    expect(quorumOf(full, one, 50, true)).toMatchObject({
+      presentPercent: 25,
+      owners: 1,
+      reached: false,
+      secondCall: true,
+    })
+    // One person with a proxy stands for two owners.
+    const proxied = attendee('user:ana', ['101', '103'])
+    proxied.units[1] = {
+      ...proxied.units[1],
+      proxyId: 'p-pedro',
+      grantorName: 'PEDRO',
+    }
+    expect(ownersOf(proxied)).toBe(2)
+    expect(quorumOf(full, [proxied], 50, true)).toMatchObject({
+      owners: 2,
+      reached: true,
+    })
+    expect(quorumSummary(quorumOf(full, one, 50, true))).toMatch(
+      /1 propietario presente; en segunda convocatoria/,
+    )
   })
 })

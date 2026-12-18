@@ -53,6 +53,13 @@ export class ResendNoticesHandler
     if (!condominium) throw CondominiumError.NotExists()
     const agenda = await this.agendaRepository.listByAssembly(assembly.id)
     const documents = await this.documentRepository.listByAssembly(assembly.id)
+    // F4-05: a second call says again why it was convened.
+    const firstCall = assembly.secondCallOf
+      ? await this.assemblyRepository.findById(
+        condominiumId,
+        assembly.secondCallOf,
+      )
+      : null
     const resent = await this.convocationService.send({
       condominiumName: condominium.name,
       assembly,
@@ -64,6 +71,7 @@ export class ResendNoticesHandler
         email,
       })),
       previous: new Map(failed.map((notice) => [notice.userId, notice])),
+      firstCallAt: firstCall?.scheduledAt ?? null,
     })
     await this.rollRepository.saveNotices(resent)
 

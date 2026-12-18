@@ -17,6 +17,7 @@ import { db } from "../store"
 import { verifyAssemblyPass } from "../token"
 import { countBallots } from "./voting"
 import { liveChange } from "../live-queue"
+import { SECOND_CALL_MIN_OWNERS } from "@/lib/business-days"
 
 // Mirrors backend desk.service, preview-check-in, register-attendee,
 // list-attendees and search-desk, and domain/assembly/desk.ts (F3-01,
@@ -379,7 +380,19 @@ const round4 = (value: number) => Math.round(value * 10_000) / 10_000
 const percentText = (value: number) =>
   `${value.toLocaleString("es-CO", { maximumFractionDigits: 4 })} %`
 
-// Mirrors domain/assembly/quorum.ts (F3-04, D-031).
+// Owners an attendee stands for: themselves with units of their own,
+// plus each owner who gave them a proxy (F4-05).
+export function ownersOf(attendee: Pick<MockAttendee, "units">) {
+  const own = attendee.units.some((unit) => unit.proxyId === null) ? 1 : 0
+  const proxies = new Set(
+    attendee.units
+      .filter((unit) => unit.proxyId !== null)
+      .map((unit) => unit.proxyId)
+  )
+  return own + proxies.size
+}
+
+// Mirrors domain/assembly/quorum.ts (F3-04, D-031; F4-05, D-043).
 export function quorumOf(assembly: MockAssembly): QuorumModel {
   const total = sum(rollOf(assembly.id))
   const attendees = attendeesOf(assembly.id)
@@ -390,6 +403,13 @@ export function quorumOf(assembly: MockAssembly): QuorumModel {
   const requiredPercent = condominium?.rules.quorumPercent ?? 50
   const presentPercent =
     total > 0 ? round4((totals.coefficient / total) * 100) : 0
+  const secondCall = Boolean(assembly.secondCallOf)
+  const owners = attendees
+    .filter(isPresent)
+    .reduce((total, attendee) => total + ownersOf(attendee), 0)
+  const reached = secondCall
+    ? owners >= SECOND_CALL_MIN_OWNERS
+    : presentPercent > requiredPercent
   const events = db().assemblyEvents.filter(
     (e) => e.assemblyId === assembly.id
   ).length
@@ -408,7 +428,9 @@ export function quorumOf(assembly: MockAssembly): QuorumModel {
     presentCoefficient: totals.coefficient,
     presentPercent,
     requiredPercent,
-    reached: presentPercent > requiredPercent,
+    reached,
+    secondCall,
+    owners,
     attendees: totals.attendees,
     units: totals.units,
     left: totals.left,
@@ -428,9 +450,19 @@ export function quorumOf(assembly: MockAssembly): QuorumModel {
   }
 }
 
-export const quorumSummary = (quorum: QuorumModel) =>
-  `${percentText(quorum.presentPercent)} presente; se requiere más del ` +
-  percentText(quorum.requiredPercent)
+export function quorumSummary(quorum: QuorumModel) {
+  if (quorum.secondCall) {
+    const owners = quorum.owners === 1 ? "propietario" : "propietarios"
+    return (
+      `${quorum.owners} ${owners} presente; en segunda convocatoria ` +
+      `se requieren al menos ${SECOND_CALL_MIN_OWNERS}`
+    )
+  }
+  return (
+    `${percentText(quorum.presentPercent)} presente; se requiere más del ` +
+    percentText(quorum.requiredPercent)
+  )
+}
 
 // GET /assemblies/:id/quorum
 export async function quorum(ctx: MockContext): Promise<QuorumModel> {

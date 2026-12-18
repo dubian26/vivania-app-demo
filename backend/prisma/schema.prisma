@@ -224,6 +224,9 @@ model Condominiums {
   // F2-06: minimum calendar days of notice (Ley 675 art. 39), D-025.
   ordinaryNoticeDays       Int         @default(15) @map("ordinary_notice_days")
   extraordinaryNoticeDays  Int         @default(15) @map("extraordinary_notice_days")
+  // F4-05 (D-043): whether Saturday counts as a business day when the
+  // second call is set for the third business day (art. 41).
+  saturdayIsBusinessDay    Boolean     @default(true) @map("saturday_is_business_day")
   createdAt                DateTime    @default(now()) @map("created_at")
   updatedAt                DateTime    @updatedAt @map("updated_at")
 
@@ -315,10 +318,14 @@ model Assemblies {
   startedAt      DateTime?        @map("started_at") @db.Timestamptz(3)
   finishedAt     DateTime?        @map("finished_at") @db.Timestamptz(3)
   agendaLockedAt DateTime?        @map("agenda_locked_at") @db.Timestamptz(3)
+  // F4-05 (D-043): the meeting without quorum this second call replaces.
+  secondCallOf   String?          @unique @map("second_call_of")
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
 
   condominium   Condominiums            @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  firstCall     Assemblies?             @relation("SecondCall", fields: [secondCallOf], references: [id])
+  secondCall    Assemblies?             @relation("SecondCall")
   agendaItems   AgendaItems[]
   rollUnits     AssemblyRollUnits[]
   notices       AssemblyNotices[]

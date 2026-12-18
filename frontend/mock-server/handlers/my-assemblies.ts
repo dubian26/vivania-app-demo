@@ -99,12 +99,13 @@ export async function listMine(
     )
     .filter((a) => attendanceOf(a, context).participates)
     .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt))
-    .map(({ id, type, scheduledAt, location, status }) => ({
+    .map(({ id, type, scheduledAt, location, status, secondCallOf }) => ({
       id,
       type,
       scheduledAt,
       location,
       status,
+      secondCallOf: secondCallOf ?? null,
     }))
 }
 
@@ -139,6 +140,7 @@ export async function getMine(ctx: MockContext): Promise<MyAssemblyModel> {
     scheduledAt: assembly.scheduledAt,
     location: assembly.location,
     status: assembly.status,
+    secondCallOf: assembly.secondCallOf ?? null,
     agenda: db()
       .agendaItems.filter((item) => item.assemblyId === assembly.id)
       .sort((a, b) => a.position - b.position)

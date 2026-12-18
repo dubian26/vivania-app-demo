@@ -29,6 +29,8 @@ import {
 } from '@/domain/assembly/assembly'
 import type { AssemblyEvent } from '@/domain/assembly/assembly-event'
 import type { AssemblyRepository } from '@/domain/assembly/assembly-repository'
+import type { CondominiumRepository } from '@/domain/condominium/condominium-repository'
+import type { SecondCallService } from '@/application/assembly/second-call.service'
 import { createTestContext, permission } from '../test-context'
 
 const ASSEMBLY = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
@@ -47,6 +49,7 @@ const makeAssembly = (status: AssemblyStatus, locked = false) =>
     startedAt: null,
     finishedAt: null,
     agendaLockedAt: locked ? new Date() : null,
+    secondCallOf: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   })
@@ -125,11 +128,19 @@ function setup(status: AssemblyStatus, items: AgendaItem[], locked = false) {
   const votingRepository = {
     listByAssembly: jest.fn().mockResolvedValue([]),
   }
+  const condominiums = { findById: jest.fn().mockResolvedValue(null) }
+  const secondCalls = {
+    prepare: jest.fn(),
+    save: jest.fn(),
+    announce: jest.fn(),
+  }
   const transitionDeps = [
     ...deps,
     quorum as unknown as QuorumService,
     verifications as unknown as VerificationService,
     votingService as unknown as VotingService,
+    condominiums as unknown as CondominiumRepository,
+    secondCalls as unknown as SecondCallService,
   ] as const
   const finishDeps = [
     ...deps,

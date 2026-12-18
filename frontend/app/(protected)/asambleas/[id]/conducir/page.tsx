@@ -65,6 +65,20 @@ export default async function ConducirAsambleaPage({ params }: Props) {
   // D-037: simple or detailed view, remembered on this device.
   const view = parseConductView(cookieStore.get(CONDUCT_VIEW_COOKIE)?.value)
 
+  // Before the deliberation the left column would hold only the
+  // quorum: the state and the agenda go under it to fill the width.
+  const sidePanels =
+    ["IN_PROGRESS", "SUSPENDED"].includes(assembly.status) ||
+    (votings?.length ?? 0) > 0 ||
+    verifications.history.length > 0
+  const conduct = (
+    <AssemblyConductPanel
+      assembly={assembly}
+      agenda={agenda}
+      quorumReached={quorum.reached}
+    />
+  )
+
   return (
     <ConductViewProvider initial={view}>
       <div className="flex w-full flex-col gap-3">
@@ -113,26 +127,28 @@ export default async function ConducirAsambleaPage({ params }: Props) {
         >
           <div className="flex min-w-0 flex-col gap-3">
             {showQuorum && <LiveQuorum initial={quorum} />}
-            <VotingPanel
-              assemblyId={assembly.id}
-              assemblyType={assembly.type}
-              status={assembly.status}
-              agenda={agenda}
-              votings={votings}
-              quorumReached={quorum.reached}
-            />
-            <VerificationPanel
-              assemblyId={assembly.id}
-              status={assembly.status}
-              verifications={verifications}
-            />
+            {sidePanels ? (
+              <>
+                <VotingPanel
+                  assemblyId={assembly.id}
+                  assemblyType={assembly.type}
+                  status={assembly.status}
+                  agenda={agenda}
+                  votings={votings}
+                  quorumReached={quorum.reached}
+                />
+                <VerificationPanel
+                  assemblyId={assembly.id}
+                  status={assembly.status}
+                  verifications={verifications}
+                />
+              </>
+            ) : (
+              conduct
+            )}
           </div>
           <div className="flex min-w-0 flex-col gap-3">
-            <AssemblyConductPanel
-              assembly={assembly}
-              agenda={agenda}
-              quorumReached={quorum.reached}
-            />
+            {sidePanels && conduct}
             <AssemblyEventLog events={events} />
           </div>
         </div>

@@ -46,6 +46,7 @@ export class ListMyAssembliesHandler
         scheduledAt: assembly.scheduledAt,
         location: assembly.location,
         status: assembly.status,
+        secondCallOf: assembly.secondCallOf,
       })
     }
     return items.sort(

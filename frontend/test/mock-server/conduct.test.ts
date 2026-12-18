@@ -171,6 +171,8 @@ describe("Conducir la asamblea en el modo demo", () => {
     const ended = await call(natalia, "POST", `/assemblies/${id}/transition`, {
       status: "FINISHED",
     })
-    expect(ended.body.message).toBe("Asamblea finalizada sin quórum.")
+    expect(ended.body.message).toMatch(
+      /^Asamblea finalizada sin quórum\. Segunda convocatoria: .*8:00 p\. m\.$/
+    )
   })
 })

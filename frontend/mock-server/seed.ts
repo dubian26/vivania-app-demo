@@ -470,6 +470,7 @@ export const DEFAULT_RULES: CondominiumRulesModel = {
   delinquentCanVote: true,
   ordinaryNoticeDays: 15,
   extraordinaryNoticeDays: 15,
+  saturdayIsBusinessDay: true,
 }
 
 export const seedCondominiums = (): CondominiumModel[] => {

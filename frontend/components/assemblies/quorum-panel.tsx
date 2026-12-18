@@ -13,6 +13,17 @@ const percent = (value: number) =>
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
 
+// F4-05 (art. 41): a second call needs two or more owners.
+function quorumGoal(quorum: QuorumModel) {
+  if (quorum.secondCall) {
+    return (
+      count(quorum.owners, "propietario", "propietarios") +
+      " · se requieren al menos 2"
+    )
+  }
+  return "presente · se requiere más del " + percent(quorum.requiredPercent)
+}
+
 /**
  * F3-04 (D-031): coefficient present against the roll, with the
  * threshold of the rules marked on the bar.
@@ -21,6 +32,7 @@ export function QuorumPanel({ quorum }: { quorum: QuorumModel }) {
   const { simple } = useConductView()
   const fill = Math.min(100, Math.max(0, quorum.presentPercent))
   const mark = Math.min(100, Math.max(0, quorum.requiredPercent))
+  const showMark = !quorum.secondCall
   const details = [
     count(quorum.attendees, "persona", "personas"),
     count(quorum.units, "unidad", "unidades"),
@@ -72,8 +84,7 @@ export function QuorumPanel({ quorum }: { quorum: QuorumModel }) {
             {percent(quorum.presentPercent)}
           </span>
           <span className="text-sm text-muted-foreground">
-            {"presente · se requiere más del " +
-              percent(quorum.requiredPercent)}
+            {quorumGoal(quorum)}
           </span>
         </div>
       )}
@@ -93,11 +104,13 @@ export function QuorumPanel({ quorum }: { quorum: QuorumModel }) {
           )}
           style={{ width: `${fill}%` }}
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-y-0 w-0.5 bg-foreground/70"
-          style={{ left: `${mark}%` }}
-        />
+        {showMark && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 w-0.5 bg-foreground/70"
+            style={{ left: `${mark}%` }}
+          />
+        )}
       </div>
       {simple ? (
         <QuorumFigures quorum={quorum} />
@@ -116,6 +129,15 @@ interface Figure {
 
 // D-037: the same details as icons with their number.
 function QuorumFigures({ quorum }: { quorum: QuorumModel }) {
+  const goal = quorum.secondCall
+    ? {
+        title: "Segunda convocatoria: se requieren al menos 2 propietarios",
+        text: `${quorum.owners} de 2 propietarios`,
+      }
+    : {
+        title: `Se requiere más del ${percent(quorum.requiredPercent)}`,
+        text: `Meta > ${percent(quorum.requiredPercent)}`,
+      }
   const figures: Figure[] = [
     {
       icon: Users,
@@ -163,11 +185,8 @@ function QuorumFigures({ quorum }: { quorum: QuorumModel }) {
           </li>
         )
       })}
-      <li
-        title={`Se requiere más del ${percent(quorum.requiredPercent)}`}
-        className="ml-auto text-xs tabular-nums"
-      >
-        {`Meta > ${percent(quorum.requiredPercent)}`}
+      <li title={goal.title} className="ml-auto text-xs tabular-nums">
+        {goal.text}
       </li>
     </ul>
   )

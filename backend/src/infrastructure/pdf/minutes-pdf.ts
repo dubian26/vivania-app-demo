@@ -244,6 +244,12 @@ function writeHeader(doc: Doc, data: MinutesData) {
   doc.font('Helvetica-Bold').fontSize(14).fillColor('black')
   doc.text(title, MARGIN, MARGIN, { width, align: 'center' })
   doc.moveDown(0.3)
+  if (data.assembly.firstCallAt) {
+    doc.fontSize(11).text('REUNIÓN DE SEGUNDA CONVOCATORIA', {
+      width,
+      align: 'center',
+    })
+  }
   doc.fontSize(12).text(data.condominium.name, { width, align: 'center' })
   const place =
     `NIT ${data.condominium.taxId} · ${data.condominium.address}, ` +
@@ -283,6 +289,13 @@ function writeMeeting(w: MinutesWriter, data: MinutesData) {
   w.field('Fecha', dateText(assembly.scheduledAt))
   w.field('Hora anunciada', timeText(assembly.scheduledAt))
   w.field('Lugar', assembly.location)
+  if (assembly.firstCallAt) {
+    w.field(
+      'Segunda convocatoria',
+      `de la reunión del ${dateText(assembly.firstCallAt)}, que no ` +
+        'tuvo quórum (art. 41)',
+    )
+  }
   if (assembly.convenedAt) {
     const failed =
       notices.failed > 0 ? ` (${notices.failed} sin entregar)` : ''
@@ -310,21 +323,47 @@ function writeQuorum(w: MinutesWriter, data: MinutesData) {
   const start = quorumAtStart(data)
   const required = percent(data.rules.quorumPercent)
   if (!start) {
+    w.paragraph(notInstalledText(data, required))
+    return
+  }
+  const people = start.attendees === 1 ? 'asistente' : 'asistentes'
+  const present =
+    `Al iniciar, a las ${timeText(data.assembly.startedAt)}, estaban ` +
+    `presentes ${start.attendees} ${people}`
+  if (data.assembly.firstCallAt) {
     w.paragraph(
-      'La asamblea no se instaló: el registro no alcanzó más del ' +
-        `${required} de los coeficientes y se dio por terminada sin ` +
-        'quórum (art. 45). Procede la reunión de segunda convocatoria ' +
+      `${present}, que representan a ${start.owners} propietarios, con ` +
+        `el ${percent(start.percent)} de los coeficientes. En segunda ` +
+        'convocatoria basta un número plural de propietarios, cualquiera ' +
+        'que sea el coeficiente: hubo quórum para deliberar y decidir ' +
         '(art. 41).',
     )
     return
   }
-  const people = start.attendees === 1 ? 'asistente' : 'asistentes'
   w.paragraph(
-    `Al iniciar, a las ${timeText(data.assembly.startedAt)}, estaban ` +
-      `presentes ${start.attendees} ${people} con el ` +
-      `${percent(start.percent)} de los coeficientes. El reglamento ` +
-      `exige más del ${required}: hubo quórum para deliberar y decidir ` +
-      '(art. 45).',
+    `${present} con el ${percent(start.percent)} de los coeficientes. ` +
+      `El reglamento exige más del ${required}: hubo quórum para ` +
+      'deliberar y decidir (art. 45).',
+  )
+}
+
+/** F4-05 (D-043): a meeting that never started, and what follows. */
+function notInstalledText(data: MinutesData, required: string) {
+  if (data.assembly.firstCallAt) {
+    return (
+      'La reunión de segunda convocatoria no se instaló: no asistió un ' +
+      'número plural de propietarios (art. 41).'
+    )
+  }
+  const failed =
+    'La asamblea no se instaló: el registro no alcanzó más del ' +
+    `${required} de los coeficientes y se dio por terminada sin ` +
+    'quórum (art. 45).'
+  const next = data.assembly.secondCallAt
+  if (!next) return `${failed} Procede la segunda convocatoria (art. 41).`
+  return (
+    `${failed} Quedó convocada la reunión de segunda convocatoria para ` +
+    `el ${dateText(next)}, a las ${timeText(next)} (art. 41).`
   )
 }
 

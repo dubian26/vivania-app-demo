@@ -85,6 +85,7 @@ function writeSummary(book: ExcelJS.Workbook, data: MinutesData) {
     ["Copropiedad", data.condominium.name],
     ["NIT", data.condominium.taxId],
     ["Asamblea", TYPE_LABELS[data.assembly.type]],
+    ["Convocatoria", callLabel(data)],
     ["Fecha y hora anunciada", local(data.assembly.scheduledAt), DATE_TIME],
     ["Lugar", data.assembly.location],
     ["Convocada", local(data.assembly.convenedAt), DATE_TIME],
@@ -95,10 +96,20 @@ function writeSummary(book: ExcelJS.Workbook, data: MinutesData) {
     ["Coeficiente del padrón (%)", data.roll.coefficient, COEFFICIENT],
     ["Asistentes registrados", data.attendees.length],
     ["Quórum de constitución (%)", start ? start.percent : null, COEFFICIENT],
+    ["Propietarios al iniciar", start ? start.owners : null],
     ["Hubo quórum al iniciar", start ? yesNo(start.reached) : null],
-    ["Quórum exigido (más de, %)", data.rules.quorumPercent],
+    data.assembly.firstCallAt
+      ? ["Quórum exigido", "Número plural de propietarios (art. 41)"]
+      : ["Quórum exigido (más de, %)", data.rules.quorumPercent],
     ["Votación por", basisLabel(data.rules.votingBasis)],
   ]
+  if (data.assembly.secondCallAt) {
+    rows.push([
+      "Segunda convocatoria",
+      local(data.assembly.secondCallAt),
+      DATE_TIME,
+    ])
+  }
   for (const signer of data.signers) {
     rows.push([SIGNER_ROLE_LABELS[signer.role], signer.fullName])
   }
@@ -112,6 +123,19 @@ function writeSummary(book: ExcelJS.Workbook, data: MinutesData) {
     if (format && value !== null) row.getCell(2).numFmt = format
     row.getCell(2).alignment = { horizontal: "left" }
   }
+}
+
+/** F4-05: first call, or the second one of the meeting without quorum. */
+function callLabel(data: MinutesData) {
+  const first = data.assembly.firstCallAt
+  if (!first) return "Primera"
+  const day = new Intl.DateTimeFormat("es-CO", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "America/Bogota",
+  }).format(first)
+  return `Segunda (art. 41), de la reunión del ${day}`
 }
 
 const basisLabel = (basis: MinutesData["rules"]["votingBasis"]) =>

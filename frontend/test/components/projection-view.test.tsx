@@ -28,6 +28,8 @@ const QUORUM: QuorumModel = {
   presentPercent: 60,
   requiredPercent: 50,
   reached: true,
+  secondCall: false,
+  owners: 3,
   attendees: 5,
   units: 7,
   left: 0,

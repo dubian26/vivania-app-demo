@@ -15,6 +15,7 @@ import {
 import { db, findCondominiumById } from "../store"
 import { fileResponse, loadAssembly } from "./assembly-files"
 import { loadMine } from "./my-assemblies"
+import { ownersOf } from "./desk"
 import { takeUpload } from "./uploads"
 import { recordAudit, userActor, type AuditActor } from "../audit"
 import { getFile, putFile } from "../files"
@@ -94,6 +95,12 @@ export function minutesData(
   )
   const votings = of(store.votings)
   const audit = auditOf(assemblyId)
+  const firstCall = store.assemblies.find(
+    (a) => a.id === assembly.secondCallOf
+  )
+  const secondCall = store.assemblies.find(
+    (a) => a.secondCallOf === assembly.id
+  )
   const pauses = byTime(of(store.assemblyEvents)).filter(
     (event) => event.type === "SUSPENDED" || event.type === "RESUMED"
   )
@@ -111,6 +118,9 @@ export function minutesData(
       convenedAt: dateOrNull(assembly.convenedAt),
       startedAt: dateOrNull(assembly.startedAt),
       finishedAt: dateOrNull(assembly.finishedAt),
+      // F4-05: a second call and the meeting it replaces name each other.
+      firstCallAt: firstCall ? date(firstCall.scheduledAt) : null,
+      secondCallAt: secondCall ? date(secondCall.scheduledAt) : null,
     },
     rules: {
       quorumPercent: condominium.rules.quorumPercent,
@@ -135,6 +145,7 @@ export function minutesData(
         document: attendee.document,
         method: attendee.method,
         registeredAt: date(attendee.registeredAt),
+        owners: ownersOf(attendee),
         units: attendee.units.map((unit) => ({
           label: unitLabel(unit),
           coefficient: unit.coefficient,

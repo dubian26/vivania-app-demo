@@ -358,6 +358,8 @@ function parseRules(body: Partial<CondominiumRulesModel>) {
     delinquentCanVote: body.delinquentCanVote!,
     ordinaryNoticeDays,
     extraordinaryNoticeDays,
+    // F4-05: optional so older clients keep working (D-043).
+    saturdayIsBusinessDay: body.saturdayIsBusinessDay !== false,
   }
   return rules
 }

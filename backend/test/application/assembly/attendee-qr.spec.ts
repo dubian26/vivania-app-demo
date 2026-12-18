@@ -14,6 +14,7 @@ const assembly = Assembly.fromDB({
   startedAt: null,
   finishedAt: null,
   agendaLockedAt: null,
+  secondCallOf: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 })

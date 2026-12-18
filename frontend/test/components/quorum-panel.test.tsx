@@ -12,6 +12,8 @@ const BASE: QuorumModel = {
   presentPercent: 48.5,
   requiredPercent: 50,
   reached: false,
+  secondCall: false,
+  owners: 3,
   attendees: 12,
   units: 19,
   left: 1,

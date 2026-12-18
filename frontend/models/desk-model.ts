@@ -106,8 +106,13 @@ export interface QuorumModel {
   presentPercent: number
   // Threshold of the rules (art. 45: more than half).
   requiredPercent: number
-  // Present strictly above the threshold.
+  // Present strictly above the threshold; in a second call, at least two
+  // owners present or represented (art. 41, D-043).
   reached: boolean
+  // F4-05: the meeting decides with any plural number of owners.
+  secondCall: boolean
+  // Owners present in person or through a proxy.
+  owners: number
   attendees: number
   units: number
   left: number

@@ -34,6 +34,7 @@ const assembly = (status: AssemblyStatus = 'DRAFT') =>
     startedAt: null,
     finishedAt: null,
     agendaLockedAt: null,
+    secondCallOf: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   })

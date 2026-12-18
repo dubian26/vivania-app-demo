@@ -41,6 +41,7 @@ function data(units: MyUnitModel[], ownedCoefficient: number): MyUnitsModel {
       delinquentCanVote: true,
       ordinaryNoticeDays: 15,
       extraordinaryNoticeDays: 15,
+      saturdayIsBusinessDay: true,
     },
     units,
     ownedCoefficient,

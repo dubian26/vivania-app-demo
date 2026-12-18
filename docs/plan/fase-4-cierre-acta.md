@@ -3,10 +3,11 @@
 **Objetivo:** que la asamblea quede documentada y se pueda defender ante una
 impugnación.
 
-- Estado: 🔄 En curso
+- Estado: ✅ Completa
 - Decisiones: [D-001](decisiones.md#d-001), [D-013](decisiones.md#d-013),
   [D-039](decisiones.md#d-039),
-  [D-040](decisiones.md#d-040), [D-041](decisiones.md#d-041), [D-042](decisiones.md#d-042)
+  [D-040](decisiones.md#d-040), [D-041](decisiones.md#d-041), [D-042](decisiones.md#d-042),
+  [D-043](decisiones.md#d-043)
 - Depende de: Fase 3
 - Volver al [plan](README.md)
 
@@ -18,7 +19,7 @@ impugnación.
 | F4-02 | Revisión y aprobación del acta por la comisión verificadora | ✅ Hecho | PR #51 (D-041): pantalla «Acta» con firmantes y resúmenes; aprobación en «Mis asambleas» o con el acta firmada en papel; PDF congelado con su huella |
 | F4-03 | Publicación del acta a los copropietarios | ✅ Hecho | PR #51 (D-041): correo a los propietarios del padrón y descarga en «Mis asambleas», sin enlace público |
 | F4-04 | Registro de auditoría inmutable de cada check-in, verificación y voto (fecha, hora y dispositivo) | ✅ Hecho | PR #47 (D-039): bitácora encadenada por hash, solo agregar (disparador en Postgres), pantalla «Auditoría» |
-| F4-05 | Segunda convocatoria cuando no hay quórum (art. 41) | ⬜ Pendiente | |
+| F4-05 | Segunda convocatoria cuando no hay quórum (art. 41) | ✅ Hecho | PR #53 (D-043): al finalizar sin quórum se convoca sola para el tercer día hábil, 8:00 p. m., con el mismo orden del día y padrón; decide con dos o más propietarios |
 | F4-06 | Exportación a Excel de asistencia y resultados | ✅ Hecho | PR #52 (D-042): «Excel» en el menú de la asamblea finalizada, `.xlsx` con resumen, asistencia, entradas y salidas, verificaciones, orden del día y votaciones |
 | F4-07 | Constancia de la continuidad del quórum en el acta (art. 42) | ✅ Hecho | PR #48 (D-040): sección «Continuidad del quórum» con cada verificación, suspensiones, salidas y regresos |
 
@@ -39,7 +40,7 @@ Cada tanda es un PR, en orden por dependencias (acordado con Dubian el
 3. F4-02 + F4-03: presidente, secretario y comisión verificadora;
    aprobación y publicación del acta. ✅ PR #51
 4. F4-06: exportar a Excel asistencia, verificaciones y resultados. ✅ PR #52
-5. F4-05: segunda convocatoria (art. 41).
+5. F4-05: segunda convocatoria (art. 41). ✅ PR #53
 
 ## Preguntas resueltas
 
@@ -162,3 +163,28 @@ Cada tanda es un PR, en orden por dependencias (acordado con Dubian el
 - Sin votos nominales: solo totales, como el acta (D-040).
 - Botón «Excel» en el menú de acciones del detalle, después de «Acta».
   Demo: mismo archivo en `mock-server/report.ts`.
+
+### Segunda convocatoria (F4-05, tanda 5)
+
+- Al pasar de registro a finalizada sin quórum, la API crea otra
+  asamblea ya convocada (`Assemblies.second_call_of` apunta a la
+  primera, única) con el mismo tipo, modalidad, lugar, orden del día y
+  padrón congelado. No copia documentos ni poderes: los propietarios
+  vuelven a otorgarlos. Una segunda convocatoria fallida no crea otra.
+- Fecha: tercer día hábil después del día de la reunión (o de hoy, si
+  se cierra después), a las 8:00 p. m. de Colombia. Se saltan domingos
+  y festivos (Ley 51 de 1983, con Semana Santa); el sábado cuenta según
+  el reglamento («El sábado cuenta como día hábil», sí por defecto).
+  Código en `domain/assembly/second-call.ts` y su espejo
+  `frontend/lib/business-days.ts`.
+- Quórum de la segunda: dos o más propietarios presentes o
+  representados (cada apoderado cuenta por cada propietario que
+  representa). Las mayorías de las votaciones no cambian (calificada
+  sigue en el % del reglamento).
+- Aviso por correo a los propietarios del padrón con la constancia del
+  art. 41, tras el commit; se reenvía como cualquier convocatoria.
+- Pantallas: el detalle de la primera enlaza la segunda con su fecha;
+  la segunda dice «(segunda convocatoria)» y enlaza la primera. Conducir
+  y Proyectar muestran propietarios contra «al menos 2». El acta y el
+  Excel indican la convocatoria y, si no hubo quórum, la fecha de la
+  segunda.

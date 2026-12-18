@@ -132,7 +132,18 @@ export async function search(ctx: MockContext): Promise<Result<AssemblyModel>> {
 // GET /assemblies/:id
 export async function get(ctx: MockContext): Promise<AssemblyModel> {
   const condominiumId = await scopedRequest(ctx, "/asambleas/acceso")
-  return findAssembly(condominiumId, ctx.params.id)
+  const assembly = findAssembly(condominiumId, ctx.params.id)
+  // F4-05: the detail links the second call of a meeting (D-043).
+  const second = assembliesOf(condominiumId).find(
+    (a) => a.secondCallOf === assembly.id
+  )
+  return {
+    ...assembly,
+    secondCallOf: assembly.secondCallOf ?? null,
+    secondCall: second
+      ? { id: second.id, scheduledAt: second.scheduledAt }
+      : null,
+  }
 }
 
 // POST /assemblies: starts as a draft.
@@ -155,6 +166,7 @@ export async function create(ctx: MockContext): Promise<IdResult> {
     startedAt: null,
     finishedAt: null,
     agendaLockedAt: null,
+    secondCallOf: null,
     createdAt: ts,
     updatedAt: ts,
   }

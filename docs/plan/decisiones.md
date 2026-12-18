@@ -837,3 +837,22 @@ Requisitos: F4-02, F4-03.
   ordenar. Solo totales por votación, sin votos nominales.
 
 Requisitos: F4-06.
+
+## D-043
+
+**La segunda convocatoria se crea sola al finalizar sin quórum** · 2026-12-18 · Vigente
+
+- Si el moderador finaliza desde el registro sin quórum, queda
+  convocada una nueva reunión para el tercer día hábil siguiente a las
+  8:00 p. m. (Ley 675, art. 41), con el mismo orden del día y padrón.
+  Documentos y poderes no se copian.
+- Días hábiles: sin domingos ni festivos de Colombia. El sábado es un
+  ajuste del reglamento y por defecto cuenta como hábil (lo eligió
+  Dubian).
+- Quórum: dos o más propietarios presentes o representados. Las
+  mayorías calificadas siguen exigiendo el porcentaje del reglamento.
+- El aviso por correo cita el art. 41. Una segunda convocatoria sin
+  quórum no genera una tercera.
+
+Requisitos: F4-05.
+
