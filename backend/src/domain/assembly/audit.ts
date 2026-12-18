@@ -17,6 +17,10 @@ export const AUDIT_KINDS = [
   'PRESENCE_CONFIRMED',
   'VERIFICATION_CLOSED',
   'BALLOT',
+  // F4-02/F4-03 (D-041): the minutes.
+  'MINUTES_SUBMITTED',
+  'MINUTES_SIGNER_APPROVED',
+  'MINUTES_APPROVED',
 ] as const
 export type AuditKind = (typeof AUDIT_KINDS)[number]
 

@@ -6,7 +6,7 @@ impugnación.
 - Estado: 🔄 En curso
 - Decisiones: [D-001](decisiones.md#d-001), [D-013](decisiones.md#d-013),
   [D-039](decisiones.md#d-039),
-  [D-040](decisiones.md#d-040)
+  [D-040](decisiones.md#d-040), [D-041](decisiones.md#d-041)
 - Depende de: Fase 3
 - Volver al [plan](README.md)
 
@@ -15,8 +15,8 @@ impugnación.
 | ID | Requisito | Estado | Evidencia / notas |
 |---|---|---|---|
 | F4-01 | Acta automática en PDF: asistentes, quórum en cada verificación, resultados de cada punto con coeficientes y horarios | ✅ Hecho | PR #48 (D-040): borrador en PDF desde el servidor (pdfkit), botón «Acta» al finalizar |
-| F4-02 | Revisión y aprobación del acta por la comisión verificadora | ⬜ Pendiente | |
-| F4-03 | Publicación del acta a los copropietarios | ⬜ Pendiente | |
+| F4-02 | Revisión y aprobación del acta por la comisión verificadora | ✅ Hecho | PR #51 (D-041): pantalla «Acta» con firmantes y resúmenes; aprobación en «Mis asambleas» o con el acta firmada en papel; PDF congelado con su huella |
+| F4-03 | Publicación del acta a los copropietarios | ✅ Hecho | PR #51 (D-041): correo a los propietarios del padrón y descarga en «Mis asambleas», sin enlace público |
 | F4-04 | Registro de auditoría inmutable de cada check-in, verificación y voto (fecha, hora y dispositivo) | ✅ Hecho | PR #47 (D-039): bitácora encadenada por hash, solo agregar (disparador en Postgres), pantalla «Auditoría» |
 | F4-05 | Segunda convocatoria cuando no hay quórum (art. 41) | ⬜ Pendiente | |
 | F4-06 | Exportación a Excel de asistencia y resultados | ⬜ Pendiente | |
@@ -37,7 +37,7 @@ Cada tanda es un PR, en orden por dependencias (acordado con Dubian el
    verificación (continuidad, art. 42), entradas y salidas, y cada punto
    con sus votaciones, coeficientes y horas. ✅ PR #48
 3. F4-02 + F4-03: presidente, secretario y comisión verificadora;
-   aprobación y publicación del acta.
+   aprobación y publicación del acta. ✅ PR #51
 4. F4-06: exportar a Excel asistencia, verificaciones y resultados.
 5. F4-05: segunda convocatoria (art. 41).
 
@@ -120,3 +120,27 @@ Cada tanda es un PR, en orden por dependencias (acordado con Dubian el
 - Demo: el mismo armado y dibujo en `mock-server/minutes.ts` y
   `mock-server/handlers/minutes.ts`; pdfkit va en `serverExternalPackages`
   de Next porque lee sus fuentes del disco.
+
+### Revisión, aprobación y publicación (F4-02 + F4-03, tanda 3)
+
+- Tablas `AssemblyMinutes` (estado DRAFT → IN_REVIEW → APPROVED,
+  resúmenes por punto, observaciones, huella y archivo congelado) y
+  `AssemblyMinutesSigners` (presidente, secretario y hasta 5 de la
+  comisión, elegidos entre los asistentes).
+- Permiso nuevo `/asambleas/acta` (Webadmin, Administrador): pantalla
+  `/asambleas/[id]/acta`, `GET|PUT /assemblies/:id/minutes/review`,
+  `POST .../minutes/submit` y `POST|GET .../minutes/signed`.
+- Guardar en revisión borra las aprobaciones dadas: los firmantes
+  aprueban de nuevo. Enviar a revisión exige presidente y secretario y
+  avisa por correo a los firmantes con cuenta.
+- Cada firmante aprueba desde «Mis asambleas»
+  (`POST /assemblies/:id/mine/minutes/approve`) y ve el borrador
+  (`GET .../mine/minutes`). Con la última aprobación el acta se congela.
+- Si algún firmante no tiene cuenta, el administrador sube el acta
+  firmada (FileUpload, un archivo) y eso la aprueba.
+- Al aprobar se dibuja el PDF final (fecha y forma de aprobación, nota
+  de cada firmante), se guarda en el almacenamiento de archivos con su
+  SHA-256 y desde entonces se sirve ese mismo archivo. Bitácora:
+  `MINUTES_SUBMITTED`, `MINUTES_SIGNER_APPROVED`, `MINUTES_APPROVED`.
+- Publicación: correo a los propietarios del padrón con enlace a «Mis
+  asambleas», donde cualquier participante descarga el acta aprobada.

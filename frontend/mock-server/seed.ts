@@ -1,3 +1,8 @@
+import type {
+  MinutesApproval,
+  MinutesStatus,
+  SignerRole,
+} from "@/models/minutes-model"
 import type { PermissionModel, PermissionType } from "@/models/permission-model"
 import type {
   CondominiumModel,
@@ -362,6 +367,8 @@ export const seedPermissions = (): PermissionModel[] => [
     13,
     "0010"
   ),
+  // F4-02 (D-041): prepares and approves the minutes.
+  perm("1008", "/asambleas/acta", "Acta", "ACTION", "FileText", 14, "0010"),
   perm("0801", "/reglamento/acceso", "Acceso", "ACTION", "LogIn", 1, "0008"),
   perm("0802", "/reglamento/editar", "Editar", "ACTION", "Edit", 5, "0008"),
 ]
@@ -394,6 +401,7 @@ const CONDO_ADMIN = [
     "1005",
     "1006",
     "1007",
+    "1008",
   ]),
 ]
 // F1-13: read-only units for the registration desk; the moderator also
@@ -814,6 +822,34 @@ export interface MockAttendanceMove {
   byName: string
   selfService: boolean
   at: string
+}
+
+// F4-02/F4-03 (D-041): review and approval of the minutes.
+export interface MockMinutesSigner {
+  attendeeId: string
+  role: SignerRole
+  position: number
+  fullName: string
+  userId: string | null
+  approvedAt: string | null
+}
+
+export interface MockMinutesReview {
+  assemblyId: string
+  status: MinutesStatus
+  summaries: Record<string, string>
+  observations: string | null
+  signers: MockMinutesSigner[]
+  updatedBy: string
+  updatedAt: string
+  submittedAt: string | null
+  approvedAt: string | null
+  approvedVia: MinutesApproval | null
+  pdfKey: string | null
+  pdfHash: string | null
+  signedKey: string | null
+  signedFileName: string | null
+  signedContentType: string | null
 }
 
 // F3-08: log of the day of the assembly.

@@ -28,6 +28,10 @@ import type {
   DeskPreviewModel,
   QuorumModel,
 } from "@/models/desk-model"
+import type {
+  MinutesReviewInput,
+  MinutesReviewModel,
+} from "@/models/minutes-model"
 import type { IdResult } from "@/models/id-result"
 import type {
   PassInputModel,
@@ -459,6 +463,54 @@ class AssemblyRepository extends HttpClient {
   // F4-01 (D-040): draft of the minutes as PDF, once it finished.
   downloadMinutes(id: string): Promise<Blob> {
     return this.download(`/assemblies/${id}/minutes`)
+  }
+
+  // F4-02/F4-03 (D-041): review and approval of the minutes.
+  async getMinutesReview(
+    id: string
+  ): Promise<MinutesReviewModel | undefined> {
+    const url = `/assemblies/${id}/minutes/review`
+    const response = await this.http("GET", url, { cache: "no-store" })
+    return this.getData<MinutesReviewModel>(response)
+  }
+
+  async saveMinutesReview(
+    id: string,
+    body: MinutesReviewInput
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/minutes/review`
+    const response = await this.http("PUT", url, { body })
+    return this.getData<IdResult>(response)
+  }
+
+  async submitMinutes(id: string): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/minutes/submit`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
+  }
+
+  /** The scan signed on paper approves the minutes. */
+  async signedMinutes(
+    id: string,
+    uploadKey: string
+  ): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/minutes/signed`
+    const response = await this.http("POST", url, { body: { uploadKey } })
+    return this.getData<IdResult>(response)
+  }
+
+  downloadSignedMinutes(id: string): Promise<Blob> {
+    return this.download(`/assemblies/${id}/minutes/signed`)
+  }
+
+  downloadMyMinutes(id: string): Promise<Blob> {
+    return this.download(`/assemblies/${id}/mine/minutes`)
+  }
+
+  async approveMyMinutes(id: string): Promise<IdResult | undefined> {
+    const url = `/assemblies/${id}/mine/minutes/approve`
+    const response = await this.http("POST", url)
+    return this.getData<IdResult>(response)
   }
 
   private async download(url: string): Promise<Blob> {

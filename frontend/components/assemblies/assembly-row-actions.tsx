@@ -29,6 +29,7 @@ import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import type { AssemblyModel } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
+import { minutesFileName } from "@/lib/minutes-review"
 import { saveFile } from "@/lib/save-file"
 import {
   ChevronDown,
@@ -51,12 +52,6 @@ const CONVENE_MESSAGE =
   "enviará la convocatoria por correo a cada propietario. Después no " +
   "podrás cambiar la fecha, la hora ni el lugar."
 const NOT_DRAFT = "Solo se modifican asambleas en borrador"
-
-// Day of the assembly in Colombia, for the name of the file.
-const minutesDay = (at: string) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(
-    new Date(at)
-  )
 
 interface Props {
   assembly: AssemblyModel
@@ -104,7 +99,7 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
     setDownloading(true)
     const blob = await run(createAssemblyRepo().downloadMinutes(assembly.id))
     setDownloading(false)
-    if (blob) saveFile(blob, `Acta ${minutesDay(assembly.scheduledAt)}.pdf`)
+    if (blob) saveFile(blob, minutesFileName(assembly.scheduledAt))
   }
 
   const handleConvene = async () => {
@@ -169,10 +164,13 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
       busy: downloading,
       text: "Acta",
       permissionPath: "/asambleas/acceso",
-      description: finished ? "Descargar acta" : "Disponible al finalizar",
+      description: finished ? "Acta" : "Disponible al finalizar",
       ariaLabel: `Acta de ${label}`,
       disabled: !finished || downloading,
-      onClick: handleMinutes,
+      // F4-02: whoever prepares the minutes opens their page.
+      onClick: authorizedTo("/asambleas/acta")
+        ? () => router.push(`/asambleas/${assembly.id}/acta`)
+        : handleMinutes,
     },
     {
       key: "audit",

@@ -1,8 +1,19 @@
 import { GetMyAssemblyQuery } from '@/application/assembly/get-my-assembly.query'
 import { GetMyDocumentFileQuery } from '@/application/assembly/get-my-document-file.query'
 import { ListMyAssembliesQuery } from '@/application/assembly/list-my-assemblies.query'
+import {
+  ApproveMyMinutesCommand,
+  GetMyMinutesFileQuery,
+} from '@/application/assembly/minutes-review.commands'
 import { Mediator } from '@/base/mediator'
-import { Controller, Get, Param, Res } from '@nestjs/common'
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Res,
+} from '@nestjs/common'
 import { type FastifyReply } from 'fastify'
 import { sendFile } from '../send-file'
 
@@ -35,5 +46,24 @@ export class MyAssemblyController {
       new GetMyDocumentFileQuery({ assemblyId, id }),
     )
     return sendFile(reply, file)
+  }
+
+  /** F4-03: the approved minutes; the draft for a signer in review. */
+  @Get(':assemblyId/mine/minutes')
+  async minutes(
+    @Param('assemblyId') assemblyId: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const file = await this.mediator.send(
+      new GetMyMinutesFileQuery(assemblyId),
+    )
+    return sendFile(reply, file)
+  }
+
+  /** F4-02: a signer approves the minutes. */
+  @Post(':assemblyId/mine/minutes/approve')
+  @HttpCode(200)
+  approveMinutes(@Param('assemblyId') assemblyId: string) {
+    return this.mediator.send(new ApproveMyMinutesCommand(assemblyId))
   }
 }

@@ -302,31 +302,32 @@ model UnitResidents {
 // F2-01/F2-02: assembly of co-owners. Date and time are stored as an
 // instant; the UI shows them in Colombia time (UTC-5).
 model Assemblies {
-  id            String           @id @default(uuid())
-  condominiumId String
-  type          AssemblyType
-  modality      AssemblyModality @default(IN_PERSON)
-  scheduledAt   DateTime         @map("scheduled_at") @db.Timestamptz(3)
-  location      String           @db.VarChar(150)
-  status        AssemblyStatus   @default(DRAFT)
-  convenedAt    DateTime?        @map("convened_at") @db.Timestamptz(3)
+  id             String           @id @default(uuid())
+  condominiumId  String
+  type           AssemblyType
+  modality       AssemblyModality @default(IN_PERSON)
+  scheduledAt    DateTime         @map("scheduled_at") @db.Timestamptz(3)
+  location       String           @db.VarChar(150)
+  status         AssemblyStatus   @default(DRAFT)
+  convenedAt     DateTime?        @map("convened_at") @db.Timestamptz(3)
   // F3-08: first time it went IN_PROGRESS, when it ended and when the
   // first agenda item finished (the agenda is fixed from then, D-024).
-  startedAt      DateTime?       @map("started_at") @db.Timestamptz(3)
-  finishedAt     DateTime?       @map("finished_at") @db.Timestamptz(3)
-  agendaLockedAt DateTime?       @map("agenda_locked_at") @db.Timestamptz(3)
-  createdAt     DateTime         @default(now()) @map("created_at")
-  updatedAt     DateTime         @updatedAt @map("updated_at")
+  startedAt      DateTime?        @map("started_at") @db.Timestamptz(3)
+  finishedAt     DateTime?        @map("finished_at") @db.Timestamptz(3)
+  agendaLockedAt DateTime?        @map("agenda_locked_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
 
-  condominium Condominiums  @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
-  agendaItems AgendaItems[]
-  rollUnits   AssemblyRollUnits[]
-  notices     AssemblyNotices[]
-  documents   AssemblyDocuments[]
-  proxies     AssemblyProxies[]
-  events      AssemblyEvents[]
-  audit       AssemblyAudit[]
-  attendees   AssemblyAttendees[]
+  condominium   Condominiums            @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  agendaItems   AgendaItems[]
+  rollUnits     AssemblyRollUnits[]
+  notices       AssemblyNotices[]
+  documents     AssemblyDocuments[]
+  proxies       AssemblyProxies[]
+  events        AssemblyEvents[]
+  audit         AssemblyAudit[]
+  minutes       AssemblyMinutes?
+  attendees     AssemblyAttendees[]
   verifications AssemblyVerifications[]
   votings       AssemblyVotings[]
 
@@ -335,20 +336,20 @@ model Assemblies {
 
 // Orden del día (F2-03). An item with question + majority is voted (F2-04).
 model AgendaItems {
-  id          String        @id @default(uuid())
-  assemblyId  String        @map("assembly_id")
+  id          String           @id @default(uuid())
+  assemblyId  String           @map("assembly_id")
   position    Int
-  title       String        @db.VarChar(200)
-  description String?       @db.VarChar(1000)
-  question    String?       @db.VarChar(300)
+  title       String           @db.VarChar(200)
+  description String?          @db.VarChar(1000)
+  question    String?          @db.VarChar(300)
   majority    MajorityType?
   // Answers of a multiple-choice question; empty = Sí/No/Abstención.
-  options     String[]      @default([])
+  options     String[]         @default([])
   status      AgendaItemStatus @default(PENDING)
-  startedAt   DateTime?     @map("started_at") @db.Timestamptz(3)
-  finishedAt  DateTime?     @map("finished_at") @db.Timestamptz(3)
-  createdAt   DateTime      @default(now()) @map("created_at")
-  updatedAt   DateTime      @updatedAt @map("updated_at")
+  startedAt   DateTime?        @map("started_at") @db.Timestamptz(3)
+  finishedAt  DateTime?        @map("finished_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
 
   assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
 
@@ -379,20 +380,20 @@ model AssemblyEvents {
 // carries the hash of the previous one; a trigger refuses UPDATE and
 // DELETE (rows only go away with their assembly).
 model AssemblyAudit {
-  id            String   @id @default(uuid())
-  assemblyId    String   @map("assembly_id")
-  seq           Int
-  kind          String   @db.VarChar(40)
-  at            DateTime @db.Timestamptz(3)
-  actorId       String?  @map("actor_id")
-  actorName     String   @map("actor_name") @db.VarChar(101)
-  attendeeId    String?  @map("attendee_id")
-  attendeeName  String?  @map("attendee_name") @db.VarChar(101)
-  deviceHash    String?  @map("device_hash") @db.VarChar(64)
-  userAgent     String?  @map("user_agent") @db.VarChar(300)
-  detail        Json
-  prevHash      String   @map("prev_hash") @db.VarChar(64)
-  hash          String   @db.VarChar(64)
+  id           String   @id @default(uuid())
+  assemblyId   String   @map("assembly_id")
+  seq          Int
+  kind         String   @db.VarChar(40)
+  at           DateTime @db.Timestamptz(3)
+  actorId      String?  @map("actor_id")
+  actorName    String   @map("actor_name") @db.VarChar(101)
+  attendeeId   String?  @map("attendee_id")
+  attendeeName String?  @map("attendee_name") @db.VarChar(101)
+  deviceHash   String?  @map("device_hash") @db.VarChar(64)
+  userAgent    String?  @map("user_agent") @db.VarChar(300)
+  detail       Json
+  prevHash     String   @map("prev_hash") @db.VarChar(64)
+  hash         String   @db.VarChar(64)
 
   assembly Assemblies @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
 
@@ -421,9 +422,9 @@ model AssemblyAttendees {
   deviceHash     String?       @map("device_hash") @db.VarChar(64)
   deviceBoundAt  DateTime?     @map("device_bound_at") @db.Timestamptz(3)
 
-  assembly Assemblies              @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
-  units    AssemblyAttendeeUnits[]
-  moves    AssemblyAttendanceMoves[]
+  assembly      Assemblies                          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  units         AssemblyAttendeeUnits[]
+  moves         AssemblyAttendanceMoves[]
   confirmations AssemblyVerificationConfirmations[]
   ballots       AssemblyBallots[]
 
@@ -474,36 +475,36 @@ model AssemblyVerificationConfirmations {
 // it opens; the tally is stored when it closes. Weights are coefficient
 // or units (votingBasis).
 model AssemblyVotings {
-  id              String      @id @default(uuid())
-  assemblyId      String      @map("assembly_id")
-  itemId          String      @map("item_id")
+  id              String       @id @default(uuid())
+  assemblyId      String       @map("assembly_id")
+  itemId          String       @map("item_id")
   // True for the question prepared in the agenda; false if written live.
-  planned         Boolean     @default(true)
+  planned         Boolean      @default(true)
   // Presence check launched with it (D-005).
-  verificationId  String?     @map("verification_id")
-  question        String      @db.VarChar(300)
+  verificationId  String?      @map("verification_id")
+  question        String       @db.VarChar(300)
   majority        MajorityType
   // Multiple choice, single answer; empty = Sí/No/Abstención.
-  options         String[]    @default([])
+  options         String[]     @default([])
   basis           VotingBasis
-  openedBy        String      @map("opened_by")
-  openedByName    String      @map("opened_by_name") @db.VarChar(101)
-  openedAt        DateTime    @map("opened_at") @db.Timestamptz(3)
-  closedAt        DateTime?   @map("closed_at") @db.Timestamptz(3)
-  closedByName    String?     @map("closed_by_name") @db.VarChar(101)
-  yes             Decimal?    @db.Decimal(12, 6)
-  no              Decimal?    @db.Decimal(12, 6)
-  abstain         Decimal?    @db.Decimal(12, 6)
+  openedBy        String       @map("opened_by")
+  openedByName    String       @map("opened_by_name") @db.VarChar(101)
+  openedAt        DateTime     @map("opened_at") @db.Timestamptz(3)
+  closedAt        DateTime?    @map("closed_at") @db.Timestamptz(3)
+  closedByName    String?      @map("closed_by_name") @db.VarChar(101)
+  yes             Decimal?     @db.Decimal(12, 6)
+  no              Decimal?     @db.Decimal(12, 6)
+  abstain         Decimal?     @db.Decimal(12, 6)
   // Present (simple) or whole roll (qualified), in the same weight.
-  base            Decimal?    @db.Decimal(12, 6)
-  required        Decimal?    @db.Decimal(12, 6)
-  requiredPercent Decimal?    @map("required_percent") @db.Decimal(5, 2)
+  base            Decimal?     @db.Decimal(12, 6)
+  required        Decimal?     @db.Decimal(12, 6)
+  requiredPercent Decimal?     @map("required_percent") @db.Decimal(5, 2)
   // Weight of each answer of a multiple-choice question, and the one
   // that reached the majority (null when none did).
-  optionWeights   Decimal[]   @default([]) @map("option_weights") @db.Decimal(12, 6)
+  optionWeights   Decimal[]    @default([]) @map("option_weights") @db.Decimal(12, 6)
   winner          Int?
   // D-035: closed without quorum, so it has no effect.
-  noQuorum        Boolean?    @map("no_quorum")
+  noQuorum        Boolean?     @map("no_quorum")
   voters          Int?
   approved        Boolean?
 
@@ -589,7 +590,7 @@ model AssemblyRollUnits {
   coefficient Decimal  @db.Decimal(9, 6)
   createdAt   DateTime @default(now()) @map("created_at")
 
-  assembly Assemblies          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  assembly Assemblies           @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
   owners   AssemblyRollOwners[]
 
   @@unique([assemblyId, unitId])
@@ -705,4 +706,62 @@ model Uploads {
   condominium Condominiums @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
 
   @@index([userId, condominiumId, status])
+}
+
+// F4-02/F4-03 (D-041): review, approval and publication of the minutes.
+enum MinutesStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+}
+
+enum MinutesApproval {
+  ONLINE
+  SIGNED
+}
+
+enum MinutesSignerRole {
+  PRESIDENT
+  SECRETARY
+  COMMISSION
+}
+
+model AssemblyMinutes {
+  assemblyId        String           @id @map("assembly_id")
+  status            MinutesStatus    @default(DRAFT)
+  // Short summary of each agenda item, by item id.
+  summaries         Json             @default("{}")
+  observations      String?          @db.VarChar(3000)
+  updatedBy         String           @map("updated_by")
+  updatedAt         DateTime         @map("updated_at") @db.Timestamptz(3)
+  submittedAt       DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  approvedAt        DateTime?        @map("approved_at") @db.Timestamptz(3)
+  approvedVia       MinutesApproval? @map("approved_via")
+  // Frozen PDF once approved, and its SHA-256.
+  pdfKey            String?          @map("pdf_key")
+  pdfHash           String?          @map("pdf_hash") @db.VarChar(64)
+  // Scan of the minutes signed on paper, when approved that way.
+  signedKey         String?          @map("signed_key")
+  signedFileName    String?          @map("signed_file_name") @db.VarChar(255)
+  signedContentType String?          @map("signed_content_type") @db.VarChar(100)
+
+  assembly Assemblies               @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  signers  AssemblyMinutesSigners[]
+}
+
+model AssemblyMinutesSigners {
+  id         String            @id @default(uuid())
+  assemblyId String            @map("assembly_id")
+  attendeeId String            @map("attendee_id")
+  role       MinutesSignerRole
+  position   Int
+  fullName   String            @map("full_name") @db.VarChar(101)
+  // Null for a proxy holder without an account: signs on paper.
+  userId     String?           @map("user_id")
+  approvedAt DateTime?         @map("approved_at") @db.Timestamptz(3)
+
+  minutes AssemblyMinutes @relation(fields: [assemblyId], references: [assemblyId], onDelete: Cascade)
+
+  @@unique([assemblyId, attendeeId])
+  @@index([userId])
 }

@@ -8,6 +8,10 @@ import {
   type MinutesVoting,
 } from '@/application/assembly/minutes'
 import { Injectable } from '@/base/util/injectable'
+import {
+  SIGNER_ROLE_LABELS,
+  type SignerRole,
+} from '@/domain/assembly/minutes-review'
 import PDFDocument from 'pdfkit'
 
 /**
@@ -19,6 +23,8 @@ type Doc = PDFKit.PDFDocument
 
 const ZONE = 'America/Bogota'
 const MARGIN = 54
+/** Space and lines of one row of signatures. */
+const SIGNATURE_ROW = 75
 const GRAY = '#555555'
 const LINE = '#bbbbbb'
 const HEAD_FILL = '#eeeeee'
@@ -33,6 +39,14 @@ const dateText = (at: Date) =>
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    year: 'numeric',
+    timeZone: ZONE,
+  }).format(at)
+
+const shortDate = (at: Date) =>
+  new Intl.DateTimeFormat('es-CO', {
+    day: '2-digit',
+    month: '2-digit',
     year: 'numeric',
     timeZone: ZONE,
   }).format(at)
@@ -81,11 +95,16 @@ class MinutesWriter {
     if (this.doc.y + height > this.bottom) this.doc.addPage()
   }
 
+  private section = 0
+
+  /** Numbered section title. */
   heading(text: string) {
     this.ensure(40)
     this.doc.moveDown(0.8)
     this.doc.font('Helvetica-Bold').fontSize(11).fillColor('black')
-    this.doc.text(text.toUpperCase(), MARGIN, this.doc.y, {
+    this.section += 1
+    const title = `${this.section}. ${text}`.toUpperCase()
+    this.doc.text(title, MARGIN, this.doc.y, {
       width: this.width,
     })
     const y = this.doc.y + 2
@@ -172,28 +191,49 @@ class MinutesWriter {
     this.doc.moveDown(0.5)
   }
 
-  signatures() {
-    this.ensure(90)
-    this.doc.moveDown(3)
-    const y = this.doc.y
+  /** Two signature blocks per row: line, name, role and approval. */
+  signatures(signers: MinutesSigner[]) {
     const half = this.width / 2
     const lineWidth = half - 30
-    for (const [index, role] of [
-      'Presidente de la asamblea',
-      'Secretario de la asamblea',
-    ].entries()) {
-      const x = MARGIN + index * half
-      this.doc
-        .moveTo(x, y)
-        .lineTo(x + lineWidth, y)
-        .lineWidth(0.6)
-        .strokeColor('black')
-        .stroke()
-      this.doc.font('Helvetica').fontSize(9).fillColor('black')
-      this.doc.text(role, x, y + 4, { width: lineWidth })
+    this.doc.moveDown(1)
+    // Keeps every signature on one page.
+    this.ensure(Math.ceil(signers.length / 2) * SIGNATURE_ROW)
+    for (let index = 0; index < signers.length; index += 2) {
+      this.ensure(SIGNATURE_ROW)
+      this.doc.moveDown(2.5)
+      const y = this.doc.y
+      let bottom = y
+      for (const [column, signer] of signers
+        .slice(index, index + 2)
+        .entries()) {
+        const x = MARGIN + column * half
+        this.doc
+          .moveTo(x, y)
+          .lineTo(x + lineWidth, y)
+          .lineWidth(0.6)
+          .strokeColor('black')
+          .stroke()
+        this.doc.font('Helvetica-Bold').fontSize(9).fillColor('black')
+        this.doc.text(signer.fullName || ' ', x, y + 4, { width: lineWidth })
+        this.doc.font('Helvetica').fillColor('black')
+        this.doc.text(signer.label, x, this.doc.y, { width: lineWidth })
+        if (signer.note) {
+          this.doc.fillColor(GRAY).text(signer.note, x, this.doc.y, {
+            width: lineWidth,
+          })
+        }
+        bottom = Math.max(bottom, this.doc.y)
+      }
+      this.doc.y = bottom
     }
     this.doc.x = MARGIN
   }
+}
+
+interface MinutesSigner {
+  fullName: string
+  label: string
+  note: string | null
 }
 
 function writeHeader(doc: Doc, data: MinutesData) {
@@ -211,16 +251,35 @@ function writeHeader(doc: Doc, data: MinutesData) {
   doc.font('Helvetica').fontSize(9).fillColor(GRAY)
   doc.text(place, { width, align: 'center' })
   doc.moveDown(0.3)
-  doc.text(
-    'Borrador generado por Vivania: pendiente de revisión y aprobación ' +
-      '(art. 47, Ley 675 de 2001).',
-    { width, align: 'center' },
+  doc.text(approvalText(data), { width, align: 'center' })
+}
+
+function approvalText(data: MinutesData) {
+  if (!data.approval) {
+    return (
+      'Borrador generado por Vivania: pendiente de revisión y aprobación ' +
+      '(art. 47, Ley 675 de 2001).'
+    )
+  }
+  const how =
+    data.approval.via === 'ONLINE'
+      ? 'en línea por sus firmantes'
+      : 'con el acta firmada en papel'
+  return sentence(
+    `Aprobada el ${dateText(data.approval.at)}, ` +
+      `${timeText(data.approval.at)}, ${how}`,
   )
 }
 
+const signerNames = (data: MinutesData, role: SignerRole) =>
+  data.signers
+    .filter((signer) => signer.role === role)
+    .map((signer) => signer.fullName)
+    .join(', ')
+
 function writeMeeting(w: MinutesWriter, data: MinutesData) {
   const { assembly, roll, notices } = data
-  w.heading('1. Datos de la reunión')
+  w.heading('Datos de la reunión')
   w.field('Fecha', dateText(assembly.scheduledAt))
   w.field('Hora anunciada', timeText(assembly.scheduledAt))
   w.field('Lugar', assembly.location)
@@ -240,10 +299,14 @@ function writeMeeting(w: MinutesWriter, data: MinutesData) {
     `${roll.units} unidades, ${roll.owners} propietarios, ` +
       `${percent(roll.coefficient)} de coeficientes`,
   )
+  for (const role of ['PRESIDENT', 'SECRETARY', 'COMMISSION'] as const) {
+    const names = signerNames(data, role)
+    if (names) w.field(SIGNER_ROLE_LABELS[role], names)
+  }
 }
 
 function writeQuorum(w: MinutesWriter, data: MinutesData) {
-  w.heading('2. Quórum de constitución')
+  w.heading('Quórum de constitución')
   const start = quorumAtStart(data)
   const required = percent(data.rules.quorumPercent)
   if (!start) {
@@ -266,7 +329,7 @@ function writeQuorum(w: MinutesWriter, data: MinutesData) {
 }
 
 function writeAttendees(w: MinutesWriter, data: MinutesData) {
-  w.heading('3. Asistentes')
+  w.heading('Asistentes')
   const rows = data.attendees.map((attendee, index) => {
     const units = attendee.units.map((unit) =>
       unit.grantorName
@@ -302,7 +365,7 @@ function writeAttendees(w: MinutesWriter, data: MinutesData) {
 }
 
 function writeAgenda(w: MinutesWriter, data: MinutesData) {
-  w.heading('4. Orden del día')
+  w.heading('Orden del día')
   for (const item of data.agenda) {
     const untreated = item.status === 'PENDING' ? ' (no se trató)' : ''
     w.paragraph(`${item.position}. ${item.title}${untreated}`)
@@ -346,7 +409,7 @@ function votingLines(voting: MinutesVoting): string[] {
 }
 
 function writeProceedings(w: MinutesWriter, data: MinutesData) {
-  w.heading('5. Desarrollo de la reunión')
+  w.heading('Desarrollo de la reunión')
   for (const item of data.agenda) {
     w.space()
     w.paragraph(`${item.position}. ${item.title}`, { bold: true, keep: 40 })
@@ -359,6 +422,7 @@ function writeProceedings(w: MinutesWriter, data: MinutesData) {
       { gray: true },
     )
     if (item.description) w.paragraph(item.description)
+    if (item.summary) w.paragraph(item.summary)
     for (const voting of item.votings) {
       w.paragraph(`Votación: ${voting.question}`, { bold: true, keep: 30 })
       for (const line of votingLines(voting)) w.paragraph(line)
@@ -367,7 +431,7 @@ function writeProceedings(w: MinutesWriter, data: MinutesData) {
 }
 
 function writeContinuity(w: MinutesWriter, data: MinutesData) {
-  w.heading('6. Continuidad del quórum (art. 42)')
+  w.heading('Continuidad del quórum (art. 42)')
   w.paragraph(quorumContinuity(data))
   if (data.verifications.length > 0) {
     w.table(
@@ -419,7 +483,7 @@ function writeContinuity(w: MinutesWriter, data: MinutesData) {
 }
 
 function writeClosing(w: MinutesWriter, data: MinutesData) {
-  w.heading('7. Cierre')
+  w.heading('Cierre')
   const pending = data.agenda.filter((item) => item.status === 'PENDING')
   const at = timeText(data.assembly.finishedAt)
   if (!data.assembly.startedAt) {
@@ -439,7 +503,34 @@ function writeClosing(w: MinutesWriter, data: MinutesData) {
         : `quedaron sin tratar los puntos ${numbers}`
     w.paragraph(`La asamblea se dio por terminada a las ${at}; ${left}.`)
   }
-  w.signatures()
+  w.signatures(signatureBlocks(data))
+}
+
+function writeObservations(w: MinutesWriter, data: MinutesData) {
+  if (!data.observations) return
+  w.heading('Observaciones')
+  w.paragraph(data.observations)
+}
+
+/** Blank lines for president and secretary until they are chosen. */
+function signatureBlocks(data: MinutesData): MinutesSigner[] {
+  if (data.signers.length === 0) {
+    return [
+      { fullName: '', label: 'Presidente de la asamblea', note: null },
+      { fullName: '', label: 'Secretario de la asamblea', note: null },
+    ]
+  }
+  return data.signers.map((signer) => ({
+    fullName: signer.fullName,
+    label:
+      signer.role === 'COMMISSION'
+        ? 'Comisión verificadora'
+        : `${SIGNER_ROLE_LABELS[signer.role]} de la asamblea`,
+    note: signer.approvedAt
+      ? `Aprobó en línea el ${shortDate(signer.approvedAt)}, ` +
+        timeText(signer.approvedAt)
+      : null,
+  }))
 }
 
 function writeFooters(doc: Doc, data: MinutesData) {
@@ -496,6 +587,7 @@ export function renderMinutesPdf(data: MinutesData): Promise<Buffer> {
   writeAgenda(writer, data)
   writeProceedings(writer, data)
   writeContinuity(writer, data)
+  writeObservations(writer, data)
   writeClosing(writer, data)
   writeFooters(doc, data)
   doc.end()

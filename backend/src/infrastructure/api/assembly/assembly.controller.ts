@@ -8,6 +8,15 @@ import { GetAssemblyEventsQuery } from '@/application/assembly/get-assembly-even
 import { GetAssemblyAuditQuery } from '@/application/assembly/get-assembly-audit.query'
 import { GetAssemblyMinutesQuery } from '@/application/assembly/get-assembly-minutes.query'
 import {
+  GetMinutesReviewQuery,
+  GetSignedMinutesQuery,
+  SaveMinutesReviewCommand,
+  SignedMinutesCommand,
+  SubmitMinutesCommand,
+  type SaveMinutesReviewDTO,
+  type SignedMinutesDTO,
+} from '@/application/assembly/minutes-review.commands'
+import {
   TransitionAssemblyCommand,
   type TransitionAssemblyDTO,
 } from '@/application/assembly/transition-assembly.command'
@@ -111,6 +120,49 @@ export class AssemblyController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     const file = await this.mediator.send(new GetAssemblyMinutesQuery(id))
+    return sendFile(reply, file)
+  }
+
+  /** F4-02 (D-041): signers, summaries and state of the minutes. */
+  @Get(':id/minutes/review')
+  minutesReview(@Param('id') id: string) {
+    return this.mediator.send(new GetMinutesReviewQuery(id))
+  }
+
+  @Put(':id/minutes/review')
+  saveMinutesReview(
+    @Param('id') id: string,
+    @Body() body: Omit<SaveMinutesReviewDTO, 'assemblyId'>,
+  ): Promise<IdResult> {
+    return this.mediator.send(
+      new SaveMinutesReviewCommand({ ...body, assemblyId: id }),
+    )
+  }
+
+  @Post(':id/minutes/submit')
+  @HttpCode(200)
+  submitMinutes(@Param('id') id: string): Promise<IdResult> {
+    return this.mediator.send(new SubmitMinutesCommand(id))
+  }
+
+  /** `{ uploadKey }`: the scan signed on paper approves the minutes. */
+  @Post(':id/minutes/signed')
+  @HttpCode(200)
+  signedMinutes(
+    @Param('id') id: string,
+    @Body() body: Omit<SignedMinutesDTO, 'assemblyId'>,
+  ): Promise<IdResult> {
+    return this.mediator.send(
+      new SignedMinutesCommand({ ...body, assemblyId: id }),
+    )
+  }
+
+  @Get(':id/minutes/signed')
+  async signedMinutesFile(
+    @Param('id') id: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const file = await this.mediator.send(new GetSignedMinutesQuery(id))
     return sendFile(reply, file)
   }
 

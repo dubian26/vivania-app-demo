@@ -17,6 +17,7 @@ import type { MockAssembly, MockProxy } from "../seed"
 import { db, findCondominiumById } from "../store"
 import { signAssemblyPass } from "../token"
 import { fileResponse, OPEN_STATUSES, rollOwners } from "./assembly-files"
+import { myMinutes } from "./minutes"
 
 // Mirrors backend get-my-assembly / list-my-assemblies handlers and
 // domain/assembly/attendee.ts (F2-10, F2-11, D-027).
@@ -73,7 +74,7 @@ async function scopedContext(ctx: MockContext) {
   return { context, condominiumId }
 }
 
-async function loadMine(ctx: MockContext) {
+export async function loadMine(ctx: MockContext) {
   const { context, condominiumId } = await scopedContext(ctx)
   const assembly = db().assemblies.find(
     (a) =>
@@ -178,6 +179,7 @@ export async function getMine(ctx: MockContext): Promise<MyAssemblyModel> {
     proxiesOpen: OPEN_STATUSES.includes(assembly.status),
     qr,
     noQrReason: showQr ? attendance.reason : "CLOSED",
+    minutes: myMinutes(assembly.id, context.user.id),
   }
 }
 

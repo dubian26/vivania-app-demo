@@ -802,3 +802,22 @@ Requisitos: F4-04.
 
 Requisitos: F4-01, F4-07.
 
+## D-041
+
+**El acta se aprueba por sus firmantes y queda congelada con su huella** · 2026-12-17 · Vigente
+
+- Después de finalizar, el administrador elige entre los asistentes al
+  presidente, al secretario y hasta 5 miembros de la comisión
+  verificadora, y escribe un resumen por punto y observaciones.
+- Al enviarla a revisión, cada firmante con cuenta la aprueba desde «Mis
+  asambleas». Cualquier cambio posterior borra las aprobaciones.
+- Si algún firmante no tiene cuenta, el administrador sube el acta
+  firmada en papel y con eso queda aprobada.
+- Al aprobarse se genera el PDF final una sola vez, se guarda con su
+  SHA-256 y no vuelve a cambiar; la bitácora (D-039) registra envío,
+  cada aprobación y la huella.
+- Publicación: correo a los propietarios del padrón y descarga en «Mis
+  asambleas» para quienes participaron; sin enlace público (art. 47).
+- Permiso nuevo `/asambleas/acta` para Webadmin y Administrador.
+
+Requisitos: F4-02, F4-03.

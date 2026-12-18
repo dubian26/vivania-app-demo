@@ -1,3 +1,4 @@
+import type { MyMinutesModel } from "./minutes-model"
 import type { AssemblyStatus, AssemblyType } from "./assembly-model"
 import type { ProxyOrigin, ProxyStatus } from "./assembly-files-model"
 import type { UnitType } from "./unit-model"
@@ -44,6 +45,8 @@ export interface MyAssemblyModel extends MyAssemblyItemModel {
   proxiesOpen: boolean
   qr: { token: string; expiresAt: string } | null
   noQrReason: NoQrReason | null
+  // F4-02/F4-03 (D-041).
+  minutes: MyMinutesModel
 }
 
 export const NO_QR_TEXT: Record<NoQrReason, string> = {
