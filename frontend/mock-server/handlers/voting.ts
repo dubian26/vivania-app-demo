@@ -42,8 +42,12 @@ export const weightOf = (
     ? units.length
     : round6(units.reduce((sum, unit) => sum + unit.coefficient, 0))
 
-const ballotWeight = (basis: VotingBasis, ballot: MockBallot) =>
-  basis === "UNIT" ? ballot.units : ballot.coefficient
+type CastVote = Pick<MockBallot, "option" | "coefficient" | "units"> & {
+  choice: BallotChoice | null
+}
+
+const ballotWeight = (basis: VotingBasis, vote: CastVote) =>
+  basis === "UNIT" ? vote.units : vote.coefficient
 
 const ballotsOf = (votingId: string) =>
   db().ballots.filter((ballot) => ballot.votingId === votingId)
@@ -88,12 +92,16 @@ function log(
 // is not tied (D-034). Without quorum nothing is approved (D-035).
 function tally(assembly: MockAssembly, voting: MockVoting): VotingResultModel {
   const ballots = ballotsOf(voting.id)
-  const weight = (list: MockBallot[]) =>
+  // F5-02 (D-044): a secret voting keeps its answers apart.
+  const votes: CastVote[] = voting.secret
+    ? db().secretVotes.filter((vote) => vote.votingId === voting.id)
+    : ballots
+  const weight = (list: CastVote[]) =>
     round6(list.reduce((total, b) => total + ballotWeight(voting.basis, b), 0))
   const sum = (choice: BallotChoice) =>
-    weight(ballots.filter((b) => b.choice === choice))
+    weight(votes.filter((b) => b.choice === choice))
   const options = voting.options.map((_, index) =>
-    weight(ballots.filter((b) => b.choice === "OPTION" && b.option === index))
+    weight(votes.filter((b) => b.choice === "OPTION" && b.option === index))
   )
   const yes = sum("YES")
   const voted = new Set(ballots.map((b) => b.attendeeId))
@@ -234,6 +242,7 @@ export function passVoting(
       question: voting.question,
       majority: voting.majority,
       options: voting.options,
+      secret: voting.secret === true,
       choice: mine?.choice ?? null,
       option: mine?.option ?? null,
       cannotVote: reason,
@@ -266,6 +275,8 @@ export async function list(ctx: MockContext): Promise<VotingModel[]> {
       question: voting.question,
       majority: voting.majority,
       options: voting.options,
+      secret: voting.secret === true,
+      proposalId: voting.proposalId ?? null,
       basis: voting.basis,
       openedByName: voting.openedByName,
       openedAt: voting.openedAt,
@@ -280,6 +291,7 @@ function liveQuestion(body: {
   question?: unknown
   majority?: unknown
   options?: unknown
+  secret?: unknown
 }): VotingQuestionModel | null {
   if (body.question === undefined || body.question === null) return null
   const question = typeof body.question === "string" ? body.question.trim() : ""
@@ -303,7 +315,12 @@ function liveQuestion(body: {
     }))
     throw Errors.validation(details)
   }
-  return { question, majority, options: answers.options }
+  return {
+    question,
+    majority,
+    options: answers.options,
+    secret: body.secret === true,
+  }
 }
 
 // POST /assemblies/:id/agenda/:itemId/voting
@@ -318,10 +335,24 @@ export async function open(ctx: MockContext): Promise<IdResult> {
     question?: unknown
     majority?: unknown
     options?: unknown
+    secret?: unknown
+    proposalId?: unknown
   }>()
   const live = liveQuestion(body)
   const vote = live ?? item.vote
   if (!vote) throw Errors.votingNoVote()
+  // F5-03 (D-044): a proposal is voted with a question of its own.
+  const proposalId =
+    typeof body.proposalId === "string" ? body.proposalId : null
+  if (proposalId) {
+    if (!live) throw Errors.votingNoVote()
+    const proposal = db().proposals.find(
+      (p) => p.assemblyId === assembly.id && p.id === proposalId
+    )
+    if (!proposal) throw Errors.proposalNotExists()
+    if (proposal.status === "WITHDRAWN") throw Errors.proposalWithdrawn()
+    if (proposal.itemId !== item.id) throw Errors.proposalNotInItem()
+  }
   const all = votingsOf(assembly.id)
   if (!live && all.some((v) => v.itemId === item.id && v.planned)) {
     throw Errors.votingAlreadyHeld()
@@ -342,6 +373,8 @@ export async function open(ctx: MockContext): Promise<IdResult> {
     question: vote.question,
     majority: vote.majority,
     options: vote.options ?? [],
+    secret: vote.secret ?? false,
+    proposalId,
     basis:
       findCondominiumById(assembly.condominiumId)?.rules.votingBasis ??
       "COEFFICIENT",
@@ -358,12 +391,15 @@ export async function open(ctx: MockContext): Promise<IdResult> {
     question: voting.question,
     majority: voting.majority,
     options: voting.options,
+    secret: voting.secret,
+    proposalId: voting.proposalId,
     basis: voting.basis,
   })
   return {
     id: voting.id,
     message:
-      `Votación del punto ${item.position} abierta. Los asistentes ` +
+      (voting.secret ? "Votación secreta" : "Votación") +
+      ` del punto ${item.position} abierta. Los asistentes ` +
       "confirman su presencia con el QR de la sala y votan desde el " +
       "celular.",
   }

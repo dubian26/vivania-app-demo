@@ -5,6 +5,7 @@ import {
   CircleStop,
   Info,
   Loader2,
+  Lock,
   Plus,
   TriangleAlert,
   Vote,
@@ -22,6 +23,7 @@ import { majorityLabel, type AgendaModel } from "@/models/agenda-model"
 import type { AssemblyStatus, AssemblyType } from "@/models/assembly-model"
 import type { VotingBasis } from "@/models/condominium-model"
 import type { VotingModel } from "@/models/presence-model"
+import type { ProposalModel } from "@/models/proposal-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
 import { useState } from "react"
 
@@ -141,6 +143,25 @@ export const outcomeOf = (voting: VotingModel): Outcome | null => {
   return voting.options.length > 0 ? "NO_DECISION" : "REJECTED"
 }
 
+// F5-02 (D-044): a secret voting keeps who voted, never what.
+function SecretBadge() {
+  return (
+    <Badge variant="outline" className="text-muted-foreground">
+      <Lock aria-hidden="true" data-icon="inline-start" />
+      Secreta
+    </Badge>
+  )
+}
+
+// F5-03 (D-044): which question a closed voting answered.
+const questionText = (voting: VotingModel, proposals: ProposalModel[]) => {
+  const proposal = proposals.find((p) => p.id === voting.proposalId)
+  if (proposal) return `${voting.question} (proposición ${proposal.number})`
+  return voting.planned
+    ? voting.question
+    : `${voting.question} (pregunta nueva)`
+}
+
 function ResultBadge({ outcome }: { outcome: Outcome }) {
   return (
     <Badge variant="outline" className={OUTCOME[outcome].className}>
@@ -156,6 +177,8 @@ interface Props {
   agenda: AgendaModel
   votings: VotingModel[]
   quorumReached: boolean
+  // F5-03: to name the proposal a voting decided.
+  proposals?: ProposalModel[]
 }
 
 /**
@@ -171,6 +194,7 @@ export function VotingPanel({
   agenda,
   votings,
   quorumReached,
+  proposals = [],
 }: Props) {
   const { refresh } = useRouteTransition()
   const { showMessage } = useAppContext()
@@ -245,16 +269,21 @@ export function VotingPanel({
                 </p>
               )}
               {simple && (
-                <Badge variant="outline" className="text-muted-foreground">
-                  {majorityLabel(
-                    planned.majority,
-                    agenda.qualifiedMajorityPercent
-                  )}
-                </Badge>
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge variant="outline" className="text-muted-foreground">
+                    {majorityLabel(
+                      planned.majority,
+                      agenda.qualifiedMajorityPercent
+                    )}
+                  </Badge>
+                  {planned.secret && <SecretBadge />}
+                </div>
               )}
               {!simple && (
                 <p className="text-xs text-muted-foreground">
-                  {`Pregunta preparada · ${majorityLabel(
+                  {`Pregunta preparada${
+                    planned.secret ? " y secreta" : ""
+                  } · ${majorityLabel(
                     planned.majority,
                     agenda.qualifiedMajorityPercent
                   )}. Al abrirla se lanza una verificación de presencia: ` +
@@ -334,6 +363,11 @@ export function VotingPanel({
           <p className="font-medium">
             {`Votación abierta · Punto ${open.itemPosition}: ${open.question}`}
           </p>
+          {open.secret && (
+            <div>
+              <SecretBadge />
+            </div>
+          )}
           {simple ? (
             <p
               aria-live="polite"
@@ -383,14 +417,15 @@ export function VotingPanel({
                 <span className="font-medium">
                   {`Punto ${voting.itemPosition} · ${voting.itemTitle}`}
                 </span>
-                {outcomeOf(voting) && (
-                  <ResultBadge outcome={outcomeOf(voting)!} />
-                )}
+                <span className="flex flex-wrap gap-1.5">
+                  {voting.secret && <SecretBadge />}
+                  {outcomeOf(voting) && (
+                    <ResultBadge outcome={outcomeOf(voting)!} />
+                  )}
+                </span>
               </div>
               <span className="text-muted-foreground">
-                {voting.planned
-                  ? voting.question
-                  : `${voting.question} (pregunta nueva)`}
+                {questionText(voting, proposals)}
               </span>
               {simple ? (
                 <ResultFigures voting={voting} />

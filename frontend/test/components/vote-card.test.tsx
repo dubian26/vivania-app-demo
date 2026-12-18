@@ -15,6 +15,7 @@ const VOTING: PassVotingModel = {
   question: "¿Aprueba el presupuesto?",
   majority: "SIMPLE",
   options: [],
+  secret: false,
   choice: null,
   option: null,
   cannotVote: null,
@@ -43,6 +44,20 @@ describe("VoteCard", () => {
       />
     )
     expect(screen.getByText("Votaste: Sí")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Sí" })).toBeNull()
+  })
+
+  it("en votación secreta solo dice que el voto quedó registrado", () => {
+    render(
+      <VoteCard
+        voting={{ ...VOTING, secret: true, cannotVote: "ALREADY_VOTED" }}
+        saving={false}
+        onVote={vi.fn()}
+      />
+    )
+    expect(
+      screen.getByText("Tu voto secreto quedó registrado.")
+    ).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Sí" })).toBeNull()
   })
 
@@ -110,6 +125,8 @@ describe("resultText", () => {
       itemPosition: 3,
       itemTitle: "Presupuesto",
       planned: true,
+      secret: false,
+      proposalId: null,
       question: "¿Aprueba?",
       majority: "SIMPLE",
       options: [],
@@ -145,6 +162,8 @@ describe("resultText", () => {
       itemPosition: 4,
       itemTitle: "Vigilancia",
       planned: true,
+      secret: false,
+      proposalId: null,
       question: "¿Qué empresa?",
       majority: "SIMPLE",
       options: ["A", "B"],
@@ -191,6 +210,8 @@ describe("rejectionReason", () => {
     itemPosition: 7,
     itemTitle: "Reforma",
     planned: true,
+    secret: false,
+    proposalId: null,
     question: "¿Aprueba la reforma?",
     majority: "QUALIFIED",
     options: [],

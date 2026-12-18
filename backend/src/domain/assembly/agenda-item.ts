@@ -27,6 +27,8 @@ export interface AgendaVote {
   question: string
   majority: MajorityType
   options?: string[]
+  /** F5-02 (D-044): only who voted is kept, not what. */
+  secret?: boolean
 }
 
 /** Trimmed answers, or [] for Sí/No/Abstención. */
@@ -67,6 +69,7 @@ const cleanVote = (vote: AgendaVote | null): AgendaVote | null => {
     question: vote.question.trim(),
     majority: vote.majority,
     options: cleanAnswers(vote.options),
+    secret: vote.secret ?? false,
   }
 }
 

@@ -4,6 +4,7 @@ import { AssemblyConductPanel } from "@/components/assemblies/assembly-conduct-p
 import { LiveQuorum } from "@/components/assemblies/live-quorum"
 import { VerificationPanel } from "@/components/assemblies/verification-panel"
 import { VotingPanel } from "@/components/assemblies/voting-panel"
+import { ProposalsPanel } from "@/components/assemblies/proposals-panel"
 import { AssemblyEventLog } from "@/components/assemblies/assembly-event-log"
 import {
   AssemblySchedule,
@@ -39,8 +40,9 @@ export default async function ConducirAsambleaPage({ params }: Props) {
   let quorum
   let verifications
   let votings
+  let proposals
   try {
-    ;[assembly, agenda, events, quorum, verifications, votings] =
+    ;[assembly, agenda, events, quorum, verifications, votings, proposals] =
       await Promise.all([
         repo.get(id),
         repo.getAgenda(id),
@@ -48,6 +50,7 @@ export default async function ConducirAsambleaPage({ params }: Props) {
         repo.getQuorum(id),
         repo.listVerifications(id),
         repo.listVotings(id),
+        repo.listProposals(id),
       ])
   } catch (error) {
     if (isCondominiumNotSelected(error)) {
@@ -135,6 +138,16 @@ export default async function ConducirAsambleaPage({ params }: Props) {
                   status={assembly.status}
                   agenda={agenda}
                   votings={votings}
+                  quorumReached={quorum.reached}
+                  proposals={proposals}
+                />
+                <ProposalsPanel
+                  assemblyId={assembly.id}
+                  assemblyType={assembly.type}
+                  status={assembly.status}
+                  agenda={agenda}
+                  votings={votings}
+                  proposals={proposals}
                   quorumReached={quorum.reached}
                 />
                 <VerificationPanel

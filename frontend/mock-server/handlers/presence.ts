@@ -1,3 +1,4 @@
+import type { AuditDetail } from "@/models/audit-model"
 import type { IdResult } from "@/models/id-result"
 import type { UserInfoModel } from "@/models/user-info-model"
 import type {
@@ -395,21 +396,40 @@ export async function vote(ctx: MockContext): Promise<IdResult> {
   if (open.reason === "ALREADY_VOTED") throw Errors.votingAlreadyVoted()
   if (open.reason === "NOT_PRESENT") throw Errors.votingNotPresent()
   if (open.reason === "CONFIRM_FIRST") throw Errors.votingConfirmFirst()
-  const ballot = {
-    id: crypto.randomUUID(),
-    votingId: open.voting.id,
-    attendeeId: attendee.id,
+  const vote = {
     choice,
     option,
     coefficient: weightOf("COEFFICIENT", attendee.units),
     units: attendee.units.length,
+  }
+  // F5-02 (D-044): a secret ballot only says who voted; the answer goes
+  // apart, with no person and no time.
+  const secret = open.voting.secret === true
+  const ballot = {
+    ...vote,
+    id: crypto.randomUUID(),
+    votingId: open.voting.id,
+    attendeeId: attendee.id,
+    choice: secret ? null : choice,
+    option: secret ? null : option,
     at: new Date().toISOString(),
   }
   db().ballots.push(ballot)
+  if (secret) {
+    db().secretVotes.push({
+      ...vote,
+      id: crypto.randomUUID(),
+      votingId: open.voting.id,
+    })
+  }
   const answer =
     choice === "OPTION" && option !== null
       ? open.voting.options[option]
       : VOTE_OPTION_LABELS[choice as VoteOption]
+  const said = choice === "OPTION" ? `«${answer}».` : `${answer}.`
+  const detail: AuditDetail = secret
+    ? { secret: true }
+    : { choice, option, answer }
   recordAudit({
     assemblyId: assembly.id,
     kind: "BALLOT",
@@ -420,16 +440,14 @@ export async function vote(ctx: MockContext): Promise<IdResult> {
     detail: {
       votingId: ballot.votingId,
       question: open.voting.question,
-      choice,
-      option,
-      answer,
+      ...detail,
       coefficient: ballot.coefficient,
       units: auditUnits(attendee),
     },
   })
   liveChange(assembly.id, "ballot", [attendee.subject])
-  const said = choice === "OPTION" ? `«${answer}».` : `${answer}.`
-  return { id: open.voting.id, message: `Voto registrado: ${said}` }
+  const kind = secret ? "Voto secreto registrado" : "Voto registrado"
+  return { id: open.voting.id, message: `${kind}: ${said}` }
 }
 
 // POST /attendance/leave

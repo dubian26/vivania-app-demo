@@ -62,6 +62,8 @@ const VOTING: VotingModel = {
   itemPosition: 1,
   itemTitle: "Vigilancia",
   planned: true,
+  secret: false,
+  proposalId: null,
   question: "¿Qué empresa se contrata?",
   majority: "SIMPLE",
   options: ["Andina", "Norte"],

@@ -58,6 +58,7 @@ export const agendaItemFields = {
         message: 'La mayoría requerida no es válida',
       }),
       options: voteAnswersSchema,
+      secret: z.boolean().default(false),
     })
     .nullable()
     .default(null),

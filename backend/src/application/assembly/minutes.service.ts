@@ -3,6 +3,8 @@ import { FileStorage } from '@/base/contracts/file-storage'
 import { TxManager } from '@/base/contracts/tx-manager'
 import { Injectable } from '@/base/util/injectable'
 import { AgendaRepository } from '@/domain/assembly/agenda-repository'
+import type { Proposal } from '@/domain/assembly/proposal'
+import { ProposalRepository } from '@/domain/assembly/proposal-repository'
 import type { Assembly } from '@/domain/assembly/assembly'
 import { AssemblyError } from '@/domain/assembly/assembly-error'
 import { AssemblyEventRepository } from '@/domain/assembly/assembly-event-repository'
@@ -38,14 +40,20 @@ import {
 } from './minutes'
 import { minutesPublishedEmail } from './minutes-email'
 
-const toMinutesVoting = (voting: Voting): MinutesVoting => {
+const toMinutesVoting = (
+  voting: Voting,
+  proposals: Proposal[],
+): MinutesVoting => {
   const result = voting.result
+  const proposal = proposals.find((p) => p.id === voting.proposalId)
   return {
     question: voting.question,
     majority: voting.majority,
     options: voting.options,
     basis: voting.basis,
     planned: voting.planned,
+    secret: voting.secret,
+    proposalNumber: proposal?.number ?? null,
     openedAt: voting.openedAt,
     closedAt: voting.closedAt,
     voters: result?.voters ?? 0,
@@ -98,6 +106,7 @@ export class MinutesService {
     private readonly auditService: AuditService,
     private readonly emailService: EmailService,
     private readonly assemblyRepository: AssemblyRepository,
+    private readonly proposalRepository: ProposalRepository,
   ) { }
 
   fileName(assembly: Assembly, condominiumName: string) {
@@ -210,12 +219,14 @@ export class MinutesService {
       this.attendeeRepository.listMoves(assembly.id),
       this.agendaRepository.listByAssembly(assembly.id),
     ])
-    const [votings, verifications, events, audit] = await Promise.all([
-      this.votingRepository.listByAssembly(assembly.id),
-      this.verificationRepository.listByAssembly(assembly.id),
-      this.eventRepository.listByAssembly(assembly.id),
-      this.auditRepository.listByAssembly(assembly.id),
-    ])
+    const [votings, verifications, events, audit, proposals] =
+      await Promise.all([
+        this.votingRepository.listByAssembly(assembly.id),
+        this.verificationRepository.listByAssembly(assembly.id),
+        this.eventRepository.listByAssembly(assembly.id),
+        this.auditRepository.listByAssembly(assembly.id),
+        this.proposalRepository.listByAssembly(assembly.id),
+      ])
     // F4-05: a second call and the meeting it replaces name each other.
     const [firstCall, secondCall] = await Promise.all([
       assembly.secondCallOf
@@ -303,7 +314,16 @@ export class MinutesService {
           votings: votings
             .filter((voting) => voting.itemId === item.id)
             .sort((a, b) => a.openedAt.getTime() - b.openedAt.getTime())
-            .map(toMinutesVoting),
+            .map((voting) => toMinutesVoting(voting, proposals)),
+          proposals: proposals
+            .filter((proposal) => proposal.itemId === item.id)
+            .map((proposal) => ({
+              number: proposal.number,
+              title: proposal.title,
+              description: proposal.description,
+              proposerName: proposal.proposerName,
+              withdrawn: proposal.status === 'WITHDRAWN',
+            })),
         }
       }),
       verifications: [...verifications]

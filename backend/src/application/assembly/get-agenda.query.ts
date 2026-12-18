@@ -16,6 +16,7 @@ export interface AgendaItemResult {
     question: string
     majority: MajorityType
     options?: string[]
+    secret?: boolean
   } | null
   /** Answers a ballot may carry: VoteOption, or OPTION (D-034). */
   options: (VoteOption | 'OPTION')[]

@@ -83,6 +83,8 @@ enum AssemblyEventType {
   ITEM_FINISHED
   VOTING_OPENED
   VOTING_CLOSED
+  PROPOSAL_ADDED
+  PROPOSAL_WITHDRAWN
 }
 
 enum VoteChoice {
@@ -337,6 +339,7 @@ model Assemblies {
   attendees     AssemblyAttendees[]
   verifications AssemblyVerifications[]
   votings       AssemblyVotings[]
+  proposals     AssemblyProposals[]
 
   @@index([condominiumId, scheduledAt])
 }
@@ -352,6 +355,8 @@ model AgendaItems {
   majority    MajorityType?
   // Answers of a multiple-choice question; empty = Sí/No/Abstención.
   options     String[]         @default([])
+  // F5-02 (D-044): the planned vote is secret (only who voted is kept).
+  voteSecret  Boolean          @default(false) @map("vote_secret")
   status      AgendaItemStatus @default(PENDING)
   startedAt   DateTime?        @map("started_at") @db.Timestamptz(3)
   finishedAt  DateTime?        @map("finished_at") @db.Timestamptz(3)
@@ -493,6 +498,10 @@ model AssemblyVotings {
   majority        MajorityType
   // Multiple choice, single answer; empty = Sí/No/Abstención.
   options         String[]     @default([])
+  // F5-02 (D-044): secret = the ballot keeps who voted, not what.
+  secret          Boolean      @default(false)
+  // F5-03 (D-044): the proposal of the session put to this vote.
+  proposalId      String?      @map("proposal_id")
   basis           VotingBasis
   openedBy        String       @map("opened_by")
   openedByName    String       @map("opened_by_name") @db.VarChar(101)
@@ -515,25 +524,72 @@ model AssemblyVotings {
   voters          Int?
   approved        Boolean?
 
-  assembly Assemblies        @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
-  ballots  AssemblyBallots[]
+  assembly    Assemblies            @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  proposal    AssemblyProposals?    @relation(fields: [proposalId], references: [id])
+  ballots     AssemblyBallots[]
+  secretVotes AssemblySecretVotes[]
 
   @@index([assemblyId])
+  @@index([itemId])
+}
+
+// F5-02 (D-044): what was voted in a secret voting, with no link to
+// the person nor the time. AssemblyBallots keeps only who voted.
+model AssemblySecretVotes {
+  id          String     @id @default(uuid())
+  votingId    String     @map("voting_id")
+  choice      VoteChoice
+  option      Int?
+  coefficient Decimal    @db.Decimal(9, 6)
+  units       Int
+
+  voting AssemblyVotings @relation(fields: [votingId], references: [id], onDelete: Cascade)
+
+  @@index([votingId])
+}
+
+enum ProposalStatus {
+  RECORDED
+  WITHDRAWN
+}
+
+// F5-03 (D-044): proposals (proposiciones y varios) raised during the
+// session, recorded in the item being treated. Never deleted.
+model AssemblyProposals {
+  id            String         @id @default(uuid())
+  assemblyId    String         @map("assembly_id")
+  itemId        String         @map("item_id")
+  // 1, 2, 3... within the assembly.
+  number        Int
+  title         String         @db.VarChar(200)
+  description   String?        @db.VarChar(1000)
+  // Who raised it in the room (free text: owner, proxy or guest).
+  proposerName  String         @map("proposer_name") @db.VarChar(120)
+  status        ProposalStatus @default(RECORDED)
+  createdByName String         @map("created_by_name") @db.VarChar(101)
+  createdAt     DateTime       @map("created_at") @db.Timestamptz(3)
+  withdrawnAt   DateTime?      @map("withdrawn_at") @db.Timestamptz(3)
+
+  assembly Assemblies        @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  votings  AssemblyVotings[]
+
+  @@unique([assemblyId, number])
   @@index([itemId])
 }
 
 // One ballot per person and voting, with the weight it carried. Never
 // changes (D-033); the acta (Phase 4) reads it nominally.
 model AssemblyBallots {
-  id          String     @id @default(uuid())
-  votingId    String     @map("voting_id")
-  attendeeId  String     @map("attendee_id")
-  choice      VoteChoice
+  id          String      @id @default(uuid())
+  votingId    String      @map("voting_id")
+  attendeeId  String      @map("attendee_id")
+  // Null in a secret voting (F5-02): the answer is in AssemblySecretVotes.
+  choice      VoteChoice?
   // Index of the answer when choice is OPTION.
   option      Int?
-  coefficient Decimal    @db.Decimal(9, 6)
+  coefficient Decimal     @db.Decimal(9, 6)
   units       Int
-  at          DateTime   @db.Timestamptz(3)
+  at          DateTime    @db.Timestamptz(3)
 
   voting   AssemblyVotings   @relation(fields: [votingId], references: [id], onDelete: Cascade)
   attendee AssemblyAttendees @relation(fields: [attendeeId], references: [id], onDelete: Cascade)

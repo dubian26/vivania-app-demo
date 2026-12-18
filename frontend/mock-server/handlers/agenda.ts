@@ -102,7 +102,9 @@ function parseItem(raw: Record<string, unknown>): UsualItem {
     }
     const answers = parseAnswers(rawVote.options)
     messages.push(...answers.messages)
-    vote = { question, majority, options: answers.options }
+    // F5-02 (D-044): secret instead of nominal.
+    const secret = rawVote.secret === true
+    vote = { question, majority, options: answers.options, secret }
   }
 
   if (messages.length > 0) {

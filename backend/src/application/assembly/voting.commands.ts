@@ -21,6 +21,10 @@ export interface OpenVotingInput extends ItemRef {
   majority?: MajorityType
   /** D-034: answers of a multiple-choice question; none = Sí/No. */
   options?: string[]
+  /** F5-02 (D-044): secret; the planned vote says it for itself. */
+  secret?: boolean
+  /** F5-03 (D-044): the proposal of this item put to the vote. */
+  proposalId?: string
 }
 
 export class OpenVotingCommand extends Command<IdResult> {
@@ -53,6 +57,10 @@ export interface VotingView {
   majority: MajorityType
   /** D-034: answers of a multiple-choice question; [] = Sí/No. */
   options: string[]
+  /** F5-02 (D-044): nobody can see who voted what. */
+  secret: boolean
+  /** F5-03 (D-044): the proposal it decides. */
+  proposalId: string | null
   basis: VotingBasis
   openedByName: string
   openedAt: Date

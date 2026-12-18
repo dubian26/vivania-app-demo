@@ -42,6 +42,10 @@ export interface Voting {
   majority: MajorityType
   /** D-034: answers of a multiple-choice question; [] = Sí/No. */
   options: string[]
+  /** F5-02 (D-044): the ballots keep who voted, never what. */
+  secret: boolean
+  /** F5-03 (D-044): the proposal of the session put to this vote. */
+  proposalId: string | null
   basis: VotingBasis
   openedBy: string
   openedByName: string
@@ -51,16 +55,31 @@ export interface Voting {
   result: VotingResult | null
 }
 
-export interface Ballot {
-  id: string
-  votingId: string
-  attendeeId: string
+/** What was voted and what it weighs. */
+export interface CastVote {
   choice: BallotChoice
   /** Index of the answer when choice is OPTION. */
   option: number | null
   coefficient: number
   units: number
+}
+
+/**
+ * Who voted. In a secret voting (F5-02, D-044) the answer is not here
+ * (`choice` null): it goes apart as a `SecretVote`, with no person and
+ * no time, so nobody can tell who voted what.
+ */
+export interface Ballot extends Omit<CastVote, 'choice'> {
+  id: string
+  votingId: string
+  attendeeId: string
+  choice: BallotChoice | null
   at: Date
+}
+
+export interface SecretVote extends CastVote {
+  id: string
+  votingId: string
 }
 
 const round6 = (value: number) => Math.round(value * 1e6) / 1e6
@@ -74,15 +93,18 @@ export const weightOf = (
     ? units.length
     : round6(units.reduce((sum, unit) => sum + unit.coefficient, 0))
 
-const ballotWeight = (basis: VotingBasis, ballot: Ballot) =>
-  basis === 'UNIT' ? ballot.units : ballot.coefficient
+const ballotWeight = (basis: VotingBasis, vote: CastVote) =>
+  basis === 'UNIT' ? vote.units : vote.coefficient
 
 export interface TallyInput {
   majority: MajorityType
   /** Answers of a multiple-choice question; [] = Sí/No. */
   options?: string[]
   basis: VotingBasis
+  /** Who voted (their answers too, unless `votes` is given). */
   ballots: Ballot[]
+  /** F5-02: the answers of a secret voting, apart from the ballots. */
+  votes?: CastVote[]
   /** Attendees when the voting closes. */
   attendees: Attendee[]
   /** Weight of the whole frozen roll. */
@@ -103,16 +125,21 @@ export interface TallyInput {
  * decision. D-035: closed without quorum, nothing is approved.
  */
 export function tally(input: TallyInput): VotingResult {
-  const weight = (ballots: Ballot[]) =>
+  const votes: CastVote[] =
+    input.votes ??
+    input.ballots.flatMap((ballot) =>
+      ballot.choice ? [{ ...ballot, choice: ballot.choice }] : [],
+    )
+  const weight = (list: CastVote[]) =>
     round6(
-      ballots.reduce((total, b) => total + ballotWeight(input.basis, b), 0),
+      list.reduce((total, b) => total + ballotWeight(input.basis, b), 0),
     )
   const sum = (choice: BallotChoice) =>
-    weight(input.ballots.filter((ballot) => ballot.choice === choice))
+    weight(votes.filter((vote) => vote.choice === choice))
   const answers = input.options ?? []
   const options = answers.map((_, index) =>
     weight(
-      input.ballots.filter(
+      votes.filter(
         (ballot) => ballot.choice === 'OPTION' && ballot.option === index,
       ),
     ),

@@ -60,6 +60,33 @@ describe('voting tally (F3-09, D-033)', () => {
     })
   })
 
+  it('F5-02: a secret voting counts the answers kept apart', () => {
+    const marks = [ana, luis, eva].map((a) => ballot(a, null))
+    const vote = (a: Attendee, choice: 'YES' | 'NO' | 'ABSTAIN') => ({
+      choice,
+      option: null,
+      coefficient: weightOf('COEFFICIENT', a.units),
+      units: a.units.length,
+    })
+    const result = tally({
+      majority: 'SIMPLE',
+      basis: 'COEFFICIENT',
+      ballots: marks,
+      votes: [vote(ana, 'YES'), vote(luis, 'YES'), vote(eva, 'NO')],
+      attendees: [ana, luis, eva],
+      rollWeight: 100,
+      qualifiedPercent: 70,
+      quorumReached: true,
+    })
+    expect(result).toMatchObject({
+      yes: 45,
+      no: 15,
+      base: 60,
+      voters: 3,
+      approved: true,
+    })
+  })
+
   it('counts whoever voted and left in the base', () => {
     const gone = { ...luis, leftAt: OPENED } as Attendee
     const result = tally({

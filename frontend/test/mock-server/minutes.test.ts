@@ -140,7 +140,7 @@ describe("Acta en el modo demo", () => {
     await book.xlsx.load(await report.arrayBuffer())
     const votings = book.getWorksheet("Votaciones")!
     const outcome = votingOutcome(minutesData(id).agenda[0].votings[0])
-    expect(votings.getRow(2).getCell(14).value).toBe(outcome)
+    expect(votings.getRow(2).getCell(15).value).toBe(outcome)
     const attendance = book.getWorksheet("Asistencia")!
     expect(attendance.rowCount).toBeGreaterThan(owners.size)
 

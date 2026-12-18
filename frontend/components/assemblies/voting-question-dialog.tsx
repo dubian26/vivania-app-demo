@@ -35,6 +35,8 @@ import {
   answersError,
   VoteAnswersField,
 } from "@/components/assemblies/vote-answers-field"
+import { SecretVoteField } from "@/components/assemblies/secret-vote-field"
+import type { ProposalModel } from "@/models/proposal-model"
 
 const DESCRIPTION =
   "Somete a votación una decisión que surgió en la discusión del punto. " +
@@ -46,6 +48,17 @@ const EXTRAORDINARY =
   "Asamblea extraordinaria: solo se pueden decidir los temas incluidos en " +
   "la convocatoria (Ley 675, art. 39)."
 
+// F5-03 (D-044): the moderator words the question of a proposal.
+const PROPOSAL_DESCRIPTION =
+  "Escribe la pregunta con la que se vota la proposición. Al abrirla se " +
+  "lanza una verificación de presencia: vota quien confirme."
+
+const proposalQuestion = (title: string) => {
+  const text = title.trim().replace(/[.?¿]+$/u, "")
+  const first = text.charAt(0).toLocaleLowerCase("es")
+  return `¿Aprueba ${first}${text.slice(1)}?`.slice(0, 300)
+}
+
 interface Props {
   open: boolean
   assemblyId: string
@@ -53,6 +66,8 @@ interface Props {
   itemLabel: string
   extraordinary: boolean
   qualifiedPercent: number
+  // F5-03: the proposal put to the vote, if any.
+  proposal?: ProposalModel | null
   onOpenChange: (open: boolean) => void
   onOpened: () => void
 }
@@ -72,14 +87,18 @@ function QuestionForm({
   itemLabel,
   extraordinary,
   qualifiedPercent,
+  proposal,
   onOpenChange,
   onOpened,
 }: Omit<Props, "open">) {
   const { run, loading } = useAsync()
   const { showMessage } = useAppContext()
-  const [question, setQuestion] = useState("")
+  const [question, setQuestion] = useState(
+    proposal ? proposalQuestion(proposal.title) : ""
+  )
   const [majority, setMajority] = useState<MajorityType>("SIMPLE")
   const [options, setOptions] = useState<string[]>([])
+  const [secret, setSecret] = useState(false)
 
   const trimmed = question.trim()
   const isValid = trimmed.length >= 5 && answersError(options) === null
@@ -94,6 +113,8 @@ function QuestionForm({
         ...(options.length > 0 && {
           options: options.map((option) => option.trim()),
         }),
+        ...(secret && { secret }),
+        ...(proposal && { proposalId: proposal.id }),
       })
     )
     if (!result) return
@@ -106,9 +127,15 @@ function QuestionForm({
     <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
       <form onSubmit={handleSubmit} className="grid gap-4">
         <DialogHeader>
-          <DialogTitle>Nueva pregunta</DialogTitle>
+          <DialogTitle>
+            {proposal
+              ? `Votar la proposición ${proposal.number}`
+              : "Nueva pregunta"}
+          </DialogTitle>
           <DialogDescription>
-            {`${itemLabel}. ${DESCRIPTION}`}
+            {proposal
+              ? `«${proposal.title}». ${PROPOSAL_DESCRIPTION}`
+              : `${itemLabel}. ${DESCRIPTION}`}
           </DialogDescription>
         </DialogHeader>
 
@@ -168,6 +195,12 @@ function QuestionForm({
             </SelectContent>
           </Select>
         </div>
+        <SecretVoteField
+          idPrefix="voting"
+          secret={secret}
+          disabled={loading}
+          onChange={setSecret}
+        />
 
         <DialogFooter>
           <Button

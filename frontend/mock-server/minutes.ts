@@ -84,6 +84,10 @@ export interface MinutesVoting {
   options: string[]
   basis: VotingBasis
   planned: boolean
+  /** F5-02 (D-044): only totals exist; nobody knows who voted what. */
+  secret: boolean
+  /** F5-03 (D-044): number of the proposal it decided. */
+  proposalNumber: number | null
   openedAt: Date
   closedAt: Date | null
   voters: number
@@ -109,6 +113,16 @@ export interface MinutesItem {
   startedAt: Date | null
   finishedAt: Date | null
   votings: MinutesVoting[]
+  /** F5-03 (D-044): proposals raised while it was treated. */
+  proposals: MinutesProposal[]
+}
+
+export interface MinutesProposal {
+  number: number
+  title: string
+  description: string | null
+  proposerName: string
+  withdrawn: boolean
 }
 
 export interface MinutesVerification {
@@ -600,8 +614,10 @@ function votingLines(voting: MinutesVoting): string[] {
       ? `calificada (${percent(voting.requiredPercent)} del padrón)`
       : "simple (más de la mitad de lo presente)"
   const people = voting.voters === 1 ? "persona" : "personas"
+  // F5-02 (D-044): a secret voting only has totals.
+  const kind = voting.secret ? "Votación secreta. " : ""
   const lines = [
-    `Mayoría ${majority}. Abierta a las ${timeText(voting.openedAt)}, ` +
+    `${kind}Mayoría ${majority}. Abierta a las ${timeText(voting.openedAt)}, ` +
       `${sentence(`cerrada a las ${timeText(voting.closedAt)}`)} ` +
       `Votaron ${voting.voters} ${people}.`,
   ]
@@ -629,6 +645,18 @@ function votingLines(voting: MinutesVoting): string[] {
   return lines
 }
 
+/** F5-03 (D-044): proposals raised while the item was treated. */
+function proposalLines(proposals: MinutesProposal[]): string[] {
+  return proposals.map((proposal) => {
+    const detail = proposal.description ? ` ${proposal.description}` : ""
+    const withdrawn = proposal.withdrawn ? " Fue retirada." : ""
+    return (
+      `Proposición ${proposal.number}, de ${proposal.proposerName}: ` +
+      `${sentence(proposal.title)}${detail}${withdrawn}`
+    )
+  })
+}
+
 function writeProceedings(w: MinutesWriter, data: MinutesData) {
   w.heading("Desarrollo de la reunión")
   for (const item of data.agenda) {
@@ -644,8 +672,15 @@ function writeProceedings(w: MinutesWriter, data: MinutesData) {
     )
     if (item.description) w.paragraph(item.description)
     if (item.summary) w.paragraph(item.summary)
+    for (const line of proposalLines(item.proposals)) w.paragraph(line)
     for (const voting of item.votings) {
-      w.paragraph(`Votación: ${voting.question}`, { bold: true, keep: 30 })
+      const proposal = voting.proposalNumber
+        ? ` (proposición ${voting.proposalNumber})`
+        : ""
+      w.paragraph(`Votación${proposal}: ${voting.question}`, {
+        bold: true,
+        keep: 30,
+      })
       for (const line of votingLines(voting)) w.paragraph(line)
     }
   }

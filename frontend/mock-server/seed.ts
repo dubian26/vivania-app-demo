@@ -1,3 +1,4 @@
+import type { ProposalModel } from "@/models/proposal-model"
 import type {
   MinutesApproval,
   MinutesStatus,
@@ -799,13 +800,30 @@ export interface MockBallot {
   id: string
   votingId: string
   attendeeId: string
-  choice: BallotChoice
+  // F5-02 (D-044): null in a secret voting (see MockSecretVote).
+  choice: BallotChoice | null
   // D-034: index of the answer when choice is OPTION.
   option: number | null
   coefficient: number
   units: number
   at: string
 }
+
+// F5-02 (D-044): the answer of a secret voting, with no person or time.
+export interface MockSecretVote {
+  id: string
+  votingId: string
+  choice: BallotChoice
+  option: number | null
+  coefficient: number
+  units: number
+}
+
+// F5-03 (D-044): a proposal raised during the session.
+export type MockProposal = Omit<
+  ProposalModel,
+  "itemPosition" | "itemTitle" | "votingIds"
+> & { assemblyId: string }
 
 export interface MockConfirmation {
   verificationId: string

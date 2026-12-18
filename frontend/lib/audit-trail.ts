@@ -61,9 +61,17 @@ export function auditSummary(entry: AuditEntryModel): string {
       )
     }
     case "BALLOT":
-      return `${text(detail.answer)} · ${percent(detail.coefficient)}`
+      // F5-02 (D-044): a secret ballot never says what was voted.
+      return detail.secret === true
+        ? `Voto secreto · ${percent(detail.coefficient)}`
+        : `${text(detail.answer)} · ${percent(detail.coefficient)}`
     case "VOTING_OPENED":
-      return `«${text(detail.question)}»`
+      return detail.secret === true
+        ? `«${text(detail.question)}» · Secreta`
+        : `«${text(detail.question)}»`
+    case "PROPOSAL_ADDED":
+    case "PROPOSAL_WITHDRAWN":
+      return `${detail.number}. «${text(detail.title)}»`
     case "VOTING_CLOSED": {
       const voters = typeof detail.voters === "number" ? detail.voters : 0
       return `${votingResult(detail)} · ${voters} votos`

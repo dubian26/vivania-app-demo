@@ -13,6 +13,9 @@ import { VotingRepository } from '@/domain/assembly/voting-repository'
 import { DEFAULT_RULES } from '@/domain/condominium/condominium'
 import { CondominiumRepository } from '@/domain/condominium/condominium-repository'
 import { randomUUID } from 'node:crypto'
+import { uuidCheck } from '@/base/util/zod-custom-schemas'
+import { ProposalError } from '@/domain/assembly/proposal-error'
+import { ProposalRepository } from '@/domain/assembly/proposal-repository'
 import { agendaItemRefSchema, voteAnswersSchema } from './agenda.schema'
 import { MAJORITY_TYPES } from '@/domain/assembly/agenda-item'
 import { z } from 'zod'
@@ -41,6 +44,8 @@ const openVotingSchema = agendaItemRefSchema.extend({
     .enum(MAJORITY_TYPES, { message: 'La mayoría no es válida' })
     .optional(),
   options: voteAnswersSchema,
+  secret: z.boolean().optional(),
+  proposalId: uuidCheck().optional(),
 })
 
 /**
@@ -64,6 +69,7 @@ export class OpenVotingHandler
     private readonly audit: AuditService,
     private readonly txManager: TxManager,
     private readonly live: AssemblyLiveService,
+    private readonly proposalRepository: ProposalRepository,
   ) { }
 
   async handle(request: OpenVotingCommand): Promise<IdResult> {
@@ -73,6 +79,8 @@ export class OpenVotingHandler
       question: request.input.question,
       majority: request.input.majority,
       options: request.input.options,
+      secret: request.input.secret,
+      proposalId: request.input.proposalId,
     })
     const assembly = await this.access.load(
       input.assemblyId,
@@ -88,10 +96,22 @@ export class OpenVotingHandler
           question: input.question,
           majority: input.majority ?? 'SIMPLE',
           options: input.options,
+          secret: input.secret ?? false,
         }
       : null
     const vote = live ?? item.vote
     if (!vote) throw VotingError.NoVote()
+    // F5-03 (D-044): a proposal is voted with a question of its own.
+    if (input.proposalId) {
+      if (!live) throw VotingError.NoVote()
+      const proposal = await this.proposalRepository.findById(
+        assembly.id,
+        input.proposalId,
+      )
+      if (!proposal) throw ProposalError.NotExists()
+      if (proposal.status === 'WITHDRAWN') throw ProposalError.Withdrawn()
+      if (proposal.itemId !== item.id) throw ProposalError.NotInItem()
+    }
     const list = await this.votingRepository.listByAssembly(assembly.id)
     if (
       !live &&
@@ -123,6 +143,8 @@ export class OpenVotingHandler
       question: vote.question,
       majority: vote.majority,
       options: vote.options ?? [],
+      secret: vote.secret ?? false,
+      proposalId: input.proposalId ?? null,
       basis: rules.votingBasis,
       openedBy: user.id,
       openedByName: `${user.firstName} ${user.lastName}`.trim(),
@@ -136,6 +158,8 @@ export class OpenVotingHandler
       question: voting.question,
       majority: voting.majority,
       options: voting.options,
+      secret: voting.secret,
+      proposalId: voting.proposalId,
       basis: voting.basis,
     }
     await this.txManager.run(async () => {
@@ -149,7 +173,8 @@ export class OpenVotingHandler
     return {
       id: voting.id,
       message:
-        `Votación del punto ${item.position} abierta. Los asistentes ` +
+        (voting.secret ? 'Votación secreta' : 'Votación') +
+        ` del punto ${item.position} abierta. Los asistentes ` +
         'confirman su presencia con el QR de la sala y votan desde el ' +
         'celular.',
     }
@@ -251,6 +276,8 @@ export class ListVotingsHandler
           question: voting.question,
           majority: voting.majority,
           options: voting.options,
+          secret: voting.secret,
+          proposalId: voting.proposalId,
           basis: voting.basis,
           openedByName: voting.openedByName,
           openedAt: voting.openedAt,

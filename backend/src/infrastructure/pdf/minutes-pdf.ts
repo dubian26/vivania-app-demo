@@ -5,6 +5,7 @@ import {
   quorumContinuity,
   votingOutcome,
   type MinutesData,
+  type MinutesProposal,
   type MinutesVoting,
 } from '@/application/assembly/minutes'
 import { Injectable } from '@/base/util/injectable'
@@ -417,8 +418,10 @@ function votingLines(voting: MinutesVoting): string[] {
       ? `calificada (${percent(voting.requiredPercent)} del padrón)`
       : 'simple (más de la mitad de lo presente)'
   const people = voting.voters === 1 ? 'persona' : 'personas'
+  // F5-02 (D-044): a secret voting only has totals.
+  const kind = voting.secret ? 'Votación secreta. ' : ''
   const lines = [
-    `Mayoría ${majority}. Abierta a las ${timeText(voting.openedAt)}, ` +
+    `${kind}Mayoría ${majority}. Abierta a las ${timeText(voting.openedAt)}, ` +
       `${sentence(`cerrada a las ${timeText(voting.closedAt)}`)} ` +
       `Votaron ${voting.voters} ${people}.`,
   ]
@@ -447,6 +450,18 @@ function votingLines(voting: MinutesVoting): string[] {
   return lines
 }
 
+/** F5-03 (D-044): proposals raised while the item was treated. */
+function proposalLines(proposals: MinutesProposal[]): string[] {
+  return proposals.map((proposal) => {
+    const detail = proposal.description ? ` ${proposal.description}` : ''
+    const withdrawn = proposal.withdrawn ? ' Fue retirada.' : ''
+    return (
+      `Proposición ${proposal.number}, de ${proposal.proposerName}: ` +
+      `${sentence(proposal.title)}${detail}${withdrawn}`
+    )
+  })
+}
+
 function writeProceedings(w: MinutesWriter, data: MinutesData) {
   w.heading('Desarrollo de la reunión')
   for (const item of data.agenda) {
@@ -462,8 +477,15 @@ function writeProceedings(w: MinutesWriter, data: MinutesData) {
     )
     if (item.description) w.paragraph(item.description)
     if (item.summary) w.paragraph(item.summary)
+    for (const line of proposalLines(item.proposals)) w.paragraph(line)
     for (const voting of item.votings) {
-      w.paragraph(`Votación: ${voting.question}`, { bold: true, keep: 30 })
+      const proposal = voting.proposalNumber
+        ? ` (proposición ${voting.proposalNumber})`
+        : ''
+      w.paragraph(`Votación${proposal}: ${voting.question}`, {
+        bold: true,
+        keep: 30,
+      })
       for (const line of votingLines(voting)) w.paragraph(line)
     }
   }

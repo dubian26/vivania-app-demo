@@ -4,6 +4,7 @@ import * as conduct from "./handlers/conduct"
 import * as desk from "./handlers/desk"
 import * as presence from "./handlers/presence"
 import * as voting from "./handlers/voting"
+import * as proposals from "./handlers/proposals"
 import * as files from "./handlers/assembly-files"
 import * as minutes from "./handlers/minutes"
 import * as mine from "./handlers/my-assemblies"
@@ -173,6 +174,13 @@ define("POST", "/attendance/confirm", presence.confirm)
 define("POST", "/attendance/leave", presence.leave)
 define("POST", "/attendance/vote", presence.vote)
 define("GET", "/assemblies/:id/votings", voting.list)
+define("GET", "/assemblies/:id/proposals", proposals.list)
+define("POST", "/assemblies/:id/proposals", proposals.create)
+define(
+  "POST",
+  "/assemblies/:id/proposals/:proposalId/withdraw",
+  proposals.withdraw
+)
 define("POST", "/assemblies/:id/agenda/:itemId/voting", voting.open)
 define(
   "POST",

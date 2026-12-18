@@ -21,6 +21,8 @@ import {
   type MockAttendee,
   type MockMinutesReview,
   type MockBallot,
+  type MockProposal,
+  type MockSecretVote,
   type MockConfirmation,
   type MockVoting,
   type MockVerification,
@@ -66,6 +68,10 @@ export interface MockDb {
   confirmations: MockConfirmation[]
   votings: MockVoting[]
   ballots: MockBallot[]
+  /** F5-02 (D-044): answers of secret votings, apart from the ballots. */
+  secretVotes: MockSecretVote[]
+  /** F5-03 (D-044): proposals raised during the session. */
+  proposals: MockProposal[]
   rollUnits: RollUnitModel[]
   notices: NoticeModel[]
   documents: MockAssemblyDocument[]
@@ -99,6 +105,8 @@ const createDb = (): MockDb => {
     confirmations: [],
     votings: [],
     ballots: [],
+    secretVotes: [],
+    proposals: [],
     rollUnits: [],
     notices: [],
     documents: [],
