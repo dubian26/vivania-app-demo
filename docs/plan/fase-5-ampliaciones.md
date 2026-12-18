@@ -11,8 +11,8 @@
 | ID | Requisito | Estado | Evidencia / notas |
 |---|---|---|---|
 | F5-01 | Elección de candidatos o planchas: consejo de administración, revisor fiscal, comité de convivencia | ⬜ Pendiente | |
-| F5-02 | Voto secreto o nominal, configurable en cada votación | ✅ Hecho | PR #PRNUM (D-044): «Votación secreta» en el punto y en la pregunta nueva; la respuesta se guarda sin persona ni hora |
-| F5-03 | Proposiciones y varios creadas durante la sesión | ✅ Hecho | PR #PRNUM (D-044): panel «Proposiciones» en Conducir, se votan con su propia pregunta y quedan en el acta y el Excel |
+| F5-02 | Voto secreto o nominal, configurable en cada votación | ✅ Hecho | PR #54 (D-044): «Votación secreta» en el punto y en la pregunta nueva; la respuesta se guarda sin persona ni hora |
+| F5-03 | Proposiciones y varios creadas durante la sesión | ✅ Hecho | PR #54 (D-044): panel «Proposiciones» en Conducir, se votan con su propia pregunta y quedan en el acta y el Excel |
 | F5-04 | Turnos de palabra desde el celular, con cola y cronómetro | ⬜ Pendiente | |
 | F5-05 | Notificaciones push | ⬜ Pendiente | Requiere la PWA (F2-12) |
 | F5-06 | Decisiones por comunicación escrita (art. 43) | ⬜ Pendiente | Reutiliza el motor de votación |

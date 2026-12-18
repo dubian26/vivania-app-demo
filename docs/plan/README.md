@@ -124,6 +124,6 @@ Requisitos que aplican a todas las fases: [transversales.md](transversales.md).
 | 2026-12-17 | F4-02 + F4-03: firmantes y resúmenes del acta, aprobación en «Mis asambleas» o con acta firmada, PDF congelado con huella y publicado a los propietarios (D-041) | PR #51 |
 | 2026-12-18 | F4-06: exportación a Excel de asistencia, entradas y salidas, verificaciones, orden del día y votaciones, desde los mismos datos del acta (D-042) | PR #52 |
 | 2026-12-18 | F4-05: segunda convocatoria automática al finalizar sin quórum, tercer día hábil a las 8:00 p. m., decide con dos o más propietarios (D-043). Fase 4 completa | PR #53 |
-| 2026-12-18 | F5-02 + F5-03: votación secreta opcional (solo se guarda quién votó) y proposiciones registradas durante la sesión, votables y en el acta (D-044) | PR #PRNUM |
+| 2026-12-18 | F5-02 + F5-03: votación secreta opcional (solo se guarda quién votó) y proposiciones registradas durante la sesión, votables y en el acta (D-044) | PR #54 |
 | 2026-12-17 | T-03: las acciones de la asamblea (editar, convocar, conducir, mesa, acta, auditoría) se agrupan en un botón principal con la acción sugerida según el estado y los permisos, más un menú desplegable con el resto, en el detalle y en la lista, pedido por Dubian | PR #49 |
 | 2026-12-17 | T-03: en «Convocada» el botón principal de la asamblea dice «Abrir registro» (lleva a Conducir), pedido por Dubian | PR #50 |
