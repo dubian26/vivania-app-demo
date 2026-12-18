@@ -6,6 +6,7 @@ import { ConveneAssemblyCommand } from '@/application/assembly/convene-assembly.
 import { GetQuorumQuery } from '@/application/assembly/get-quorum.query'
 import { GetAssemblyEventsQuery } from '@/application/assembly/get-assembly-events.query'
 import { GetAssemblyAuditQuery } from '@/application/assembly/get-assembly-audit.query'
+import { GetAssemblyReportQuery } from '@/application/assembly/get-assembly-report.query'
 import { GetAssemblyMinutesQuery } from '@/application/assembly/get-assembly-minutes.query'
 import {
   GetMinutesReviewQuery,
@@ -120,6 +121,16 @@ export class AssemblyController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     const file = await this.mediator.send(new GetAssemblyMinutesQuery(id))
+    return sendFile(reply, file)
+  }
+
+  /** F4-06 (D-042): attendance and results as an Excel workbook. */
+  @Get(':id/report')
+  async report(
+    @Param('id') id: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const file = await this.mediator.send(new GetAssemblyReportQuery(id))
     return sendFile(reply, file)
   }
 

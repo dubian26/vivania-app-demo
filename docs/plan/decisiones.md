@@ -821,3 +821,19 @@ Requisitos: F4-01, F4-07.
 - Permiso nuevo `/asambleas/acta` para Webadmin y Administrador.
 
 Requisitos: F4-02, F4-03.
+
+## D-042
+
+**El Excel de la asamblea sale de los mismos datos del acta** · 2026-12-18 · Vigente
+
+- Archivo `.xlsx` real (exceljs), generado en el servidor al pedirlo,
+  solo con la asamblea finalizada y con el permiso `/asambleas/acceso`.
+- Usa los mismos datos que el acta (D-040), así las cifras de ambos
+  coinciden; no se guarda ni se congela: el acta aprobada es el
+  documento oficial.
+- Una hoja por sección: resumen, asistencia por unidad, entradas y
+  salidas, verificaciones, orden del día y votaciones.
+- Fechas en hora de Colombia como fechas de Excel, para poder filtrar y
+  ordenar. Solo totales por votación, sin votos nominales.
+
+Requisitos: F4-06.

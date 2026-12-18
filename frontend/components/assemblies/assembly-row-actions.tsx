@@ -29,11 +29,12 @@ import { useRouteTransition } from "@/contexts/route-transition"
 import { useAsync } from "@/hooks/use-async"
 import type { AssemblyModel } from "@/models/assembly-model"
 import { createAssemblyRepo } from "@/repositories/assembly-repository"
-import { minutesFileName } from "@/lib/minutes-review"
+import { minutesFileName, reportFileName } from "@/lib/minutes-review"
 import { saveFile } from "@/lib/save-file"
 import {
   ChevronDown,
   DoorOpen,
+  FileSpreadsheet,
   FileText,
   Gavel,
   Loader2,
@@ -100,6 +101,16 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
     const blob = await run(createAssemblyRepo().downloadMinutes(assembly.id))
     setDownloading(false)
     if (blob) saveFile(blob, minutesFileName(assembly.scheduledAt))
+  }
+
+  // F4-06: attendance and results in Excel (D-042).
+  const [exporting, setExporting] = useState(false)
+
+  const handleReport = async () => {
+    setExporting(true)
+    const blob = await run(createAssemblyRepo().downloadReport(assembly.id))
+    setExporting(false)
+    if (blob) saveFile(blob, reportFileName(assembly.scheduledAt))
   }
 
   const handleConvene = async () => {
@@ -171,6 +182,19 @@ export function AssemblyRowActions({ assembly, label, large }: Props) {
       onClick: authorizedTo("/asambleas/acta")
         ? () => router.push(`/asambleas/${assembly.id}/acta`)
         : handleMinutes,
+    },
+    {
+      key: "report",
+      icon: exporting ? Loader2 : FileSpreadsheet,
+      busy: exporting,
+      text: "Excel",
+      permissionPath: "/asambleas/acceso",
+      description: finished
+        ? "Asistencia y resultados"
+        : "Disponible al finalizar",
+      ariaLabel: `Excel de ${label}`,
+      disabled: !finished || exporting,
+      onClick: handleReport,
     },
     {
       key: "audit",

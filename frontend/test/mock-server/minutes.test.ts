@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from "vitest"
+import ExcelJS from "exceljs"
 import { minutesData } from "@/mock-server/handlers/minutes"
 import { quorumAtStart, votingOutcome } from "@/mock-server/minutes"
 import { handleMockRequest } from "@/mock-server/router"
@@ -119,6 +120,8 @@ describe("Acta en el modo demo", () => {
 
     const early = await call(jose, "GET", `${base}/minutes`)
     expect(early.body.code).toBe("Assembly.NotFinished")
+    const earlyReport = await call(jose, "GET", `${base}/report`)
+    expect(earlyReport.body.code).toBe("Assembly.NotFinished")
 
     await call(jose, "POST", `${agenda}/finish`)
     await call(jose, "POST", `${base}/transition`, { status: "FINISHED" })
@@ -128,6 +131,18 @@ describe("Acta en el modo demo", () => {
     expect(response.headers.get("content-disposition")).toMatch(/Acta/)
     const pdf = new Uint8Array(await response.arrayBuffer())
     expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe("%PDF-")
+
+    // F4-06 (D-042): the same assembly as an Excel workbook.
+    const report = await raw(natalia, "GET", `${base}/report`)
+    expect(report.status).toBe(200)
+    expect(report.headers.get("content-disposition")).toMatch(/\.xlsx/)
+    const book = new ExcelJS.Workbook()
+    await book.xlsx.load(await report.arrayBuffer())
+    const votings = book.getWorksheet("Votaciones")!
+    const outcome = votingOutcome(minutesData(id).agenda[0].votings[0])
+    expect(votings.getRow(2).getCell(14).value).toBe(outcome)
+    const attendance = book.getWorksheet("Asistencia")!
+    expect(attendance.rowCount).toBeGreaterThan(owners.size)
 
     const data = minutesData(id)
     expect(data.attendees).toHaveLength(owners.size)

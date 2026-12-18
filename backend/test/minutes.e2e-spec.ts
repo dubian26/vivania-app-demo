@@ -1,4 +1,5 @@
 import { NestFastifyApplication } from '@nestjs/platform-fastify'
+import ExcelJS from 'exceljs'
 import { createHash } from 'node:crypto'
 import { Pool } from 'pg'
 import request from 'supertest'
@@ -235,5 +236,31 @@ describe('Revisión y aprobación del acta (e2e)', () => {
     expect(kinds).toEqual(
       expect.arrayContaining(['MINUTES_SUBMITTED', 'MINUTES_APPROVED']),
     )
+
+    // F4-06 (D-042): the same assembly as an Excel workbook.
+    const report = await pdf(operator, `${base}/report`).expect(200)
+    expect(report.headers['content-type']).toMatch(/spreadsheetml/)
+    expect(report.headers['content-disposition']).toMatch(/\.xlsx/)
+    const book = new ExcelJS.Workbook()
+    await book.xlsx.load(report.body as Buffer)
+    expect(book.worksheets.map((ws) => ws.name)).toEqual([
+      'Resumen',
+      'Asistencia',
+      'Entradas y salidas',
+      'Verificaciones',
+      'Orden del día',
+      'Votaciones',
+    ])
+    const attendance = book.getWorksheet('Asistencia')!
+    const names = attendance
+      .getColumn(2)
+      .values.slice(2)
+      .filter((name) => name !== 'Total registrado')
+    expect(names).toHaveLength(2)
+    const summary = book.getWorksheet('Resumen')!
+    const state = summary
+      .getColumn(1)
+      .values.findIndex((label) => label === 'Acta')
+    expect(summary.getRow(state).getCell(2).value).toBe('Aprobada en línea')
   })
 })

@@ -1,7 +1,7 @@
 import type { AssemblyStatus } from "@/models/assembly-model"
 
 export type AssemblyActionKey =
-  "edit" | "convene" | "conduct" | "desk" | "minutes" | "audit"
+  "edit" | "convene" | "conduct" | "desk" | "minutes" | "report" | "audit"
 
 // What a person most likely wants to do next, by status, best first. The
 // first one the person can use becomes the main button; the rest stay in
@@ -13,7 +13,7 @@ export const SUGGESTED_ACTIONS: Record<AssemblyStatus, AssemblyActionKey[]> = {
   REGISTRATION: ["conduct", "desk"],
   IN_PROGRESS: ["conduct", "desk", "audit"],
   SUSPENDED: ["conduct", "desk", "audit"],
-  FINISHED: ["minutes", "audit"],
+  FINISHED: ["minutes", "report", "audit"],
 }
 
 export interface ActionAvailability {

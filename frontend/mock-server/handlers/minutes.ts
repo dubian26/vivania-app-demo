@@ -19,6 +19,7 @@ import { takeUpload } from "./uploads"
 import { recordAudit, userActor, type AuditActor } from "../audit"
 import { getFile, putFile } from "../files"
 import { validate } from "../validate-fields"
+import { REPORT_CONTENT_TYPE, renderAssemblyWorkbook } from "../report"
 import { createHash } from "node:crypto"
 import type { IdResult } from "@/models/id-result"
 import {
@@ -221,6 +222,23 @@ export async function minutes(ctx: MockContext): Promise<Response> {
   const { assembly } = await loadAssembly(ctx, "/asambleas/acceso")
   if (assembly.status !== "FINISHED") throw Errors.assemblyNotFinished()
   return minutesPdf(assembly)
+}
+
+/** GET /assemblies/:id/report: attendance and results as .xlsx (F4-06). */
+export async function report(ctx: MockContext): Promise<Response> {
+  const { assembly } = await loadAssembly(ctx, "/asambleas/acceso")
+  if (assembly.status !== "FINISHED") throw Errors.assemblyNotFinished()
+  const review = reviewOf(assembly.id)
+  const approval =
+    review?.status === "APPROVED" && review.approvedAt && review.approvedVia
+      ? { at: new Date(review.approvedAt), via: review.approvedVia }
+      : null
+  const data = minutesData(assembly.id, review, approval)
+  const book = await renderAssemblyWorkbook(data)
+  const name = pdfName(assembly)
+    .replace(/^Acta /, "Asamblea ")
+    .replace(/\.pdf$/, ".xlsx")
+  return fileResponse(new Uint8Array(book), REPORT_CONTENT_TYPE, name)
 }
 
 // --- Review (F4-02) ------------------------------------------------------

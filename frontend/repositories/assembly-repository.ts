@@ -465,6 +465,11 @@ class AssemblyRepository extends HttpClient {
     return this.download(`/assemblies/${id}/minutes`)
   }
 
+  // F4-06 (D-042): attendance and results as an Excel workbook.
+  downloadReport(id: string): Promise<Blob> {
+    return this.download(`/assemblies/${id}/report`)
+  }
+
   // F4-02/F4-03 (D-041): review and approval of the minutes.
   async getMinutesReview(
     id: string
